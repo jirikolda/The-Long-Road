@@ -206,8 +206,9 @@ button:active { transform: translateY(1px); background: var(--line); }
 .opt-sub { font-size: 20px; color: var(--muted); }
 .fork-opts button[aria-pressed="true"] { background: var(--lantern); border-color: var(--lantern); color: var(--lantern-ink); }
 .fork-opts button[aria-pressed="true"] .opt-sub { color: var(--lantern-ink); }
-#fork-go { width: 100%; background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
-#fork-go:disabled { opacity: 0.4; cursor: default; }
+#fork-go, #event-go { width: 100%; background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
+#fork-go:disabled, #event-go:disabled { opacity: 0.4; cursor: default; }
+.event-text { margin: 0 0 8px; font-size: 25px; line-height: 1.1; }
 .fork-note { margin: 6px 0 0; font-size: 19px; color: var(--muted); text-align: center; }
 .fork.collapsed .fork-body { display: none; }
 .fork.collapsed .fork-sub { margin-bottom: 0; }

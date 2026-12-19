@@ -6,6 +6,8 @@ import { hash2 } from './rng.js';
 import { legTile } from './roadgraph.js';
 import { blankState } from './state.js';
 import { generateCrew, crewChoice } from './crew.js';
+import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
+import { EVENTS } from './data/events.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -14,11 +16,20 @@ export const TUNING = {
   BASE_SPEED: 0.075,              // tiles per step on open plains (calibrated in Node, see item 18)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
+  EVENT_EVERY: 36,                // an event may happen every 36 steps (6 h) while the caravan is on the road
+  EVENT_OFFSET: 18,               // ...at this step within each window
+  EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (item 18 tunes pacing)
   JOURNAL_MAX: 300,
 };
 
 // Stateless roll in [0,1) for a given step and salt.
 export const roll = (seedInt, step, salt = 0) => hash2(step, salt, seedInt);
+
+// Salts for event rolls; fork rolls use node ids (and node ids + 100000), so these never collide.
+const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005 };
+
+// The event deck in play. Tests may put their own on the road graph as `g.deck`.
+export const deckOf = (g) => g.deck || EVENTS;
 
 const same = (a, b) => a && b && a.edge === b.edge && a.dir === b.dir;
 
@@ -85,10 +96,52 @@ export function crewPick(g, s) {
   return { ...opts[index], who };
 }
 
+// ---- Events: drawn on a slot step while moving; one with choices halts the caravan until someone chooses ----
+
+function maybeEvent(g, s, k) {
+  if (roll(g.seedInt, k, SALT.chance) >= TUNING.EVENT_CHANCE) return;
+  const deck = deckOf(g);
+  const tile = legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
+  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: null, crew: s.crew };
+  const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
+  if (!d) return;
+  const ev = findEvent(deck, d.id), used = s.evs[d.id];
+  s.evs[d.id] = [k, (used ? used[1] : 0) + 1];
+  log(s, k, 'ev', d.id, { w: d.who, w2: d.who2 });
+  if (ev.choices && ev.choices.length) s.event = { id: d.id, since: k, w: d.who, w2: d.who2 };
+  else applyEffect(s, ev.effect, { who: d.who, who2: d.who2 });
+}
+
+function resolveEvent(g, s, ev, i, k, by, speaker) {
+  const b = s.event;
+  applyEffect(s, ev.choices[i].effect, { who: b.w, who2: b.w2 });
+  log(s, k, 'evr', ev.id, { c: i, by, w: b.w, w2: b.w2 });
+  s.decisions.push(by === 'c' ? { s: k, ev: ev.id, i, by, w: speaker } : { s: k, ev: ev.id, i, by });
+  s.event = null;
+}
+
+// The player's pick at a pending event. Returns a new state, or null if there is nothing to choose right now.
+export function chooseEvent(g, s, i) {
+  const ev = s.event && findEvent(deckOf(g), s.event.id);
+  if (!ev || !ev.choices || !ev.choices[i]) return null;
+  const n = structuredClone(s);
+  resolveEvent(g, n, ev, i, n.step, 'p');
+  return n;
+}
+
 function stepOnce(g, s) {
   const k = s.step;
   if (s.wait && k - s.wait.since >= TUNING.CREW_DELAY_STEPS) applyChoice(g, s, crewPick(g, s), k, 'c');
-  if (s.pos.k === 'edge') {
+  if (s.event) {
+    const ev = findEvent(deckOf(g), s.event.id);
+    if (!ev || !ev.choices || !ev.choices.length) s.event = null; // the deck changed under an old save: let it go
+    else if (k - s.event.since >= TUNING.CREW_DELAY_STEPS) {
+      const p = crewEventChoice(s.crew, ev, roll(g.seedInt, s.event.since, SALT.voice), roll(g.seedInt, s.event.since, SALT.choice));
+      resolveEvent(g, s, ev, p.index, k, 'c', p.who);
+    }
+  }
+  if (!s.event && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET) maybeEvent(g, s, k);
+  if (s.pos.k === 'edge' && !s.event) {
     const e = g.edges[s.pos.edge];
     const tile = legTile(e, s.pos.dir, s.pos.t);
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
@@ -142,7 +195,7 @@ export function replay(g, decisions, toStep) {
   for (const d of decisions) {
     if (d.by !== 'p') continue;
     s = advanceTo(g, s, d.s);
-    const c = choose(g, s, d.e, d.d);
+    const c = d.ev !== undefined ? (s.event && s.event.id === d.ev ? chooseEvent(g, s, d.i) : null) : choose(g, s, d.e, d.d);
     if (c) s = c;
   }
   return advanceTo(g, s, toStep);

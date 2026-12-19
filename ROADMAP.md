@@ -6,7 +6,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 
 - Live page (Claude artifact): https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY
 - Artifact slug: `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`. Get the current version with `get_artifact` before publishing; republish with `publish_files` in `patch` mode.
-- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `test/sim.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
+- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/data/crew-data.js`, `js/data/events.js`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
 - Stack: plain HTML, CSS and JS (ES modules), no framework, no backend.
 
 ### Added in step 2 (Phase 1, items 1-6)
@@ -16,6 +16,15 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - `fog.js`: fog bitmap rebuilt from `state.trail`; radius 7 tiles.
 - `main.js`: live caravan marker, camera follow (any drag turns follow off, the target button turns it on), status strip, crossroads panel (pick a road, then confirm; choice is permanent), fog overlay with a "Mlha" toggle, new world asks before deleting progress, dev time skip buttons in the "Svět" sheet (remove before release).
 - Not done yet: weather in the speed formula (item 10), crew traits (item 8), event text (item 9), visit summary and arrival scene (items 14, 19), save export/import (item 22).
+
+### Added in step 3 (Phase 2, items 8-9)
+- `crew.js`, `data/crew-data.js`: crew generation and traits (item 8). `pickSpeaker` picks who speaks up for any crew decision.
+- `events.js`: the engine. Conditions (`biome`, `progress`, `res`, `weather`, `trait`, `skill`, `pair`), weights, `once`, `cooldown`, bindings `{who}`/`{who2}`, effects (`res`, `crew` morale, `rel`), crew pick by traits only, `renderText`, `validateDeck`. The field reference is the header of the file. `data/events.js` is the deck (ES module, not JSON: no fetch in the sandbox); it holds 12 starter events, item 13 writes the rest.
+- Sim: every `TUNING.EVENT_EVERY` steps (offset `EVENT_OFFSET`, chance `EVENT_CHANCE`) a road leg may draw an event, never at a fork. No choices: applied at once. With choices: `state.event` halts the caravan until `chooseEvent` or the crew picks after `CREW_DELAY_STEPS`. Journal records `ev` (appeared) and `evr` (resolved). Decisions carry `{ s, ev, i, by }`; `replay` handles them. `g.deck` overrides the deck (tests).
+- Save v3 (`event`, `evs`), migration 2 to 3. A pending event whose id left the deck is dropped, so editing the deck never strands a save.
+- UI: an event panel (pick, then confirm) next to the crossroads panel; one-line notices for events that happened while away. The journal screen is item 14.
+- Weather hook: `maybeEvent` passes `weather: null` in the context. Item 10 supplies the current weather id there, and `when.weather` starts matching.
+- Not tuned: event pacing (item 18); cart and food only drop or rise through events until item 11 adds upkeep and repair.
 
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
@@ -70,7 +79,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 
 ### Phase 2: Crew and events
 - [x] 8. Crew generation: English name list, about 30 traits, skills, relationships, morale.
-- [ ] 9. Event engine: JSON deck with conditions (biome, in-game weather, journey progress, traits, resources), weights, text placeholders, choices with effects, rare once-per-run events, cooldowns.
+- [x] 9. Event engine: JSON deck with conditions (biome, in-game weather, journey progress, traits, resources), weights, text placeholders, choices with effects, rare once-per-run events, cooldowns.
 - [ ] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
 - [ ] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
 - [ ] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
