@@ -69,7 +69,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 7. Node tests for the simulation (same seed and choices give the same journey however often or whenever it is opened).
 
 ### Phase 2: Crew and events
-- [ ] 8. Crew generation: English name list, about 30 traits, skills, relationships, morale.
+- [x] 8. Crew generation: English name list, about 30 traits, skills, relationships, morale.
 - [ ] 9. Event engine: JSON deck with conditions (biome, in-game weather, journey progress, traits, resources), weights, text placeholders, choices with effects, rare once-per-run events, cooldowns.
 - [ ] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
 - [ ] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
@@ -99,6 +99,3 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Batch related requests into one message; ask for edits, not full rewrites.
 - Test logic in Node first (the generator and, later, the simulation are pure JS); look at an image only when visuals changed.
 - Say "no recap" when you want the shortest answer.
-
-## Kickoff message for a new chat
-> I'm building "Dlouhá cesta", a slow daily caravan game as a Claude artifact (slug `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`, https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY). Read the attached roadmap first, then only the files the task needs. Decisions are in the roadmap: Czech text except English town and character names, local storage only, no multiplayer, no real calendar or weather (biomes drive atmosphere), font Jersey 10, plain HTML/CSS/JS. Task now: Phase 1, items 1-3 (game state, road graph, lazy deterministic simulation). Keep replies short, no recap.
