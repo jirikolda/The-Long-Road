@@ -1,1 +1,722 @@
+// Browser side: draws the pre-rendered world to a canvas, handles pan/zoom/tap, and fills the HUD.
 
+import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
+import { buildMapImage, TILE, LEGEND } from './mapimage.js';
+import { SPR } from './sprites.js';
+import { buildGraph, legTile } from './roadgraph.js';
+import { newGame, tick, choose, forkOptions, caravanXY, progress, TUNING } from './sim.js';
+import { loadState, saveState, BAD_KEY } from './state.js';
+import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), canvas = $('map'), ctx = canvas.getContext('2d');
+const T = TILE;
+
+const LEVELS = [0.35, 0.7, 1, 2, 3, 4]; // CSS pixels per map pixel
+const DEFAULT_LEVEL = 3;
+const ROUTE_COLOR = '#ff4d2e';
+const WORDS = ['jantar', 'udoli', 'lucerna', 'vres', 'oblak', 'kamen', 'reka', 'brod', 'sokol', 'mlha', 'cesta', 'vitr', 'havran', 'pramen', 'stezka', 'jitro'];
+const FONT = '"Jersey 10", "Courier New", monospace';
+const CZECH_GLYPHS = 'ĚŠČŘŽÝÁÍÉÚŮĎŤŇěščřžýáíéúůďťň'; // forces the Latin Extended subset to load
+
+// Czech plural forms: 1, 2-4, 5+ (and 0).
+const plural = (n, one, few, many) => (n === 1 ? one : n >= 2 && n <= 4 ? few : many);
+
+const state = {
+  seed: 'long-road',
+  world: null,
+  mapCanvas: null,
+  camX: 0, camY: 0,
+  zoom: LEVELS[DEFAULT_LEVEL],
+  showRoute: false, showNames: true, showJunctions: false, showFog: true,
+  follow: true, forkSel: -1, forkOpen: true,
+  selected: -1,
+};
+let dpr = 1, cw = 1, ch = 1, dirty = true;
+let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
+let fogCanvas = null, canSave = true, forkKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
+const STEPS_PER_DAY = Math.round(864e5 / TUNING.STEP_MS);
+const known = (idx) => !state.showFog || !game || isSeen(game.fog, idx);
+
+const hot = window.claude && window.claude.hot;
+const persist = () => { if (hot && hot.snapshot) hot.snapshot(() => ({ seed: state.seed })); };
+
+function readSavedSeed() {
+  try { return localStorage.getItem('longroad.seed'); } catch (e) { return null; }
+}
+function saveSeed(seed) {
+  try { localStorage.setItem('longroad.seed', seed); } catch (e) { /* storage unavailable */ }
+}
+
+// ---- Canvas sizing and camera ---------------------------------------------------------
+
+const zdev = () => state.zoom * dpr;
+const mapSize = () => state.world.size * T;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const r = stage.getBoundingClientRect();
+  cw = Math.max(1, Math.round(r.width * dpr));
+  ch = Math.max(1, Math.round(r.height * dpr));
+  canvas.width = cw; canvas.height = ch;
+  if (state.world) clampCam();
+  dirty = true;
+}
+
+function clampCam() {
+  const z = zdev(), W = mapSize();
+  const vw = cw / z, vh = ch / z;
+  state.camX = vw >= W ? (W - vw) / 2 : Math.min(Math.max(state.camX, 0), W - vw);
+  state.camY = vh >= W ? (W - vh) / 2 : Math.min(Math.max(state.camY, 0), W - vh);
+}
+
+function zoomAt(fxCss, fyCss, newZoom) {
+  const z0 = zdev();
+  const mx = state.camX + (fxCss * dpr) / z0, my = state.camY + (fyCss * dpr) / z0;
+  state.zoom = Math.min(LEVELS[LEVELS.length - 1], Math.max(LEVELS[0], newZoom));
+  const z1 = zdev();
+  state.camX = mx - (fxCss * dpr) / z1;
+  state.camY = my - (fyCss * dpr) / z1;
+  clampCam();
+  dirty = true;
+}
+
+function nearestLevelIndex(z) {
+  let best = 0;
+  for (let i = 1; i < LEVELS.length; i++) if (Math.abs(Math.log(LEVELS[i] / z)) < Math.abs(Math.log(LEVELS[best] / z))) best = i;
+  return best;
+}
+function stepZoom(dir, fx, fy) {
+  const i = Math.min(LEVELS.length - 1, Math.max(0, nearestLevelIndex(state.zoom) + dir));
+  const r = canvas.getBoundingClientRect();
+  zoomAt(fx ?? r.width / 2, fy ?? r.height / 2, LEVELS[i]);
+  if (state.follow && game) focusCaravan();
+}
+
+function centerOn(tx, ty, fy = 0.5) {
+  const z = zdev();
+  state.camX = tx * T + 3 - cw / z / 2;
+  state.camY = ty * T + 3 - (ch / z) * fy;
+  clampCam();
+  dirty = true;
+}
+
+// ---- Drawing ----------------------------------------------------------------------------
+
+function drawSprite(spr, mx, my, flip = false) {
+  const z = zdev(), rows = spr.rows, size = Math.ceil(z);
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y];
+    for (let x = 0; x < row.length; x++) {
+      const c = flip ? row[row.length - 1 - x] : row[x];
+      if (c === '.') continue;
+      ctx.fillStyle = spr.pal[c];
+      ctx.fillRect(Math.round((mx + x - state.camX) * z), Math.round((my + y - state.camY) * z), size, size);
+    }
+  }
+}
+
+function draw() {
+  dirty = false;
+  const w = state.world;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0f1d33';
+  ctx.fillRect(0, 0, cw, ch);
+  if (!w) return;
+
+  const z = zdev(), W = mapSize();
+  const camX = Math.round(state.camX * z) / z, camY = Math.round(state.camY * z) / z;
+  const vw = cw / z, vh = ch / z;
+  const sx = Math.max(0, camX), sy = Math.max(0, camY);
+  const sw = Math.min(W, camX + vw) - sx, sh = Math.min(W, camY + vh) - sy;
+  if (sw > 0 && sh > 0) ctx.drawImage(state.mapCanvas, sx, sy, sw, sh, (sx - camX) * z, (sy - camY) * z, sw * z, sh * z);
+
+  const scr = (mx, my) => [(mx - camX) * z, (my - camY) * z];
+  const visible = (mx, my, pad = 20) => mx > camX - pad && my > camY - pad && mx < camX + vw + pad && my < camY + vh + pad;
+
+  const G = game;
+
+  // Where the caravan has been.
+  if (G) {
+    const tr = G.s.trail, d = Math.max(2, Math.ceil(1.5 * z));
+    ctx.fillStyle = 'rgba(255,200,61,0.55)';
+    for (let i = 0; i < tr.length; i++) {
+      const mx = (tr[i] % w.size) * T + 3, my = ((tr[i] / w.size) | 0) * T + 3;
+      if (!visible(mx, my, 4)) continue;
+      const [x, y] = scr(mx, my);
+      ctx.fillRect(Math.round(x - d / 2), Math.round(y - d / 2), d, d);
+    }
+  }
+
+  // Fog of war: one pixel per tile, only the visible part, scaled up without smoothing.
+  if (G && state.showFog && fogCanvas) {
+    const x0 = Math.max(0, Math.floor(camX / T)), y0 = Math.max(0, Math.floor(camY / T));
+    const x1 = Math.min(w.size, Math.ceil((camX + vw) / T)), y1 = Math.min(w.size, Math.ceil((camY + vh) / T));
+    if (x1 > x0 && y1 > y0) ctx.drawImage(fogCanvas, x0, y0, x1 - x0, y1 - y0, (x0 * T - camX) * z, (y0 * T - camY) * z, (x1 - x0) * T * z, (y1 - y0) * T * z);
+  }
+
+  // Sample route: dotted along the road, one dot every second tile.
+  if (state.showRoute && w.route) {
+    const p = w.route.path, d = Math.max(2, Math.ceil(2 * z));
+    for (let i = 0; i < p.length; i += 2) {
+      const mx = (p[i] % w.size) * T + 2, my = ((p[i] / w.size) | 0) * T + 2;
+      if (!visible(mx, my, 4)) continue;
+      const [x, y] = scr(mx, my);
+      ctx.fillStyle = 'rgba(30,10,5,0.85)';
+      ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, d + 2, d + 2);
+      ctx.fillStyle = ROUTE_COLOR;
+      ctx.fillRect(Math.round(x), Math.round(y), d, d);
+    }
+  }
+
+  // Crossroads markers.
+  if (state.showJunctions) {
+    const d = Math.max(3, Math.ceil(3 * z));
+    for (const j of w.junctions) {
+      const mx = j.x * T + 3, my = j.y * T + 3;
+      if (!visible(mx, my, 4)) continue;
+      const [x, y] = scr(mx, my);
+      ctx.fillStyle = '#1a1a22';
+      ctx.fillRect(Math.round(x - d / 2) - 1, Math.round(y - d / 2) - 1, d + 2, d + 2);
+      ctx.fillStyle = '#f4f1e6';
+      ctx.fillRect(Math.round(x - d / 2), Math.round(y - d / 2), d, d);
+    }
+  }
+
+  // Flags at both ends of the journey (the destination is known even though the land is not).
+  const st = w.towns[w.start], de = w.towns[w.dest];
+  drawSprite(SPR.startFlag, st.x * T + 5, st.y * T - 8);
+  drawSprite(SPR.destFlag, de.x * T + 5, de.y * T - 8);
+
+  if (G) {
+    // Roads out of the crossroads, as far as the caravan can see; the chosen one is gold.
+    if (G.s.wait && G.opts) {
+      const dd = Math.max(3, Math.ceil(3 * z));
+      const px = Math.round((cw / dpr < 600 ? 19 : 17) * dpr);
+      ctx.font = `400 ${px}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.round(3 * dpr);
+      G.opts.forEach((o, i) => {
+        const e = G.g.edges[o.edge], sel = i === state.forkSel;
+        const last = Math.min(FOG_RADIUS, e.length);
+        for (let k = 1; k <= last; k++) {
+          const tl = legTile(e, o.dir, k);
+          const [x, y] = scr((tl % w.size) * T + 3, ((tl / w.size) | 0) * T + 3);
+          ctx.fillStyle = '#1a1a22';
+          ctx.fillRect(Math.round(x - dd / 2) - 1, Math.round(y - dd / 2) - 1, dd + 2, dd + 2);
+          ctx.fillStyle = sel ? '#ffc83d' : '#cfe3ff';
+          ctx.fillRect(Math.round(x - dd / 2), Math.round(y - dd / 2), dd, dd);
+        }
+        const tl = legTile(e, o.dir, Math.min(last + 1, e.length));
+        const [lx, ly] = scr((tl % w.size) * T + 3, ((tl / w.size) | 0) * T + 3 - 7);
+        ctx.strokeStyle = '#0e1220';
+        ctx.strokeText(String(i + 1), lx, ly);
+        ctx.fillStyle = sel ? '#ffc83d' : '#f3ecd6';
+        ctx.fillText(String(i + 1), lx, ly);
+      });
+    }
+    // The caravan itself.
+    const c = caravanXY(G.g, G.s);
+    drawSprite(SPR.caravan, c.x * T + 3 - 5, c.y * T + 3 - 6);
+    if (G.s.wait) {
+      const [x0, y0] = scr(c.x * T - 4, c.y * T - 5), [x1, y1] = scr(c.x * T + 10, c.y * T + 5);
+      ctx.lineWidth = Math.max(2, Math.round(1.5 * dpr));
+      ctx.strokeStyle = '#ffc83d';
+      ctx.strokeRect(Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
+    }
+  }
+
+  // Selection brackets.
+  if (state.selected >= 0) {
+    const t = w.towns[state.selected];
+    const [x0, y0] = scr(t.x * T - 4, t.y * T - 4), [x1, y1] = scr(t.x * T + 10, t.y * T + 6);
+    ctx.lineWidth = Math.max(2, Math.round(1.5 * dpr));
+    ctx.strokeStyle = '#ffc83d';
+    ctx.strokeRect(Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
+  }
+
+  // Town names, busiest towns first, skipping any that would collide.
+  if (state.showNames && state.zoom >= 1) {
+    const px = Math.round((cw / dpr < 600 ? 19 : 17) * dpr);
+    ctx.font = `400 ${px}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.round(3 * dpr);
+    const placed = [];
+    const order = w.towns.map((t, i) => i).sort((a, b) => w.adj[b].length - w.adj[a].length);
+    for (const i of order) {
+      const t = w.towns[i];
+      if (i !== w.dest && !known(t.idx)) continue;
+      const mx = t.x * T + 3, my = t.y * T;
+      if (!visible(mx, my, 60)) continue;
+      const flagged = i === w.start || i === w.dest;
+      const [x, y0] = scr(mx, my - 7 - (flagged ? 8 : 0));
+      const y = y0 - 3 * dpr;
+      const tw = ctx.measureText(t.name).width;
+      const box = [x - tw / 2 - 3, y - px, x + tw / 2 + 3, y + 3];
+      if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      placed.push(box);
+      ctx.strokeStyle = '#0e1220';
+      ctx.strokeText(t.name, x, y);
+      ctx.fillStyle = i === state.selected ? '#ffc83d' : '#f3ecd6';
+      ctx.fillText(t.name, x, y);
+    }
+  }
+}
+
+function loop(now) {
+  stepFling(now);
+  if (dirty) draw();
+  requestAnimationFrame(loop);
+}
+
+// ---- Input ------------------------------------------------------------------------------
+
+const pointers = new Map();
+let drag = null, pinch = null, moved = 0;
+let fling = null; // momentum after a drag: velocity in CSS px per ms
+const dist2 = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+
+function dismissHint() { clearTimeout(noticeTimer); $('hint').classList.add('gone'); }
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  fling = null;
+  if (pointers.size === 1) {
+    drag = { x: e.clientX, y: e.clientY, camX: state.camX, camY: state.camY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0 };
+    moved = 0;
+  } else if (pointers.size === 2) {
+    pinch = { d: dist2(), zoom: state.zoom, mx: 0, my: 0 };
+    drag = null;
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    const r = canvas.getBoundingClientRect();
+    pinch.mx = (a.x + b.x) / 2 - r.left; pinch.my = (a.y + b.y) / 2 - r.top;
+    zoomAt(pinch.mx, pinch.my, pinch.zoom * (dist2() / pinch.d));
+    dismissHint();
+  } else if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    moved = Math.max(moved, Math.hypot(dx, dy));
+    if (moved >= 6) { dismissHint(); state.follow = false; }
+    const now = performance.now(), dt = now - drag.lt;
+    if (dt > 0) {
+      // Smoothed finger velocity feeds the momentum on release.
+      drag.vx = 0.6 * ((e.clientX - drag.lx) / dt) + 0.4 * drag.vx;
+      drag.vy = 0.6 * ((e.clientY - drag.ly) / dt) + 0.4 * drag.vy;
+      drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now;
+    }
+    const z = zdev();
+    state.camX = drag.camX - (dx * dpr) / z;
+    state.camY = drag.camY - (dy * dpr) / z;
+    clampCam();
+    dirty = true;
+  }
+});
+
+function endPointer(e, cancelled) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pinch) {
+    if (pointers.size < 2) {
+      zoomAt(pinch.mx, pinch.my, LEVELS[nearestLevelIndex(state.zoom)]); // snap to a crisp level
+      pinch = null;
+    }
+    drag = null;
+    return;
+  }
+  if (drag && !cancelled) {
+    if (moved < 8) tap(e.clientX, e.clientY);
+    else if (performance.now() - drag.lt < 80 && Math.hypot(drag.vx, drag.vy) > 0.15) fling = { vx: drag.vx, vy: drag.vy, t: performance.now() };
+  }
+  drag = null;
+}
+
+function stepFling(now) {
+  if (!fling) return;
+  const dt = Math.min(48, now - fling.t);
+  fling.t = now;
+  const z = zdev();
+  state.camX -= (fling.vx * dt * dpr) / z;
+  state.camY -= (fling.vy * dt * dpr) / z;
+  const bx = state.camX, by = state.camY;
+  clampCam();
+  if (bx !== state.camX) fling.vx = 0;
+  if (by !== state.camY) fling.vy = 0;
+  const decay = Math.pow(0.94, dt / 16);
+  fling.vx *= decay; fling.vy *= decay;
+  dirty = true;
+  if (Math.hypot(fling.vx, fling.vy) < 0.02) fling = null;
+}
+canvas.addEventListener('pointerup', (e) => endPointer(e, false));
+canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  stepZoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.key === '+' || e.key === '=') stepZoom(1);
+  else if (e.key === '-') stepZoom(-1);
+  else if (e.key.startsWith('Arrow')) {
+    const s = 60 * dpr / zdev();
+    if (e.key === 'ArrowLeft') state.camX -= s;
+    if (e.key === 'ArrowRight') state.camX += s;
+    if (e.key === 'ArrowUp') state.camY -= s;
+    if (e.key === 'ArrowDown') state.camY += s;
+    clampCam(); dirty = true;
+  }
+});
+
+function tap(clientX, clientY) {
+  const w = state.world;
+  if (!w) return;
+  const r = canvas.getBoundingClientRect();
+  const px = clientX - r.left, py = clientY - r.top;
+  const z = state.zoom;
+  let best = -1, bestD = 34; // generous radius for fingertips
+  if (game && game.s.wait && state.forkOpen) return; // the crossroads panel owns the screen
+  w.towns.forEach((t, i) => {
+    if (i !== w.dest && !known(t.idx)) return;
+    const sx = ((t.x * T + 3) - state.camX) * z * dpr / dpr, sy = ((t.y * T + 1) - state.camY) * z * dpr / dpr;
+    const d = Math.hypot(sx - px, sy - py);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  select(best);
+}
+
+function select(i) {
+  state.selected = i;
+  dirty = true;
+  const card = $('card');
+  if (i < 0) { card.hidden = true; return; }
+  const w = state.world, t = w.towns[i];
+  $('card-name').textContent = t.name;
+  const tag = i === w.start ? ' · Zde karavana vyráží' : i === w.dest ? ' · Zde cesta končí' : '';
+  const nr = w.adj[i].length;
+  const seen = known(t.idx);
+  $('card-sub').textContent = seen ? `${BIOME_LABEL[t.biome]} · ${nr} ${plural(nr, 'cesta', 'cesty', 'cest')}${tag}` : 'Zatím nikdo nezná cestu sem' + tag;
+  const list = $('card-roads');
+  list.textContent = '';
+  (seen ? [...w.adj[i]].sort((a, b) => a.length - b.length).slice(0, 5) : []).forEach((e) => {
+    const li = document.createElement('li');
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = w.towns[e.to].name;
+    b.textContent = `${e.length} ${plural(e.length, 'políčko', 'políčka', 'políček')}`;
+    li.append(a, b);
+    list.append(li);
+  });
+  card.hidden = false;
+}
+
+$('card-close').addEventListener('click', () => select(-1));
+$('zin').addEventListener('click', () => stepZoom(1));
+$('zout').addEventListener('click', () => stepZoom(-1));
+$('home').addEventListener('click', () => {
+  if (!game) return;
+  state.follow = true;
+  zoomAt(0, 0, LEVELS[DEFAULT_LEVEL]);
+  focusCaravan();
+});
+$('t-route').addEventListener('change', (e) => { state.showRoute = e.target.checked; dirty = true; });
+$('t-names').addEventListener('change', (e) => { state.showNames = e.target.checked; dirty = true; });
+$('t-fog').addEventListener('change', (e) => { state.showFog = e.target.checked; dirty = true; });
+$('t-junc').addEventListener('change', (e) => { state.showJunctions = e.target.checked; dirty = true; });
+
+// ---- The live game: clock, caravan, fog, crossroads -----------------------------------
+
+const COMPASS = ['východ', 'severovýchod', 'sever', 'severozápad', 'západ', 'jihozápad', 'jih', 'jihovýchod'];
+const compass = (dx, dy) => COMPASS[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function showNotice(text, ms = 6000) {
+  const h = $('hint');
+  h.textContent = text;
+  h.classList.remove('gone');
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => h.classList.add('gone'), ms);
+}
+
+function persistGame() {
+  if (!canSave || !game) return;
+  if (!saveState(game.s) && !saveWarned) { saveWarned = true; showNotice('Ukládání se nezdařilo, postup zůstane jen v této relaci.', 9000); }
+}
+
+function repaintFog() {
+  if (!game) return;
+  const size = game.g.size;
+  if (!fogCanvas || fogCanvas.width !== size) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = size; }
+  const img = new ImageData(size, size);
+  fogImage(game.fog, img.data);
+  fogCanvas.getContext('2d').putImageData(img, 0, 0);
+}
+
+function focusCaravan() {
+  const c = caravanXY(game.g, game.s);
+  centerOn(c.x, c.y, game.s.wait && state.forkOpen ? 0.3 : 0.5); // keep the caravan above the crossroads panel
+}
+
+function updateStatus() {
+  const s = game.s, day = Math.floor(s.step / STEPS_PER_DAY) + 1;
+  const pct = s.arrived ? 100 : Math.round(progress(game.g, s) * 100);
+  const txt = s.arrived ? 'Cíl dosažen' : s.wait ? 'Čeká na křižovatce' : 'Na cestě';
+  $('status').innerHTML = `Den <b>${day}</b> · <b>${pct} %</b> · ${txt}`;
+}
+
+function crewTimeLeft() {
+  const s = game.s;
+  const left = (s.wait.since + TUNING.CREW_DELAY_STEPS - s.step) * TUNING.STEP_MS - s.clock.carryMs - Math.max(0, Date.now() - s.clock.lastMs);
+  return Math.max(0, left);
+}
+
+function terrainOf(g, o) {
+  const e = g.edges[o.edge], cnt = new Array(10).fill(0);
+  for (let k = 1; k <= Math.min(FOG_RADIUS, e.length); k++) cnt[g.biome[legTile(e, o.dir, k)]]++;
+  return cnt.map((c, b) => [c, b]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 2)
+    .map((x) => (x[1] === B.WATER ? 'Brod' : BIOME_LABEL[x[1]])).join(', ');
+}
+
+function buildForkOptions() {
+  const { g, s } = game, w = state.world;
+  game.opts = forkOptions(g, s);
+  const ul = $('fork-opts');
+  ul.textContent = '';
+  game.opts.forEach((o, i) => {
+    const e = g.edges[o.edge];
+    const t0 = legTile(e, o.dir, 0), t1 = legTile(e, o.dir, Math.min(FOG_RADIUS, e.length));
+    const dir = compass((t1 % g.size) - (t0 % g.size), ((t1 / g.size) | 0) - ((t0 / g.size) | 0));
+    const far = g.nodes[o.to];
+    const target = far.kind === 'town' ? (known(far.tile) ? w.towns[far.townId].name : 'neznámé město') : 'další křižovatka';
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    const a = document.createElement('span'), c = document.createElement('span');
+    a.className = 'opt-main';
+    a.textContent = `${i + 1}. ${cap(dir)} · ${o.length} ${plural(o.length, 'políčko', 'políčka', 'políček')}`;
+    c.className = 'opt-sub';
+    c.textContent = `${terrainOf(g, o)} · ${target}`;
+    b.append(a, c);
+    b.addEventListener('click', () => {
+      state.forkSel = i;
+      ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+      $('fork-go').disabled = false;
+      dirty = true;
+    });
+    li.append(b);
+    ul.append(li);
+  });
+}
+
+function updateFork() {
+  const s = game.s, panel = $('fork');
+  if (!s.wait) { forkKey = ''; game.opts = null; state.forkSel = -1; panel.hidden = true; return; }
+  const key = s.wait.node + ':' + s.wait.since;
+  if (key !== forkKey) {
+    forkKey = key;
+    state.forkSel = -1;
+    state.forkOpen = true;
+    select(-1);
+    buildForkOptions();
+    $('fork-go').disabled = true;
+  }
+  panel.hidden = false;
+  panel.classList.toggle('collapsed', !state.forkOpen);
+  $('fork-toggle').setAttribute('aria-expanded', String(state.forkOpen));
+  $('fork-toggle').innerHTML = state.forkOpen ? '&#9662;' : '&#9652;';
+  const left = crewTimeLeft(), m = Math.ceil(left / 60000);
+  $('fork-timer').textContent = left <= 0 ? 'Posádka se rozhodne každou chvíli.' :
+    `Karavana čeká. Posádka se rozhodne sama za ${m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'}.`;
+}
+
+// Re-reads the game state into the screen.
+function refreshGame({ follow = false } = {}) {
+  const { s, fog } = game;
+  if (revealTrail(fog, s.trail)) repaintFog();
+  updateFork();
+  updateStatus();
+  if (follow && state.follow) focusCaravan();
+  dirty = true;
+}
+
+// Catch up with the clock. `now` is overridable only for the dev time skip.
+function doTick(now = Date.now()) {
+  if (!game) return;
+  const prev = game.s;
+  const r = tick(game.g, prev, now);
+  const clockBack = r.state.clock.lastMs < prev.clock.lastMs;
+  if (r.steps === 0 && !clockBack) { updateStatus(); if (game.s.wait) updateFork(); return; }
+  const hadFork = !!prev.wait;
+  game.s = r.state;
+  persistGame();
+  const crew = r.state.decisions.slice(prev.decisions.length).filter((d) => d.by === 'c').length;
+  refreshGame({ follow: true });
+  if (r.state.arrived && !prev.arrived) showNotice(`Karavana dorazila do cíle: ${state.world.towns[r.state.dest].name}!`, 9000);
+  else if (crew) showNotice(hadFork ? 'Posádka sama zvolila cestu a vyrazila.' : 'Posádka zatím na křižovatkách rozhodla sama.', 7000);
+  else if (r.state.wait && !prev.wait) showNotice('Karavana dorazila na křižovatku.', 5000);
+}
+
+$('fork-toggle').addEventListener('click', () => {
+  state.forkOpen = !state.forkOpen;
+  updateFork();
+  if (state.follow) focusCaravan();
+  dirty = true;
+});
+$('fork-go').addEventListener('click', () => {
+  if (!game || state.forkSel < 0 || !game.opts) return;
+  const o = game.opts[state.forkSel];
+  const n = choose(game.g, game.s, o.edge, o.dir);
+  if (!n) return;
+  game.s = n;
+  persistGame();
+  state.follow = true;
+  refreshGame({ follow: true });
+});
+
+// ---- World lifecycle --------------------------------------------------------------------
+
+function renderStats(w) {
+  const s = w.stats;
+  const a = w.towns[w.start].name, b = w.towns[w.dest].name;
+  $('stats').innerHTML =
+    `<b>${s.towns}</b> ${plural(s.towns, 'město', 'města', 'měst')} · ` +
+    `<b>${s.roads}</b> ${plural(s.roads, 'cesta', 'cesty', 'cest')} · ` +
+    `<b>${s.junctions}</b> ${plural(s.junctions, 'křižovatka', 'křižovatky', 'křižovatek')} · ` +
+    `<b>${s.deadEnds}</b> ${plural(s.deadEnds, 'slepá ulička', 'slepé uličky', 'slepých uliček')}<br>` +
+    `Cesta vede z města <b>${a}</b> do města <b>${b}</b>, nejkratší trasa má <b>${s.routeLength}</b> ${plural(s.routeLength, 'políčko', 'políčka', 'políček')}.`;
+}
+
+function renderLegend() {
+  const ul = $('legend');
+  ul.textContent = '';
+  [...LEGEND, { label: 'Trasa', color: ROUTE_COLOR }].forEach((l) => {
+    const li = document.createElement('li');
+    const sw = document.createElement('i');
+    sw.style.background = l.color;
+    li.append(sw, l.label);
+    ul.append(li);
+  });
+}
+
+function build(seed, s0) {
+  state.seed = seed;
+  $('seed').value = seed;
+  saveSeed(seed);
+  persist();
+  const world = generateWorld(seed);
+  const img = buildMapImage(world);
+  const off = document.createElement('canvas');
+  off.width = img.width; off.height = img.height;
+  off.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+  state.world = world;
+  state.mapCanvas = off;
+  state.selected = -1;
+  $('card').hidden = true;
+  renderStats(world);
+
+  const g = buildGraph(world);
+  let s = s0 && s0.seed === seed && s0.start === g.startNode && s0.dest === g.destNode ? s0 : null;
+  if (!s) {
+    if (s0) { // a save that does not fit this map: keep it aside, never overwrite it silently
+      try { localStorage.setItem(BAD_KEY, JSON.stringify(s0)); } catch (e) { /* ignore */ }
+      pendingNotice = 'Uložená cesta nesedí k této mapě. Začíná nová, stará zůstává stranou.';
+    }
+    s = newGame(g, Date.now());
+    if (canSave) saveState(s);
+  }
+  const fog = makeFog(world.size);
+  revealTrail(fog, s.trail);
+  game = { g, s, fog, opts: null };
+  forkKey = '';
+  state.follow = true;
+  state.forkOpen = true;
+  state.zoom = LEVELS[DEFAULT_LEVEL];
+  repaintFog();
+  doTick();
+  refreshGame({ follow: true });
+}
+
+function generate(seed, s0 = null) {
+  const clean = (seed || '').trim() || 'long-road';
+  $('busy').hidden = false;
+  requestAnimationFrame(() => setTimeout(() => {
+    build(clean, s0);
+    $('busy').hidden = true;
+    if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
+  }, 30));
+}
+
+function setSheet(open) {
+  $('sheet').hidden = !open;
+  $('scrim').hidden = !open;
+  if (open) $('sheet-close').focus({ preventScroll: true });
+  else { $('menu').focus({ preventScroll: true }); $('confirm').hidden = true; }
+}
+$('menu').addEventListener('click', () => setSheet(true));
+$('sheet-close').addEventListener('click', () => setSheet(false));
+$('scrim').addEventListener('click', () => setSheet(false));
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheet').hidden) setSheet(false); });
+
+// A new world means a new journey: ask first if there is progress that would be lost.
+function requestWorld(seed) {
+  const clean = (seed || '').trim() || 'long-road';
+  if (game && clean === game.s.seed) { setSheet(false); return; }
+  if (game && (game.s.step > 0 || game.s.decisions.length)) { pendingSeed = clean; $('confirm').hidden = false; return; }
+  setSheet(false);
+  generate(clean, null);
+}
+$('seed-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $('seed').blur();
+  requestWorld($('seed').value);
+});
+$('dice').addEventListener('click', () => {
+  const pick = () => WORDS[(Math.random() * WORDS.length) | 0];
+  requestWorld(`${pick()}-${pick()}-${(Math.random() * 90 + 10) | 0}`);
+});
+$('confirm-yes').addEventListener('click', () => { const s = pendingSeed; setSheet(false); generate(s, null); });
+$('confirm-no').addEventListener('click', () => { $('confirm').hidden = true; $('seed').value = game ? game.s.seed : 'long-road'; });
+document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => {
+  if (!game) return;
+  setSheet(false);
+  doTick(Date.now() + Number(b.dataset.skip));
+}));
+
+function start(saved) {
+  renderLegend();
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  requestAnimationFrame(loop);
+
+  const loaded = loadState();
+  let s0 = null, seed;
+  if (loaded.ok) { s0 = loaded.state; seed = s0.seed; }
+  else {
+    seed = (saved && saved.seed) || readSavedSeed() || 'long-road';
+    if (loaded.error === 'newer') { canSave = false; pendingNotice = 'Uložená hra je z novější verze. Nic nepřepisuji, postup se teď neukládá.'; }
+    else if (loaded.error !== 'none') pendingNotice = 'Uloženou hru se nepodařilo načíst. Začíná nová cesta, stará záloha zůstává uložená.';
+  }
+
+  const redraw = () => { dirty = true; };
+  if (document.fonts && document.fonts.load) document.fonts.load(`400 19px ${FONT}`, CZECH_GLYPHS).then(redraw, redraw);
+  noticeTimer = setTimeout(dismissHint, 7000);
+  generate(seed, s0);
+
+  setInterval(() => doTick(), 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) doTick(); });
+  window.addEventListener('focus', () => doTick());
+}
+
+if (hot && hot.ready) hot.ready((d) => start(d || {}));
+else start({});

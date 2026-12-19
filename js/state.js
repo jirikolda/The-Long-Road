@@ -1,0 +1,95 @@
+// Game state shape and versioned local save. No DOM, no clock reads: callers pass storage and time in.
+
+export const SAVE_VERSION = 1;
+export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
+export const SAVE_KEY = 'dlouha-cesta.save';
+export const BAD_KEY = 'dlouha-cesta.save.bad';
+
+export function blankState(seed, nowMs) {
+  return {
+    v: SAVE_VERSION,
+    worldVer: WORLD_VERSION,
+    seed: String(seed),
+    createdAt: nowMs, // informational only, nothing is keyed to it
+    clock: { lastMs: nowMs, carryMs: 0 },
+    step: 0, // steps simulated so far; all randomness is hash(seed, step)
+    start: -1, dest: -1,
+    pos: { k: 'node', node: -1 }, // or { k: 'edge', edge, dir, t }
+    wait: null, // { node, since, back } while the caravan waits at a fork
+    arrived: false,
+    crew: [], // item 8
+    res: { food: 100, water: 100, morale: 70, cart: 100, coin: 50 },
+    trail: [], // tiles walked, in order (consecutive repeats dropped); fog of war is rebuilt from it
+    journal: [], // compact records, text is made later from data files
+    decisions: [], // { s: step, n: node, e: edge, d: dir, by: 'p' player | 'c' crew }
+  };
+}
+
+// MIGRATIONS[n] turns a version-n save into version n+1. Add one whenever SAVE_VERSION is bumped.
+export const MIGRATIONS = {};
+
+const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+
+export function validate(s) {
+  return !!s && typeof s === 'object' &&
+    typeof s.seed === 'string' && isNum(s.step) && s.step >= 0 && isNum(s.start) && isNum(s.dest) &&
+    s.clock && isNum(s.clock.lastMs) && isNum(s.clock.carryMs) &&
+    s.pos && (s.pos.k === 'node' ? isNum(s.pos.node) : s.pos.k === 'edge' && isNum(s.pos.edge) && isNum(s.pos.dir) && isNum(s.pos.t)) &&
+    (s.wait === null || (s.wait && isNum(s.wait.node) && isNum(s.wait.since))) &&
+    typeof s.arrived === 'boolean' &&
+    Array.isArray(s.crew) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
+    s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
+}
+
+export const serialize = (state) => JSON.stringify(state);
+
+// Returns { ok: true, state, migrated } or { ok: false, error: 'corrupt' | 'newer' | 'world' | 'invalid' }.
+export function parse(text, migrations = MIGRATIONS) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { return { ok: false, error: 'corrupt' }; }
+  if (!raw || typeof raw !== 'object' || !isNum(raw.v)) return { ok: false, error: 'corrupt' };
+  if (raw.v > SAVE_VERSION) return { ok: false, error: 'newer' };
+  let migrated = false;
+  while (raw.v < SAVE_VERSION) {
+    const f = migrations[raw.v];
+    if (!f) return { ok: false, error: 'invalid' };
+    const from = raw.v;
+    try { raw = f(raw); } catch { return { ok: false, error: 'invalid' }; }
+    if (!raw || raw.v !== from + 1) return { ok: false, error: 'invalid' };
+    migrated = true;
+  }
+  if (raw.worldVer !== WORLD_VERSION) return { ok: false, error: 'world' };
+  if (!validate(raw)) return { ok: false, error: 'invalid' };
+  return { ok: true, state: raw, migrated };
+}
+
+export function getStorage() {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}
+
+export function saveState(state, storage = getStorage()) {
+  try { storage.setItem(SAVE_KEY, serialize(state)); return true; } catch { return false; }
+}
+
+// A bad or unreadable save is kept under BAD_KEY (never silently thrown away) so it can be offered for export.
+export function loadState(storage = getStorage(), migrations = MIGRATIONS) {
+  let text;
+  try { text = storage && storage.getItem(SAVE_KEY); } catch { return { ok: false, error: 'storage' }; }
+  if (text == null) return { ok: false, error: 'none' };
+  const r = parse(text, migrations);
+  if (!r.ok) {
+    try { if (r.error !== 'newer') storage.setItem(BAD_KEY, text); } catch { /* ignore */ }
+    return r;
+  }
+  if (r.migrated) {
+    try {
+      storage.setItem(SAVE_KEY + '.pre-migration', text);
+      storage.setItem(SAVE_KEY, serialize(r.state));
+    } catch { /* ignore */ }
+  }
+  return r;
+}
+
+export function clearSave(storage = getStorage()) {
+  try { storage.removeItem(SAVE_KEY); return true; } catch { return false; }
+}
