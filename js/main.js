@@ -24,6 +24,10 @@ const CZECH_GLYPHS = 'ĚŠČŘŽÝÁÍÉÚŮĎŤŇěščřžýáíéúůďťň';
 // Czech plural forms: 1, 2-4, 5+ (and 0).
 const plural = (n, one, few, many) => (n === 1 ? one : n >= 2 && n <= 4 ? few : many);
 
+// Distances are shown in km; one map tile is one km. The unit never needs a Czech plural form.
+const KM_PER_TILE = 1;
+const km = (tiles) => `${Math.round(tiles * KM_PER_TILE)} km`;
+
 const state = {
   seed: 'long-road',
   world: null,
@@ -420,7 +424,7 @@ function select(i) {
     const li = document.createElement('li');
     const a = document.createElement('span'), b = document.createElement('span');
     a.textContent = w.towns[e.to].name;
-    b.textContent = `${e.length} ${plural(e.length, 'políčko', 'políčka', 'políček')}`;
+    b.textContent = km(e.length);
     li.append(a, b);
     list.append(li);
   });
@@ -510,7 +514,7 @@ function buildForkOptions() {
     b.setAttribute('aria-pressed', 'false');
     const a = document.createElement('span'), c = document.createElement('span');
     a.className = 'opt-main';
-    a.textContent = `${i + 1}. ${cap(dir)} · ${o.length} ${plural(o.length, 'políčko', 'políčka', 'políček')}`;
+    a.textContent = `${i + 1}. ${cap(dir)} · ${km(o.length)}`;
     c.className = 'opt-sub';
     c.textContent = `${terrainOf(g, o)} · ${target}`;
     b.append(a, c);
@@ -600,7 +604,7 @@ function renderStats(w) {
     `<b>${s.roads}</b> ${plural(s.roads, 'cesta', 'cesty', 'cest')} · ` +
     `<b>${s.junctions}</b> ${plural(s.junctions, 'křižovatka', 'křižovatky', 'křižovatek')} · ` +
     `<b>${s.deadEnds}</b> ${plural(s.deadEnds, 'slepá ulička', 'slepé uličky', 'slepých uliček')}<br>` +
-    `Cesta vede z města <b>${a}</b> do města <b>${b}</b>, nejkratší trasa má <b>${s.routeLength}</b> ${plural(s.routeLength, 'políčko', 'políčka', 'políček')}.`;
+    `Cesta vede z města <b>${a}</b> do města <b>${b}</b>, nejkratší trasa má <b>${km(s.routeLength)}</b>.`;
 }
 
 function renderLegend() {
