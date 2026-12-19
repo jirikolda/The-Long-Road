@@ -84,17 +84,23 @@ export function roadWeight(p, mix, isBest) {
   return Math.max(0.15, w);
 }
 
-// Who speaks up (weighted by voice), then which road they pick. rVoice and rRoad are rolls in [0,1).
-// opts: [{ mix: [10 tile counts], ... }], best: index of the road that looks shortest to the goal.
-export function crewChoice(crew, opts, best, rVoice, rRoad) {
+// Who speaks up when the crew has to decide, weighted by voice. rVoice is a roll in [0,1).
+// Returns the member (null for an empty crew).
+export function pickSpeaker(crew, rVoice) {
   const members = crew.length ? crew : [null];
   const voices = members.map((m) => profile(m).voice);
   let r = rVoice * voices.reduce((a, b) => a + b, 0), who = members.length - 1;
   for (let i = 0; i < members.length; i++) { r -= voices[i]; if (r < 0) { who = i; break; } }
-  const p = profile(members[who]);
+  return members[who];
+}
+
+// Which road the speaker picks. rVoice and rRoad are rolls in [0,1).
+// opts: [{ mix: [10 tile counts], ... }], best: index of the road that looks shortest to the goal.
+export function crewChoice(crew, opts, best, rVoice, rRoad) {
+  const member = pickSpeaker(crew, rVoice);
+  const p = profile(member);
   const w = opts.map((o, i) => roadWeight(p, o.mix, i === best));
-  r = rRoad * w.reduce((a, b) => a + b, 0);
-  let idx = opts.length - 1;
+  let r = rRoad * w.reduce((a, b) => a + b, 0), idx = opts.length - 1;
   for (let i = 0; i < opts.length; i++) { r -= w[i]; if (r < 0) { idx = i; break; } }
-  return { index: idx, who: members[who] ? members[who].id : -1 };
+  return { index: idx, who: member ? member.id : -1 };
 }

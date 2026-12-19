@@ -4,7 +4,8 @@ import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
 import { buildMapImage, TILE, LEGEND } from './mapimage.js';
 import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
-import { newGame, tick, choose, forkOptions, caravanXY, progress, TUNING } from './sim.js';
+import { newGame, tick, choose, chooseEvent, deckOf, forkOptions, caravanXY, progress, TUNING } from './sim.js';
+import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { TRAIT_BY_ID } from './crew.js';
 import { ROLES } from './data/crew-data.js';
@@ -35,12 +36,12 @@ const state = {
   camX: 0, camY: 0,
   zoom: LEVELS[DEFAULT_LEVEL],
   showRoute: false, showNames: true, showJunctions: false, showFog: true,
-  follow: true, forkSel: -1, forkOpen: true,
+  follow: true, forkSel: -1, forkOpen: true, eventSel: -1,
   selected: -1,
 };
 let dpr = 1, cw = 1, ch = 1, dirty = true;
 let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
-let fogCanvas = null, canSave = true, forkKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
+let fogCanvas = null, canSave = true, forkKey = '', eventKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
 const STEPS_PER_DAY = Math.round(864e5 / TUNING.STEP_MS);
 const known = (idx) => !state.showFog || !game || isSeen(game.fog, idx);
 
@@ -397,7 +398,7 @@ function tap(clientX, clientY) {
   const px = clientX - r.left, py = clientY - r.top;
   const z = state.zoom;
   let best = -1, bestD = 34; // generous radius for fingertips
-  if (game && game.s.wait && state.forkOpen) return; // the crossroads panel owns the screen
+  if (game && ((game.s.wait && state.forkOpen) || game.s.event)) return; // the crossroads and event panels own the screen
   if (game) { // a tap on the caravan opens the crew screen (it wins over a town under it)
     const c = caravanXY(game.g, game.s);
     if (Math.hypot(((c.x * T + 3) - state.camX) * z - px, ((c.y * T + 3) - state.camY) * z - py) < bestD) { setCrew(true); return; }
@@ -479,20 +480,22 @@ function repaintFog() {
 
 function focusCaravan() {
   const c = caravanXY(game.g, game.s);
-  centerOn(c.x, c.y, game.s.wait && state.forkOpen ? 0.3 : 0.5); // keep the caravan above the crossroads panel
+  centerOn(c.x, c.y, (game.s.wait && state.forkOpen) || game.s.event ? 0.3 : 0.5); // keep the caravan above the crossroads and event panels
 }
 
 function updateStatus() {
   const s = game.s, day = Math.floor(s.step / STEPS_PER_DAY) + 1;
   const pct = s.arrived ? 100 : Math.round(progress(game.g, s) * 100);
-  const txt = s.arrived ? 'Cíl dosažen' : s.wait ? 'Čeká na křižovatce' : 'Na cestě';
+  const txt = s.arrived ? 'Cíl dosažen' : s.wait ? 'Čeká na křižovatce' : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
   $('status').innerHTML = `Den <b>${day}</b> · <b>${pct} %</b> · ${txt}`;
 }
 
-function crewTimeLeft() {
+function crewTimerText(since) {
   const s = game.s;
-  const left = (s.wait.since + TUNING.CREW_DELAY_STEPS - s.step) * TUNING.STEP_MS - s.clock.carryMs - Math.max(0, Date.now() - s.clock.lastMs);
-  return Math.max(0, left);
+  const left = Math.max(0, (since + TUNING.CREW_DELAY_STEPS - s.step) * TUNING.STEP_MS - s.clock.carryMs - Math.max(0, Date.now() - s.clock.lastMs));
+  const m = Math.ceil(left / 60000);
+  return left <= 0 ? 'Posádka se rozhodne každou chvíli.' :
+    `Karavana čeká. Posádka se rozhodne sama za ${m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'}.`;
 }
 
 function terrainOf(g, o) {
@@ -549,9 +552,42 @@ function updateFork() {
   panel.classList.toggle('collapsed', !state.forkOpen);
   $('fork-toggle').setAttribute('aria-expanded', String(state.forkOpen));
   $('fork-toggle').innerHTML = state.forkOpen ? '&#9662;' : '&#9652;';
-  const left = crewTimeLeft(), m = Math.ceil(left / 60000);
-  $('fork-timer').textContent = left <= 0 ? 'Posádka se rozhodne každou chvíli.' :
-    `Karavana čeká. Posádka se rozhodne sama za ${m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'}.`;
+  $('fork-timer').textContent = crewTimerText(s.wait.since);
+}
+
+// A pending event: its text, its choices (pick, then confirm, like a crossroads) and the crew's countdown.
+function updateEvent() {
+  const s = game.s, panel = $('event');
+  const ev = s.event && findEvent(deckOf(game.g), s.event.id);
+  if (!ev) { eventKey = ''; state.eventSel = -1; panel.hidden = true; return; }
+  const key = s.event.id + ':' + s.event.since;
+  if (key !== eventKey) {
+    eventKey = key;
+    state.eventSel = -1;
+    const d = describeEvent(ev, s.crew, { who: s.event.w, who2: s.event.w2 });
+    $('event-text').textContent = d.text;
+    const ul = $('event-opts');
+    ul.textContent = '';
+    d.choices.forEach((label, i) => {
+      const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', 'false');
+      a.className = 'opt-main';
+      a.textContent = label;
+      b.append(a);
+      b.addEventListener('click', () => {
+        state.eventSel = i;
+        ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+        $('event-go').disabled = false;
+        dirty = true;
+      });
+      li.append(b);
+      ul.append(li);
+    });
+    $('event-go').disabled = true;
+  }
+  panel.hidden = false;
+  $('event-timer').textContent = crewTimerText(s.event.since);
 }
 
 // Re-reads the game state into the screen.
@@ -559,9 +595,20 @@ function refreshGame({ follow = false } = {}) {
   const { s, fog } = game;
   if (revealTrail(fog, s.trail)) repaintFog();
   updateFork();
+  updateEvent();
   updateStatus();
   if (follow && state.follow) focusCaravan();
   dirty = true;
+}
+
+// One line about the latest event that happened while the game caught up (the journal screen is item 14).
+function eventNotice(prev, next) {
+  const last = next.journal.filter((j) => j.s >= prev.step && (j.t === 'ev' || j.t === 'evr')).pop();
+  const ev = last && findEvent(deckOf(game.g), last.n);
+  if (!ev) return '';
+  const b = { who: last.w, who2: last.w2 };
+  if (last.t === 'evr') return 'Posádka rozhodla sama: ' + describeOutcome(ev, last.c, next.crew, b);
+  return ev.choices && ev.choices.length ? 'Na cestě se něco stalo.' : describeEvent(ev, next.crew, b).text;
 }
 
 // Catch up with the clock. `now` is overridable only for the dev time skip.
@@ -570,13 +617,15 @@ function doTick(now = Date.now()) {
   const prev = game.s;
   const r = tick(game.g, prev, now);
   const clockBack = r.state.clock.lastMs < prev.clock.lastMs;
-  if (r.steps === 0 && !clockBack) { updateStatus(); if (game.s.wait) updateFork(); return; }
+  if (r.steps === 0 && !clockBack) { updateStatus(); if (game.s.wait) updateFork(); if (game.s.event) updateEvent(); return; }
   const hadFork = !!prev.wait;
   game.s = r.state;
   persistGame();
   const crew = r.state.decisions.slice(prev.decisions.length).filter((d) => d.by === 'c').length;
   refreshGame({ follow: true });
+  const evNote = eventNotice(prev, r.state);
   if (r.state.arrived && !prev.arrived) showNotice(`Karavana dorazila do cíle: ${state.world.towns[r.state.dest].name}!`, 9000);
+  else if (evNote) showNotice(evNote, 9000);
   else if (crew) showNotice(hadFork ? 'Posádka sama zvolila cestu a vyrazila.' : 'Posádka zatím na křižovatkách rozhodla sama.', 7000);
   else if (r.state.wait && !prev.wait) showNotice('Karavana dorazila na křižovatku.', 5000);
 }
@@ -586,6 +635,18 @@ $('fork-toggle').addEventListener('click', () => {
   updateFork();
   if (state.follow) focusCaravan();
   dirty = true;
+});
+$('event-go').addEventListener('click', () => {
+  if (!game || state.eventSel < 0 || !game.s.event) return;
+  const ev = findEvent(deckOf(game.g), game.s.event.id), b = { who: game.s.event.w, who2: game.s.event.w2 };
+  const n = chooseEvent(game.g, game.s, state.eventSel);
+  if (!n) return;
+  const out = describeOutcome(ev, state.eventSel, game.s.crew, b);
+  game.s = n;
+  persistGame();
+  state.follow = true;
+  refreshGame({ follow: true });
+  showNotice(out, 9000);
 });
 $('fork-go').addEventListener('click', () => {
   if (!game || state.forkSel < 0 || !game.opts) return;
@@ -653,6 +714,7 @@ function build(seed, s0) {
   revealTrail(fog, s.trail);
   game = { g, s, fog, opts: null };
   forkKey = '';
+  eventKey = '';
   state.follow = true;
   state.forkOpen = true;
   state.zoom = LEVELS[DEFAULT_LEVEL];
