@@ -1,6 +1,8 @@
 // Game state shape and versioned local save. No DOM, no clock reads: callers pass storage and time in.
 
-export const SAVE_VERSION = 1;
+import { generateCrew } from './crew.js';
+
+export const SAVE_VERSION = 2;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -17,7 +19,7 @@ export function blankState(seed, nowMs) {
     pos: { k: 'node', node: -1 }, // or { k: 'edge', edge, dir, t }
     wait: null, // { node, since, back } while the caravan waits at a fork
     arrived: false,
-    crew: [], // item 8
+    crew: [], // filled by newGame: { id, name, g, role, traits, skills, morale, rel } (see crew.js)
     res: { food: 100, water: 100, morale: 70, cart: 100, coin: 50 },
     trail: [], // tiles walked, in order (consecutive repeats dropped); fog of war is rebuilt from it
     journal: [], // compact records, text is made later from data files
@@ -26,9 +28,15 @@ export function blankState(seed, nowMs) {
 }
 
 // MIGRATIONS[n] turns a version-n save into version n+1. Add one whenever SAVE_VERSION is bumped.
-export const MIGRATIONS = {};
+export const MIGRATIONS = {
+  // 1 -> 2: crews exist now. Saves from before get the crew their seed produces.
+  1: (r) => ({ ...r, v: 2, crew: Array.isArray(r.crew) && r.crew.length ? r.crew : generateCrew(r.seed) }),
+};
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+
+const validMember = (m) => !!m && isNum(m.id) && typeof m.name === 'string' && Array.isArray(m.traits) && isNum(m.morale) &&
+  !!m.skills && typeof m.skills === 'object' && !!m.rel && typeof m.rel === 'object';
 
 export function validate(s) {
   return !!s && typeof s === 'object' &&
@@ -37,7 +45,7 @@ export function validate(s) {
     s.pos && (s.pos.k === 'node' ? isNum(s.pos.node) : s.pos.k === 'edge' && isNum(s.pos.edge) && isNum(s.pos.dir) && isNum(s.pos.t)) &&
     (s.wait === null || (s.wait && isNum(s.wait.node) && isNum(s.wait.since))) &&
     typeof s.arrived === 'boolean' &&
-    Array.isArray(s.crew) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
+    Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }
 

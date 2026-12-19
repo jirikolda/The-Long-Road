@@ -5,6 +5,7 @@
 import { hash2 } from './rng.js';
 import { legTile } from './roadgraph.js';
 import { blankState } from './state.js';
+import { generateCrew, crewChoice } from './crew.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -30,6 +31,7 @@ export function newGame(g, nowMs) {
   const s = blankState(g.seed, nowMs);
   s.start = g.startNode;
   s.dest = g.destNode;
+  s.crew = generateCrew(s.seed);
   enterNode(g, s, g.startNode, null, 0);
   return s;
 }
@@ -67,21 +69,20 @@ function enterNode(g, s, nodeId, came, k) {
 }
 
 function applyChoice(g, s, o, k, by) {
-  s.decisions.push({ s: k, n: s.wait.node, e: o.edge, d: o.dir, by });
+  s.decisions.push(by === 'c' ? { s: k, n: s.wait.node, e: o.edge, d: o.dir, by, w: o.who } : { s: k, n: s.wait.node, e: o.edge, d: o.dir, by });
   startLeg(s, o);
 }
 
-// Default crew choice: usually the road that looks shortest to the destination, otherwise anything.
-// Item 8 replaces the weights with trait-based ones.
+// Crew choice: one member speaks up (weighted by voice) and picks by their traits (see crew.js).
+// Uses only traits and hash(seed, step), never morale or resources, so replays always agree.
+// The returned option carries `who`, the id of the member who decided (-1 if the crew is empty).
 export function crewPick(g, s) {
   const opts = forkOptions(g, s);
   const score = opts.map((o) => o.length + g.distToDest[o.to]);
   let best = 0;
   for (let i = 1; i < opts.length; i++) if (score[i] < score[best]) best = i;
-  const w = opts.map((_, i) => (i === best ? 4 : 1));
-  let r = roll(g.seedInt, s.wait.since, s.wait.node) * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < opts.length; i++) { r -= w[i]; if (r < 0) return opts[i]; }
-  return opts[opts.length - 1];
+  const { index, who } = crewChoice(s.crew, opts, best, roll(g.seedInt, s.wait.since, s.wait.node + 100000), roll(g.seedInt, s.wait.since, s.wait.node));
+  return { ...opts[index], who };
 }
 
 function stepOnce(g, s) {
