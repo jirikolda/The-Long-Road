@@ -259,9 +259,13 @@ function draw() {
       const mx = t.x * T + 3, my = t.y * T;
       if (!visible(mx, my, 60)) continue;
       const flagged = i === w.start || i === w.dest;
-      const [x, y0] = scr(mx, my - 7 - (flagged ? 8 : 0));
-      const y = y0 - 3 * dpr;
+      const [x0, y0] = scr(mx, my - 7 - (flagged ? 8 : 0));
+      let y = y0 - 3 * dpr;
       const tw = ctx.measureText(t.name).width;
+      // Keep the label on screen: a town at the map's edge sits at the screen's edge (the camera is clamped to the map).
+      const edge = 4 * dpr, half = tw / 2 + 3;
+      const x = cw < 2 * (half + edge) ? cw / 2 : Math.min(Math.max(x0, half + edge), cw - half - edge);
+      if (y - px < edge) y = scr(mx, my + 9)[1] + px; // no room above the town: put the name below it
       const box = [x - tw / 2 - 3, y - px, x + tw / 2 + 3, y + 3];
       if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       placed.push(box);
