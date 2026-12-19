@@ -2,11 +2,11 @@
 
 A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly on phones. A caravan crosses a procedurally generated land over 60-90 real days. Time does the work while the player is away; each visit shows a surprise and asks for one small, permanent decision.
 
-## Where things stand (steps 1 and 2 are done: Phase 1 items 1-6)
+## Where things stand (Phase 1 is done: items 1-7)
 
 - Live page (Claude artifact): https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY
 - Artifact slug: `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`. Get the current version with `get_artifact` before publishing; republish with `publish_files` in `patch` mode.
-- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `test/sim.test.mjs` (run with `node --test test/`, needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
+- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `test/sim.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
 - Stack: plain HTML, CSS and JS (ES modules), no framework, no backend.
 
 ### Added in step 2 (Phase 1, items 1-6)
@@ -66,7 +66,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 4. Caravan movement along the road graph, speed by biome, in-game weather and cart condition; live marker on the map; camera follows.
 - [x] 5. Crossroads decisions: the caravan waits at forks; the player picks a road; after about 24 h the crew picks by traits.
 - [x] 6. Fog of war: reveal along the path, persistent, drawn as an overlay.
-- [ ] 7. Node tests for the simulation (same seed and choices give the same journey however often or whenever it is opened).
+- [x] 7. Node tests for the simulation (same seed and choices give the same journey however often or whenever it is opened).
 
 ### Phase 2: Crew and events
 - [ ] 8. Crew generation: English name list, about 30 traits, skills, relationships, morale.

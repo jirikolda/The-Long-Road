@@ -191,3 +191,125 @@ test('fog: trail is contiguous, reveal is incremental, persistent and matches a 
     assert.ok(isSeen(f2, tile), 'preview tile visible');
   }
 });
+
+// ---- Item 7: same seed and choices give the same journey however often or whenever it is opened ----
+
+// Drives the game through the real-clock path (tick) the way main.js does: the player opens the game
+// at the given real times and, at a fork, picks by a fixed rule that depends only on the step.
+function playByClock(g, t0, opens, salt = 7) {
+  let s = newGame(g, t0);
+  for (const at of opens) {
+    s = tick(g, s, at).state;
+    if (s.wait) {
+      const o = forkOptions(g, s);
+      const pick = o[Math.floor(roll(g.seedInt, s.wait.since, salt) * o.length)];
+      s = choose(g, s, pick.edge, pick.dir);
+    }
+  }
+  return s;
+}
+
+// Compare journeys without the wall-clock anchor, which legitimately differs between open patterns.
+const journey = (s) => ({ ...s, clock: null });
+
+test('world generation is reproducible per seed and differs between seeds', () => {
+  const w1 = generateWorld('long-road'), w2 = generateWorld('long-road');
+  const g1 = buildGraph(w1), g2 = buildGraph(w2);
+  assert.deepEqual(g1.nodes, g2.nodes);
+  assert.deepEqual(g1.edges, g2.edges);
+  assert.equal(g1.startNode, g2.startNode);
+  assert.equal(g1.destNode, g2.destNode);
+  const other = buildGraph(generateWorld('another-seed'));
+  assert.notDeepEqual(g1.edges.map((e) => e.length), other.edges.map((e) => e.length));
+});
+
+test('real clock: opening rarely or often gives the same journey (choices made at the same steps)', () => {
+  const M = TUNING.STEP_MS, T = 1_800_000_000_000;
+  for (const seed of SEEDS) {
+    const [, g] = world(seed);
+    // Choose only at step 0 (the start fork), so the choice does not depend on when the game is opened.
+    const start = (() => { let s = newGame(g, T); if (s.wait) { const o = forkOptions(g, s); s = choose(g, s, o[0].edge, o[0].dir); } return s; })();
+    const total = 5000;
+    const once = advanceTo(g, start, total); // a single open this long would hit the 3-day cap, so compare to the pure run
+    // many small opens, irregular gaps, still below the catch-up cap per open
+    let s = start, at = T, i = 0;
+    const gaps = [1, 3, 17, 144, 59, 400, 2, 250];
+    while (s.step < total) { at += Math.min(gaps[i++ % gaps.length], total - s.step) * M; s = tick(g, s, at).state; }
+    assert.deepEqual(journey(s), journey(once));
+  }
+});
+
+test('real clock: sub-step opens never lose or invent time', () => {
+  const [, g] = world('long-road');
+  const M = TUNING.STEP_MS, T = 1_800_000_000_000;
+  const start = newGame(g, T);
+  const once = advanceTo(g, start, 400);
+  let s = start;
+  for (let i = 1; i <= 400 * 5; i++) s = tick(g, s, T + i * (M / 5)).state; // opened every 2 minutes
+  assert.equal(s.step, 400);
+  assert.deepEqual(journey(s), journey(once));
+});
+
+test('real clock: player choices made on different schedules replay to the same journey', () => {
+  const M = TUNING.STEP_MS, T = 1_800_000_000_000;
+  for (const seed of SEEDS) {
+    const [, g] = world(seed);
+    for (const cadence of [30, 111, 400]) {
+      const opens = []; for (let k = 1; k * cadence <= 9000; k++) opens.push(T + k * cadence * M);
+      const live = playByClock(g, T, opens);
+      const re = replay(g, live.decisions, live.step);
+      assert.deepEqual(re.pos, live.pos);
+      assert.deepEqual(re.trail, live.trail);
+      assert.deepEqual(re.decisions, live.decisions);
+      assert.deepEqual(re.journal, live.journal);
+    }
+  }
+});
+
+test('the same choices at the same steps give the same journey however the steps are reached', () => {
+  const [, g] = world('long-road');
+  let s = newGame(g, 0);
+  for (let t = 0; !s.wait && t < 5000; t += 10) s = advanceTo(g, s, t);
+  const o = forkOptions(g, s)[1] || forkOptions(g, s)[0];
+  const chosen = choose(g, s, o.edge, o.dir);
+  const viaTick = tick(g, { ...chosen, clock: { lastMs: 0, carryMs: 0 } }, 400 * TUNING.STEP_MS).state;
+  const viaAdvance = advanceTo(g, chosen, chosen.step + 400);
+  assert.deepEqual(journey(viaTick), journey(viaAdvance));
+});
+
+test('a saved and reloaded game continues exactly like one that never closed', () => {
+  const M = TUNING.STEP_MS, T = 1_800_000_000_000;
+  for (const seed of SEEDS) {
+    const [, g] = world(seed);
+    let a = playByClock(g, T, [T + 400 * M, T + 900 * M]);
+    const st = fakeStorage();
+    assert.ok(saveState(a, st));
+    let b = loadState(st).state;
+    a = tick(g, a, T + 2500 * M).state;
+    b = tick(g, b, T + 2500 * M).state;
+    assert.deepEqual(b, a);
+  }
+});
+
+test('the catch-up cap only drops time; the journey up to the cap is unchanged', () => {
+  const [, g] = world('long-road');
+  const M = TUNING.STEP_MS, T = 1_800_000_000_000;
+  const start = newGame(g, T);
+  const away = tick(g, start, T + 90 * 86400000);
+  assert.ok(away.capped);
+  assert.equal(away.state.step, TUNING.CATCHUP_CAP_STEPS);
+  assert.deepEqual(journey(away.state), journey(advanceTo(g, start, TUNING.CATCHUP_CAP_STEPS)));
+  // after the cap the clock is re-anchored to "now": no banked time, normal ticking resumes
+  const next = tick(g, away.state, T + 90 * 86400000 + 5 * M);
+  assert.equal(next.steps, 5);
+});
+
+test('an arrived caravan stays put however much time passes', () => {
+  const [, g] = world('long-road');
+  let s = newGame(g, 0);
+  s = advanceTo(g, s, 400000);
+  assert.ok(s.arrived);
+  const later = advanceTo(g, s, 900000);
+  assert.deepEqual({ ...later, step: 0 }, { ...s, step: 0 });
+  assert.equal(later.step, 900000);
+});
