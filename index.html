@@ -17,7 +17,11 @@
 <body>
   <header class="top">
     <h1 class="logo">Dlouhá cesta</h1>
-    <button type="button" id="menu" class="menu-btn" aria-haspopup="dialog" aria-controls="sheet">Svět</button>
+    <div class="top-btns">
+      <button type="button" id="crew-btn" class="icon-btn" aria-haspopup="dialog" aria-controls="crew" aria-label="Posádka" title="Posádka"><span class="ico" data-icon="crew"></span></button>
+      <button type="button" id="journal-btn" class="icon-btn" aria-haspopup="dialog" aria-controls="journal" aria-label="Deník" title="Deník"><span class="ico" data-icon="journal"></span></button>
+      <button type="button" id="menu" class="icon-btn" aria-haspopup="dialog" aria-controls="sheet" aria-label="Svět" title="Svět"><span class="ico" data-icon="world"></span></button>
+    </div>
   </header>
 
   <div class="status" id="status" aria-live="polite"></div>
@@ -26,9 +30,9 @@
     <canvas id="map" aria-label="Mapa světa. Tažením posouvej, štípnutím nebo tlačítky přibližuj."></canvas>
     <div class="hint" id="hint">Tažením prozkoumáš mapu · Klepni na město</div>
     <div class="zoom">
-      <button type="button" id="zin" aria-label="Přiblížit">+</button>
-      <button type="button" id="zout" aria-label="Oddálit">&minus;</button>
-      <button type="button" id="home" aria-label="Vycentrovat na karavanu">&#9678;</button>
+      <button type="button" id="zin" aria-label="Přiblížit" title="Přiblížit"><span class="ico" data-icon="plus"></span></button>
+      <button type="button" id="zout" aria-label="Oddálit" title="Oddálit"><span class="ico" data-icon="minus"></span></button>
+      <button type="button" id="home" aria-label="Vycentrovat na karavanu" title="Vycentrovat na karavanu"><span class="ico" data-icon="target"></span></button>
     </div>
     <aside class="card" id="card" hidden>
       <div class="card-head">
@@ -64,10 +68,10 @@
   </main>
 
   <nav class="bar" aria-label="Vrstvy mapy">
-    <label class="chip"><input type="checkbox" id="t-route"><span>Trasa</span></label>
-    <label class="chip"><input type="checkbox" id="t-names" checked><span>Názvy</span></label>
-    <label class="chip"><input type="checkbox" id="t-junc"><span>Rozcestí</span></label>
-    <label class="chip"><input type="checkbox" id="t-fog" checked><span>Mlha</span></label>
+    <label class="chip" title="Trasa"><input type="checkbox" id="t-route" aria-label="Trasa"><span><i class="ico" data-icon="route"></i></span></label>
+    <label class="chip" title="Názvy"><input type="checkbox" id="t-names" aria-label="Názvy" checked><span><i class="ico" data-icon="names"></i></span></label>
+    <label class="chip" title="Rozcestí"><input type="checkbox" id="t-junc" aria-label="Rozcestí"><span><i class="ico" data-icon="junctions"></i></span></label>
+    <label class="chip" title="Mlha"><input type="checkbox" id="t-fog" aria-label="Mlha" checked><span><i class="ico" data-icon="fog"></i></span></label>
   </nav>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -108,6 +112,14 @@
       <button type="button" id="crew-close" aria-label="Zavřít">&times;</button>
     </div>
     <ul class="crew-list" id="crew-list"></ul>
+  </section>
+
+  <section class="sheet" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
+    <div class="sheet-head">
+      <h2 id="journal-title">Deník</h2>
+      <button type="button" id="journal-close" aria-label="Zavřít">&times;</button>
+    </div>
+    <p class="placeholder">Deník se teprve začne psát. Najdeš v něm, co se na cestě přihodilo a jak se posádka rozhodla.</p>
   </section>
 
   <script type="module" src="js/main.js"></script>

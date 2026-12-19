@@ -59,7 +59,15 @@ h1, h2, h3, strong, b { font-weight: 400; }
   letter-spacing: 0.02em;
   color: var(--lantern);
   white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+@media (max-width: 420px) {
+  .top { padding: 6px 10px; gap: 8px; }
+  .logo { font-size: 27px; }
+  .icon-btn { width: 42px; }
+  .top-btns { gap: 4px; }
+}
+@media (max-width: 380px) { .logo { font-size: 24px; } }
 
 button {
   font-family: var(--ui);
@@ -74,7 +82,12 @@ button {
   cursor: pointer;
 }
 button:active { transform: translateY(1px); background: var(--line); }
-.menu-btn { min-height: 38px; padding: 0 16px; }
+.top-btns { display: flex; gap: 6px; }
+.icon-btn { min-height: 38px; width: 46px; padding: 0; display: grid; place-items: center; }
+.icon-btn[aria-expanded="true"] { color: var(--lantern-ink); background: var(--lantern); border-color: var(--lantern); }
+/* Pixel icons: an 11x11 grid drawn at 2 px per pixel, recoloured by the button's text colour. */
+.ico { display: block; width: 22px; height: 22px; }
+.ico svg { display: block; width: 100%; height: 100%; }
 :is(button, input):focus-visible, .chip input:focus-visible + span { outline: 2px solid var(--lantern); outline-offset: 2px; }
 
 .stage { position: relative; flex: 1; min-height: 0; background: #0f1d33; }
@@ -91,7 +104,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .hint.gone { opacity: 0; }
 
 .zoom { position: absolute; right: 12px; top: 64px; display: flex; flex-direction: column; gap: 8px; }
-.zoom button { width: var(--tap); padding: 0; font-size: 30px; background: rgba(23, 28, 46, 0.94); }
+.zoom button { width: var(--tap); padding: 0; display: grid; place-items: center; background: rgba(23, 28, 46, 0.94); }
 
 .card {
   position: absolute;
@@ -129,7 +142,6 @@ button:active { transform: translateY(1px); background: var(--line); }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip span {
   display: grid; place-items: center; min-height: var(--tap); padding: 0 2px; cursor: pointer;
-  font-size: 20px; white-space: nowrap; overflow: hidden;
   color: var(--muted); background: var(--ink); border: 2px solid var(--line);
 }
 .chip input:checked + span { color: var(--lantern-ink); background: var(--lantern); border-color: var(--lantern); }
@@ -163,6 +175,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .legend li { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 22px; }
 .legend i { flex: none; width: 16px; height: 16px; border: 1px solid rgba(0, 0, 0, 0.5); }
 
+.placeholder { margin: 8px 0 0; color: var(--muted); }
 .crew-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .crew-list > li { padding: 10px 12px; background: var(--panel-2); border: 2px solid var(--line); }
 .crew-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -178,7 +191,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .top { padding: 2px 16px; }
-  .menu-btn { min-height: 34px; }
+  .icon-btn { min-height: 34px; }
   .bar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   .chip span { min-height: 38px; }
   .zoom { top: 8px; }

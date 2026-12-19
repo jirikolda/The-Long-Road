@@ -8,10 +8,12 @@ import { newGame, tick, choose, chooseEvent, deckOf, forkOptions, caravanXY, pro
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { TRAIT_BY_ID } from './crew.js';
+import { mountIcons } from './icons.js';
 import { ROLES } from './data/crew-data.js';
 import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 
 const $ = (id) => document.getElementById(id);
+mountIcons();
 const stage = $('stage'), canvas = $('map'), ctx = canvas.getContext('2d');
 const T = TILE;
 
@@ -733,22 +735,34 @@ function generate(seed, s0 = null) {
   }, 30));
 }
 
-function setSheet(open) {
-  $('sheet').hidden = !open;
+// The three bottom sheets (world, crew, journal) share one scrim and never stack: opening one closes the others.
+const SHEETS = [
+  { id: 'sheet', btn: 'menu', close: 'sheet-close' },
+  { id: 'crew', btn: 'crew-btn', close: 'crew-close' },
+  { id: 'journal', btn: 'journal-btn', close: 'journal-close' },
+];
+function showSheet(id, open) {
+  for (const sh of SHEETS) {
+    const on = open && sh.id === id;
+    if (!on && $(sh.id).hidden) { $(sh.btn).setAttribute('aria-expanded', 'false'); continue; }
+    $(sh.id).hidden = !on;
+    $(sh.btn).setAttribute('aria-expanded', String(on));
+    if (!on) $('confirm').hidden = true;
+  }
   $('scrim').hidden = !open;
-  if (open) $('sheet-close').focus({ preventScroll: true });
-  else { $('menu').focus({ preventScroll: true }); $('confirm').hidden = true; }
+  const cur = SHEETS.find((sh) => sh.id === id);
+  $(open ? cur.close : cur.btn).focus({ preventScroll: true });
 }
+function closeSheets() { for (const sh of SHEETS) if (!$(sh.id).hidden) showSheet(sh.id, false); }
+function setSheet(open) { showSheet('sheet', open); }
+SHEETS.forEach((sh) => $(sh.close).addEventListener('click', () => showSheet(sh.id, false)));
 $('menu').addEventListener('click', () => setSheet(true));
-$('sheet-close').addEventListener('click', () => setSheet(false));
-$('scrim').addEventListener('click', () => { setSheet(false); setCrew(false); });
-window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  if (!$('sheet').hidden) setSheet(false);
-  if (!$('crew').hidden) setCrew(false);
-});
+$('journal-btn').addEventListener('click', () => showSheet('journal', true));
+$('crew-btn').addEventListener('click', () => setCrew(true));
+$('scrim').addEventListener('click', closeSheets);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 
-// Crew screen: opened by tapping the caravan on the map. For now it only lists who is travelling and their traits.
+// Crew screen: opened by the crew button or by tapping the caravan on the map. For now it only lists who is travelling and their traits.
 function renderCrew() {
   const list = $('crew-list');
   list.textContent = '';
@@ -778,11 +792,8 @@ function renderCrew() {
 }
 function setCrew(open) {
   if (open) { if (!game) return; renderCrew(); }
-  $('crew').hidden = !open;
-  $('scrim').hidden = !open;
-  if (open) $('crew-close').focus({ preventScroll: true });
+  showSheet('crew', open);
 }
-$('crew-close').addEventListener('click', () => setCrew(false));
 
 // A new world means a new journey: ask first if there is progress that would be lost.
 function requestWorld(seed) {
