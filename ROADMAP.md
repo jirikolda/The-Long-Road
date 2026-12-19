@@ -1,0 +1,104 @@
+# Dlouhá cesta (Long Road): roadmap and handoff
+
+A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly on phones. A caravan crosses a procedurally generated land over 60-90 real days. Time does the work while the player is away; each visit shows a surprise and asks for one small, permanent decision.
+
+## Where things stand (steps 1 and 2 are done: Phase 1 items 1-6)
+
+- Live page (Claude artifact): https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY
+- Artifact slug: `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`. Get the current version with `get_artifact` before publishing; republish with `publish_files` in `patch` mode.
+- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `test/sim.test.mjs` (run with `node --test test/`, needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
+- Stack: plain HTML, CSS and JS (ES modules), no framework, no backend.
+
+### Added in step 2 (Phase 1, items 1-6)
+- `state.js`: state shape, versioned save (`SAVE_VERSION`, `WORLD_VERSION`, `MIGRATIONS`), bad saves kept under a backup key. Key `dlouha-cesta.save`.
+- `roadgraph.js`: nodes (towns = ids 0..51, then junction clusters), edges with tiles, length, biome mix, `distToDest`.
+- `sim.js`: 10-minute steps, `hash(seed, step)`, `advanceTo`, `choose`, `tick(now)` with a 3-day cap and backwards-clock safety, `replay`, crew picks after 144 steps (`crewPick`, weights are a placeholder until traits exist). Speed is `TUNING.BASE_SPEED` times a biome factor; calibrated roughly, item 18 tunes it.
+- `fog.js`: fog bitmap rebuilt from `state.trail`; radius 7 tiles.
+- `main.js`: live caravan marker, camera follow (any drag turns follow off, the target button turns it on), status strip, crossroads panel (pick a road, then confirm; choice is permanent), fog overlay with a "Mlha" toggle, new world asks before deleting progress, dev time skip buttons in the "Svět" sheet (remove before release).
+- Not done yet: weather in the speed formula (item 10), crew traits (item 8), event text (item 9), visit summary and arrival scene (items 14, 19), save export/import (item 22).
+
+### What exists
+- Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
+- Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
+- Mobile UI (`main.js`, CSS): pan with momentum, pinch zoom snapping to crisp levels, tap a town for its roads, layer toggles, "Svět" sheet with seed, stats and legend.
+- Determinism tools (`rng.js`): `hashString`, `mulberry32`, stateless `hash2(x, y, seed)`, `fbm`.
+
+## Decisions (all settled)
+
+**Language**
+- Town names and crew (character) names: English. Town names come from the existing generator (Hawkwood, Wynford). A Czech name generator was tried and dropped on purpose.
+- Everything else is Czech: UI, events, journal, dialogue, item and place descriptions, tutorial, errors.
+- Czech grammar with English names: English names do not decline. Write event templates so a name only appears in the nominative or inside a fixed phrase ("Cook Bram říká: ...", "Bram se zeptal ..."), never in a form that needs a case ending. Use `plural(n, one, few, many)` (already in `main.js`) for counts.
+
+**Storage**
+- Everything is stored locally on the device. No cloud saves, no accounts, no backend.
+- Because browsers can clear local storage, the game must offer save export and import (a copyable text code) and warn gently before anything destructive.
+
+**Multiplayer**
+- None. No other players' caravans, no asynchronous encounters, no shared world.
+
+**Weather, seasons and time**
+- The game never reacts to the real calendar or real weather. No real dates, holidays, seasons or forecasts.
+- Biomes are the main driver of atmosphere: each biome has its own weather table, light, sounds, hazards and event pool. Weather on a given step comes from `hash(seed, stepIndex)` weighted by the current biome.
+- Real elapsed time is still what moves the caravan (that is the whole "time does the work" idea), but nothing is keyed to what the date is. Any in-game "season" or time of day is derived from journey progress or in-game step count, not from the device clock's date.
+- If the device clock jumps backwards, ignore negative elapsed time instead of breaking the save.
+
+**Look and tech**
+- Font: Jersey 10 (one weight only, never request bold; sizes run large).
+- Default seed `long-road`. Seed is remembered in `localStorage` (guarded with try/catch).
+- Artifact sandbox limits: no service workers, no downloads, no push, no outside fetch. Anything needing those needs separate hosting, which is optional (see Phase 3).
+
+## Design rules to keep
+1. Time does the work. Missing a day is never a failure.
+2. Every visit has a surprise, even a 60-second one.
+3. One meaningful, permanent choice per visit.
+4. If the player is away, the crew decides by its traits after about a day.
+5. Soft failure only: hard stretches, never a dead save.
+6. The simulation is lazy and deterministic: the event at step N comes from `hash(seed, N)`, never from a running random generator. Catch up from the last visit to now, capped at a few days.
+7. Biomes, not the real world, set the mood.
+
+## Task list
+
+### Phase 1: Caravan core
+- [x] 1. Game state and local save: seed, start timestamp, caravan position, crew, resources, journal, decisions. Versioned `localStorage` save with migration hooks.
+- [x] 2. Road graph for gameplay: turn the tile road mask into nodes (towns plus junctions) and edges with length and terrain mix.
+- [x] 3. Lazy deterministic simulation: fixed time step (for example 10 game minutes), `hash(seed, stepIndex)`, catch-up on open with a cap, pure functions only, safe against a backwards device clock.
+- [x] 4. Caravan movement along the road graph, speed by biome, in-game weather and cart condition; live marker on the map; camera follows.
+- [x] 5. Crossroads decisions: the caravan waits at forks; the player picks a road; after about 24 h the crew picks by traits.
+- [x] 6. Fog of war: reveal along the path, persistent, drawn as an overlay.
+- [ ] 7. Node tests for the simulation (same seed and choices give the same journey however often or whenever it is opened).
+
+### Phase 2: Crew and events
+- [ ] 8. Crew generation: English name list, about 30 traits, skills, relationships, morale.
+- [ ] 9. Event engine: JSON deck with conditions (biome, in-game weather, journey progress, traits, resources), weights, text placeholders, choices with effects, rare once-per-run events, cooldowns.
+- [ ] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
+- [ ] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
+- [ ] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
+- [ ] 13. Write content in Czech: about 100 events for v1, then 300, with templates that avoid declining English names. Keep all strings in data files.
+
+### Phase 3: The daily visit
+- [ ] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
+- [ ] 15. Pixel scenes and ambient animation, one orchestrated moment rather than scattered effects.
+- [ ] 16. Onboarding: the first three days teach the loop without a wall of text.
+- [ ] 17. Optional: installable PWA manifest and offline play, only if hosted outside the artifact sandbox. No push notifications (no backend).
+
+### Phase 4: Long-term arc
+- [ ] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-90 days. Simulate many seeds in Node.
+- [ ] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
+- [ ] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
+- [ ] 21. Collection layer: atlas of places seen, crew gallery, rare finds.
+
+### Phase 5: Polish and safety
+- [ ] 22. Save safety: export and import code, a gentle reminder to back up after big milestones, handling of corrupt or missing saves.
+- [ ] 23. Accessibility, low-end phone performance (cache the map image, limit redraws), landscape check.
+- [ ] 24. Optional sound and haptics.
+
+## How to work on this cheaply (token-saving workflow)
+- Start a new chat per phase. Paste the kickoff message below instead of re-explaining.
+- Ask Claude to read only the files a task touches (`read_artifact` with `offset` and `limit`), not the whole project.
+- Batch related requests into one message; ask for edits, not full rewrites.
+- Test logic in Node first (the generator and, later, the simulation are pure JS); look at an image only when visuals changed.
+- Say "no recap" when you want the shortest answer.
+
+## Kickoff message for a new chat
+> I'm building "Dlouhá cesta", a slow daily caravan game as a Claude artifact (slug `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`, https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY). Read the attached roadmap first, then only the files the task needs. Decisions are in the roadmap: Czech text except English town and character names, local storage only, no multiplayer, no real calendar or weather (biomes drive atmosphere), font Jersey 10, plain HTML/CSS/JS. Task now: Phase 1, items 1-3 (game state, road graph, lazy deterministic simulation). Keep replies short, no recap.

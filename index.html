@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dlouhá cesta</title>
+<meta name="claude:search" content="Pixelartová mapa světa pro pomalou denní hru s karavanou, navržená pro telefony. Každý klíč světa vytvoří novou krajinu s lesy, pouštěmi, jezery, horami a bludištěm polních cest mezi pojmenovanými městy. Mapu posouváš a přibližuješ prstem, klepnutím na město zobrazíš jeho cesty a vyzkoušíš ukázkovou trasu. Připomíná generátor map retro fantasy světů.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="logo">Dlouhá cesta</h1>
+    <button type="button" id="menu" class="menu-btn" aria-haspopup="dialog" aria-controls="sheet">Svět</button>
+  </header>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <main class="stage" id="stage">
+    <canvas id="map" aria-label="Mapa světa. Tažením posouvej, štípnutím nebo tlačítky přibližuj."></canvas>
+    <div class="hint" id="hint">Tažením prozkoumáš mapu · Klepni na město</div>
+    <div class="zoom">
+      <button type="button" id="zin" aria-label="Přiblížit">+</button>
+      <button type="button" id="zout" aria-label="Oddálit">&minus;</button>
+      <button type="button" id="home" aria-label="Vycentrovat na karavanu">&#9678;</button>
+    </div>
+    <aside class="card" id="card" hidden>
+      <div class="card-head">
+        <strong id="card-name"></strong>
+        <button type="button" id="card-close" aria-label="Zavřít kartu města">&times;</button>
+      </div>
+      <p class="card-sub" id="card-sub"></p>
+      <ul class="card-roads" id="card-roads"></ul>
+    </aside>
+    <section class="fork" id="fork" aria-labelledby="fork-title" hidden>
+      <div class="fork-head">
+        <strong id="fork-title">Křižovatka</strong>
+        <button type="button" id="fork-toggle" aria-label="Sbalit nebo rozbalit výběr cesty" aria-expanded="true">&#9662;</button>
+      </div>
+      <p class="fork-sub" id="fork-timer"></p>
+      <div class="fork-body">
+        <ul class="fork-opts" id="fork-opts"></ul>
+        <button type="button" id="fork-go" disabled>Vyrazit touto cestou</button>
+        <p class="fork-note">Volba je trvalá.</p>
+      </div>
+    </section>
+    <div class="busy" id="busy">Zakresluji krajinu&hellip;</div>
+  </main>
+
+  <nav class="bar" aria-label="Vrstvy mapy">
+    <label class="chip"><input type="checkbox" id="t-route"><span>Trasa</span></label>
+    <label class="chip"><input type="checkbox" id="t-names" checked><span>Názvy</span></label>
+    <label class="chip"><input type="checkbox" id="t-junc"><span>Rozcestí</span></label>
+    <label class="chip"><input type="checkbox" id="t-fog" checked><span>Mlha</span></label>
+  </nav>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-head">
+      <h2 id="sheet-title">Svět</h2>
+      <button type="button" id="sheet-close" aria-label="Zavřít">&times;</button>
+    </div>
+    <form class="seedbox" id="seed-form" autocomplete="off">
+      <label for="seed">Klíč světa</label>
+      <div class="seedrow">
+        <input id="seed" name="seed" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="32" value="long-road">
+        <button type="submit" id="go">Zmapovat</button>
+      </div>
+      <button type="button" id="dice" class="wide">Náhodný nový svět</button>
+    </form>
+    <div class="confirm" id="confirm" hidden>
+      <p>Nová cesta nenávratně smaže uložený postup karavany. Opravdu začít znovu?</p>
+      <div class="seedrow">
+        <button type="button" id="confirm-yes">Smazat a začít</button>
+        <button type="button" id="confirm-no">Zpět</button>
+      </div>
+    </div>
+    <p class="stats" id="stats"></p>
+    <h3>Ladění (jen ve vývoji)</h3>
+    <div class="dev">
+      <button type="button" data-skip="3600000">+1 h</button>
+      <button type="button" data-skip="21600000">+6 h</button>
+      <button type="button" data-skip="86400000">+1 den</button>
+    </div>
+    <h3>Legenda</h3>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
