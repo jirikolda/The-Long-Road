@@ -690,7 +690,8 @@ $('confirm-no').addEventListener('click', () => { $('confirm').hidden = true; $(
 document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => {
   if (!game) return;
   setSheet(false);
-  doTick(Date.now() + Number(b.dataset.skip));
+  // Skip from where the game clock already is, so repeated clicks add up (Date.now() alone would not).
+  doTick(Math.max(Date.now(), game.s.clock.lastMs) + Number(b.dataset.skip));
 }));
 
 function start(saved) {
