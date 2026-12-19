@@ -6,6 +6,8 @@ import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
 import { newGame, tick, choose, forkOptions, caravanXY, progress, TUNING } from './sim.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
+import { TRAIT_BY_ID } from './crew.js';
+import { ROLES } from './data/crew-data.js';
 import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 
 const $ = (id) => document.getElementById(id);
@@ -388,6 +390,10 @@ function tap(clientX, clientY) {
   const z = state.zoom;
   let best = -1, bestD = 34; // generous radius for fingertips
   if (game && game.s.wait && state.forkOpen) return; // the crossroads panel owns the screen
+  if (game) { // a tap on the caravan opens the crew screen (it wins over a town under it)
+    const c = caravanXY(game.g, game.s);
+    if (Math.hypot(((c.x * T + 3) - state.camX) * z - px, ((c.y * T + 3) - state.camY) * z - py) < bestD) { setCrew(true); return; }
+  }
   w.towns.forEach((t, i) => {
     if (i !== w.dest && !known(t.idx)) return;
     const sx = ((t.x * T + 3) - state.camX) * z * dpr / dpr, sy = ((t.y * T + 1) - state.camY) * z * dpr / dpr;
@@ -665,8 +671,48 @@ function setSheet(open) {
 }
 $('menu').addEventListener('click', () => setSheet(true));
 $('sheet-close').addEventListener('click', () => setSheet(false));
-$('scrim').addEventListener('click', () => setSheet(false));
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheet').hidden) setSheet(false); });
+$('scrim').addEventListener('click', () => { setSheet(false); setCrew(false); });
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('sheet').hidden) setSheet(false);
+  if (!$('crew').hidden) setCrew(false);
+});
+
+// Crew screen: opened by tapping the caravan on the map. For now it only lists who is travelling and their traits.
+function renderCrew() {
+  const list = $('crew-list');
+  list.textContent = '';
+  for (const m of (game && game.s.crew) || []) {
+    const f = m.g === 'f' ? 1 : 0;
+    const li = document.createElement('li');
+    const head = document.createElement('div');
+    head.className = 'crew-name';
+    const name = document.createElement('strong'), role = document.createElement('span');
+    name.textContent = m.name;
+    role.textContent = (ROLES[m.role] || { cs: ['', ''] }).cs[f];
+    head.append(name, role);
+    const traits = document.createElement('ul');
+    traits.className = 'crew-traits';
+    for (const id of m.traits) {
+      const t = TRAIT_BY_ID.get(id);
+      if (!t) continue;
+      const row = document.createElement('li'), b = document.createElement('b'), d = document.createElement('span');
+      b.textContent = t.cs[f];
+      d.textContent = ' – ' + t.desc;
+      row.append(b, d);
+      traits.append(row);
+    }
+    li.append(head, traits);
+    list.append(li);
+  }
+}
+function setCrew(open) {
+  if (open) { if (!game) return; renderCrew(); }
+  $('crew').hidden = !open;
+  $('scrim').hidden = !open;
+  if (open) $('crew-close').focus({ preventScroll: true });
+}
+$('crew-close').addEventListener('click', () => setCrew(false));
 
 // A new world means a new journey: ask first if there is progress that would be lost.
 function requestWorld(seed) {

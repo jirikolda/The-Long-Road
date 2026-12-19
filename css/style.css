@@ -163,6 +163,15 @@ button:active { transform: translateY(1px); background: var(--line); }
 .legend li { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 22px; }
 .legend i { flex: none; width: 16px; height: 16px; border: 1px solid rgba(0, 0, 0, 0.5); }
 
+.crew-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.crew-list > li { padding: 10px 12px; background: var(--panel-2); border: 2px solid var(--line); }
+.crew-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.crew-name strong { font-size: 28px; letter-spacing: 0.02em; color: var(--lantern); }
+.crew-name span { font-size: 22px; color: var(--muted); }
+.crew-traits { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 22px; line-height: 1.2; }
+.crew-traits b { font-weight: 400; color: var(--text); }
+.crew-traits span { color: var(--muted); }
+
 @media (min-width: 640px) {
   .sheet { left: 50%; right: auto; width: 440px; transform: translateX(-50%); border: 2px solid var(--lantern); border-bottom: 0; }
   .bar { grid-template-columns: repeat(4, 140px); justify-content: center; }
