@@ -4,7 +4,7 @@ import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, weatherNow, TUNING } from '../js/sim.js';
 import { weatherId, weatherAt, WEATHER_BLOCK } from '../js/weather.js';
-import { WEATHER, BIOME_WEATHER } from '../js/data/weather-data.js';
+import { WEATHER, BIOME_WEATHER, FX } from '../js/data/weather-data.js';
 import { ICONS } from '../js/icons.js';
 import { EVENTS } from '../js/data/events.js';
 
@@ -104,4 +104,14 @@ test('events: when.weather now matches the sky the caravan is in', () => {
 
 test('TUNING keeps the mood switch', () => {
   assert.equal(typeof TUNING.MOOD_PER_DAY_SCALE, 'number');
+});
+
+test('fx: every weather has a particle entry (or null) with a known kind', () => {
+  const kinds = new Set(['rain', 'flake', 'dust', 'streak', 'mist', 'glint']);
+  for (const id of Object.keys(WEATHER)) {
+    assert.ok(id in FX, `${id} has an fx entry`);
+    const f = FX[id];
+    if (f) { assert.ok(kinds.has(f.kind), `${id}: kind`); assert.ok(f.n > 0 && f.color.length === 4, `${id}: n and color`); }
+  }
+  for (const id of Object.keys(FX)) assert.ok(WEATHER[id], `fx for unknown weather ${id}`);
 });

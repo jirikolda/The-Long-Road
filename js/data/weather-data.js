@@ -30,3 +30,19 @@ export const BIOME_WEATHER = {
   8: [['wind', 4], ['clear', 3], ['fog', 3], ['snow', 3], ['storm', 2], ['cloud', 2]],
   9: [['snow', 4], ['frost', 4], ['blizzard', 2.5], ['wind', 2], ['clear', 2]],
 };
+
+// Animated layer over the map (js/weatherfx.js). null = no particles. Units are "fx pixels" (3 screen px each) per frame at 30 fps.
+// kind: rain | flake | dust | streak | mist | glint. n = particle count on a phone-sized screen, scaled with the screen area.
+export const FX = {
+  clear: null,
+  cloud: null,
+  rain:      { kind: 'rain',   n: 170, vx: -1.6, vy: 5.5, len: 6,  color: [180, 210, 255, 0.95] },
+  storm:     { kind: 'rain',   n: 300, vx: -3,   vy: 7.5, len: 8,  color: [195, 215, 255, 0.95], flash: true },
+  fog:       { kind: 'mist',   n: 12,  vx: 0.12, color: [235, 240, 245, 0.22] },
+  wind:      { kind: 'streak', n: 22,  vx: 7,    vy: 0.25, len: 16, color: [235, 240, 245, 0.6] },
+  heat:      { kind: 'glint',  n: 24,  vy: -0.12, color: [255, 220, 130, 0.7] },
+  sandstorm: { kind: 'dust',   n: 450, vx: 7,    vy: 0.5, color: [225, 175, 90, 0.95] },
+  snow:      { kind: 'flake',  n: 140, vx: -0.2, vy: 0.7, drift: 0.5, color: [255, 255, 255, 0.95] },
+  blizzard:  { kind: 'flake',  n: 380, vx: -5,   vy: 1.4, drift: 0.8, color: [255, 255, 255, 0.95] },
+  frost:     { kind: 'glint',  n: 26,  vy: 0.05, color: [200, 225, 255, 0.85] },
+};
