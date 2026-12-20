@@ -9,6 +9,7 @@ import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { TRAIT_BY_ID } from './crew.js';
 import { mountIcons, iconSvg } from './icons.js';
+import { createFx } from './weatherfx.js';
 import { ROLES } from './data/crew-data.js';
 import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 
@@ -16,6 +17,7 @@ const $ = (id) => document.getElementById(id);
 mountIcons();
 const stage = $('stage'), canvas = $('map'), ctx = canvas.getContext('2d');
 const T = TILE;
+const wxFx = createFx($('wx-fx'), stage);
 
 const LEVELS = [0.35, 0.7, 1, 2, 3, 4]; // CSS pixels per map pixel
 const DEFAULT_LEVEL = 3;
@@ -502,6 +504,7 @@ function updateWeather() {
   $('wx-name').textContent = w.cs;
   $('wx-note').textContent = w.note;
   $('wx-tint').style.background = w.tint || 'transparent';
+  wxFx.set(w.id);
 }
 
 function crewTimerText(since) {

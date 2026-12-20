@@ -106,6 +106,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 
 /* Weather: a wash over the map in the weather's colour (never takes touches) and a small badge in the top corner; the notice line sits below it. */
 .wx-tint { position: absolute; inset: 0; pointer-events: none; background: transparent; transition: background 1.2s; }
+.wx-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
 .wx {
   position: absolute; top: 10px; left: 12px; max-width: calc(100% - 84px); display: flex; align-items: center; gap: 8px;
   padding: 4px 12px 4px 8px; background: rgba(14, 18, 32, 0.9); border: 2px solid var(--line); pointer-events: none;
