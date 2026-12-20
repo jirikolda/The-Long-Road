@@ -64,7 +64,6 @@ h1, h2, h3, strong, b { font-weight: 400; }
 @media (max-width: 420px) {
   .top { padding: 6px 10px; gap: 8px; }
   .logo { font-size: 27px; }
-  .icon-btn { width: 42px; }
   .top-btns { gap: 4px; }
 }
 @media (max-width: 380px) { .logo { font-size: 24px; } }
@@ -83,11 +82,13 @@ button {
 }
 button:active { transform: translateY(1px); background: var(--line); }
 .top-btns { display: flex; gap: 6px; }
-.icon-btn { min-height: 38px; width: 46px; padding: 0; display: grid; place-items: center; }
+.icon-btn { min-height: 44px; width: 44px; padding: 0; display: grid; place-items: center; }
 .icon-btn[aria-expanded="true"] { color: var(--lantern-ink); background: var(--lantern); border-color: var(--lantern); }
 /* Pixel icons: an 11x11 grid drawn at 2 px per pixel, recoloured by the button's text colour. */
 .ico { display: block; width: 22px; height: 22px; }
 .ico svg { display: block; width: 100%; height: 100%; }
+/* Sprite icons: 20x20 pixel PNGs shown at exactly 2x so every pixel stays square. */
+.ico.sprite { width: 40px; height: 40px; image-rendering: pixelated; }
 :is(button, input):focus-visible, .chip input:focus-visible + span { outline: 2px solid var(--lantern); outline-offset: 2px; }
 
 .stage { position: relative; flex: 1; min-height: 0; background: #0f1d33; }
@@ -131,8 +132,8 @@ button:active { transform: translateY(1px); background: var(--line); }
 
 .bar {
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  justify-content: flex-end;
   gap: 6px;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   background: var(--panel);
@@ -141,9 +142,11 @@ button:active { transform: translateY(1px); background: var(--line); }
 .chip { display: block; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip span {
-  display: grid; place-items: center; min-height: var(--tap); padding: 0 2px; cursor: pointer;
+  display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; cursor: pointer;
   color: var(--muted); background: var(--ink); border: 2px solid var(--line);
 }
+.chip span .sprite { opacity: 0.5; }
+.chip input:checked + span .sprite { opacity: 1; }
 .chip input:checked + span { color: var(--lantern-ink); background: var(--lantern); border-color: var(--lantern); }
 
 .scrim { position: fixed; inset: 0; background: rgba(5, 8, 16, 0.6); }
@@ -187,13 +190,10 @@ button:active { transform: translateY(1px); background: var(--line); }
 
 @media (min-width: 640px) {
   .sheet { left: 50%; right: auto; width: 440px; transform: translateX(-50%); border: 2px solid var(--lantern); border-bottom: 0; }
-  .bar { grid-template-columns: repeat(4, 140px); justify-content: center; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .top { padding: 2px 16px; }
-  .icon-btn { min-height: 34px; }
   .bar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
-  .chip span { min-height: 38px; }
   .zoom { top: 8px; }
   .hint { display: none; }
 }

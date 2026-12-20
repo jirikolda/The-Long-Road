@@ -16,6 +16,6 @@ test('every icon fits the grid and uses only # and .', () => {
 });
 
 test('iconSvg renders known icons and ignores unknown ones', () => {
-  assert.match(iconSvg('crew'), /^<svg /);
+  assert.match(iconSvg('plus'), /^<svg /);
   assert.equal(iconSvg('nope'), '');
 });
