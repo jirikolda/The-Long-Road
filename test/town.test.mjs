@@ -257,3 +257,14 @@ test('save: version 4, v3 saves migrate with no town pending, bad town data is r
   assert.equal(parse(JSON.stringify({ ...at, town: { node: 'x' } })).error, 'invalid');
   assert.equal(parse(JSON.stringify({ ...at, heard: 5 })).error, 'invalid');
 });
+
+test('rumours: 100+ lines, no duplicates, town and destination lines use only their own placeholders', () => {
+  const tales = Object.values(RUMOURS.tale).flat();
+  const all = [...RUMOURS.town, ...RUMOURS.dest, ...tales];
+  assert.ok(all.length >= 100 + 14, 'the starter 14 plus 100 new ones');
+  assert.equal(new Set(all).size, all.length, 'no duplicate rumour');
+  for (const t of RUMOURS.town) for (const k of ['town', 'dir', 'km', 'terrain']) assert.ok(t.includes(`{${k}}`), `${k} in "${t}"`);
+  for (const t of RUMOURS.dest) for (const k of ['dest', 'dir', 'km']) assert.ok(t.includes(`{${k}}`), `${k} in "${t}"`);
+  for (const t of tales) assert.ok(!/[{}]/.test(t) && t.trim().length > 15, `tale: "${t}"`);
+  for (const b of [2, 3, 4, 5, 6, 7, 8, 9]) assert.ok(RUMOURS.tale[b] && RUMOURS.tale[b].length >= 2, `biome ${b} has tales`);
+});

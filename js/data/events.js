@@ -1,8 +1,12 @@
 // Event deck. Data only, no logic. Field reference and rules: the header of js/events.js.
-// This is the starter deck that exercises every condition and effect type; item 13 grows it to about 100 events.
+// STARTER holds the first 12 events, which exercise every condition and effect type. Item 13 added 100 more in two files:
+// events-world.js (biomes and weather) and events-crew.js (traits, skills, pairs, resources, journey milestones).
 // Biome ids: 3 plains, 4 forest, 5 desert, 6 hills, 7 marsh, 8 mountain, 9 snow. Czech text, English names stay in the nominative.
 
-export const EVENTS = [
+import { EVENTS_WORLD } from './events-world.js';
+import { EVENTS_CREW } from './events-crew.js';
+
+const STARTER = [
   // ---- Small things that just happen (no choice, so the caravan keeps moving) ----
   {
     id: 'song',
@@ -196,3 +200,5 @@ export const EVENTS = [
     ],
   },
 ];
+
+export const EVENTS = [...STARTER, ...EVENTS_WORLD, ...EVENTS_CREW];

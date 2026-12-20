@@ -211,3 +211,41 @@ test('save: a version-2 save migrates to version 3 and old saves have no pending
   assert.deepEqual(r.state.evs, {});
   assert.equal(parse(JSON.stringify({ ...s, event: { id: 5 } })).error, 'invalid');
 });
+
+test('item 13 deck: 100+ events, every text renders for real crews, every biome and weather has events', () => {
+  assert.ok(EVENTS.length >= 112);
+  const crews = ['long-road', 'a', 'b', 'c', 'd', 'e'].map((s) => generateCrew(s));
+  for (const e of EVENTS) {
+    let seen = false;
+    for (const crew of crews) {
+      for (const [who, who2] of (e.when || {}).pair || (e.cs + JSON.stringify(e.choices || '')).includes('who') ? [[crew[0].id, crew[1].id], [crew[1].id, crew[0].id]] : [[-1, -1]]) {
+        const d = describeEvent(e, crew, { who, who2 });
+        const all = [d.text, ...d.choices, ...(e.choices || []).map((c, i) => renderText(c.out, crew, { who, who2 }))];
+        for (const t of all) assert.ok(!/[{}]/.test(t) && t.trim(), `${e.id}: leftover braces in "${t}"`);
+        seen = true;
+      }
+    }
+    assert.ok(seen, e.id);
+  }
+  const biomes = new Set(), weathers = new Set();
+  for (const e of EVENTS) { for (const b of (e.when && e.when.biome) || []) biomes.add(b); for (const x of (e.when && e.when.weather) || []) weathers.add(x); }
+  for (const b of [1, 2, 3, 4, 5, 6, 7, 8, 9]) assert.ok(biomes.has(b), `biome ${b} has events`);
+  for (const x of ['clear', 'cloud', 'rain', 'storm', 'fog', 'wind', 'heat', 'sandstorm', 'snow', 'blizzard', 'frost']) assert.ok(weathers.has(x), `weather ${x} has events`);
+});
+
+test('item 13 deck: every event can fire for some crew in some situation', () => {
+  const crews = Array.from({ length: 30 }, (_, i) => generateCrew(`seed-${i}`));
+  const res = { food: 50, water: 50, morale: 50, cart: 50, coin: 80 };
+  const never = EVENTS.filter((e) => {
+    const w = e.when || {};
+    const biomes = w.biome || [3], weathers = w.weather || [null];
+    for (const crew of crews) for (const biome of biomes) for (const weather of weathers) {
+      const r = { ...res };
+      for (const [k, [lo, hi]] of Object.entries(w.res || {})) r[k] = Math.min(hi, Math.max(lo, 50));
+      const progress = w.progress ? (w.progress[0] + w.progress[1]) / 2 : 0.5;
+      if (eligible([e], { step: 9999, biome, progress, res: r, weather, crew }, {}).length) return false;
+    }
+    return true;
+  });
+  assert.deepEqual(never.map((e) => e.id), []);
+});

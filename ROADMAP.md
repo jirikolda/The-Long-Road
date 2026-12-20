@@ -50,6 +50,13 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Tests: `test/town.test.mjs`. The old tests needed no change.
 - Not tuned: all prices, the 12 h town wait (with about 15 towns on a route it can add days for an absent player), rumour text (item 13 can add more), no town art yet (item 15).
 
+### Added in step 7 (Phase 2, item 13, part 1: the first 100 events and 100 rumours)
+- Deck: `js/data/events.js` now builds `EVENTS = [...STARTER, ...EVENTS_WORLD, ...EVENTS_CREW]` (112 events). `data/events-world.js`: 54 events by biome (ford, beach, plains, forest, desert, hills, marsh, mountain, snow) and by weather (every weather id has at least one). `data/events-crew.js`: 46 events by trait (20), skill (8), two people (6, `pair`), resources (6) and journey milestones or rare once-per-run finds (6).
+- Style rules that held: names only in the nominative; two people in one sentence use the present tense (no gendered past form); `{who|a|b}` for one person; outcome texts may name `{who}` too. No event uses the real calendar.
+- Rumours (`RUMOURS` in `data/town-data.js`): +12 town lines, +8 destination lines, +80 tales (30 more default, the rest by biome 2-9; biomes 8 and 9 had none). Tales are picked by index, so appending is safe, but a rumour that was pending in a save may read differently after this change.
+- Tests: `events.test.mjs` (every text renders with no leftover braces, every biome and weather has events, every event can fire for some crew), `town.test.mjs` (rumour counts, placeholders, no duplicates). `weatherfx.test.mjs` (corner coverage) is flaky because particles use `Math.random`; it failed once in about five runs.
+- Not done: the remaining ~200 events (target 300), Czech proofreading by a native eye, balance of effects (item 18). Effects are small on purpose (mostly 2-10 points, coin 4-25).
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
@@ -107,7 +114,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
 - [x] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
 - [x] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
-- [ ] 13. Write content in Czech: about 100 events for v1, then 300, with templates that avoid declining English names. Keep all strings in data files.
+- [ ] 13. Write content in Czech: about 100 events for v1 (done: 112 in the deck, 100 new rumours), then 300, with templates that avoid declining English names. Keep all strings in data files.
 
 ### Phase 3: The daily visit
 - [ ] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
