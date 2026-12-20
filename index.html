@@ -28,6 +28,11 @@
 
   <main class="stage" id="stage">
     <canvas id="map" aria-label="Mapa světa. Tažením posouvej, štípnutím nebo tlačítky přibližuj."></canvas>
+    <div class="wx-tint" id="wx-tint" aria-hidden="true"></div>
+    <div class="wx" id="wx" role="status" aria-label="Počasí">
+      <span class="ico" id="wx-ico"></span>
+      <span class="wx-text"><strong id="wx-name"></strong><small id="wx-note"></small></span>
+    </div>
     <div class="hint" id="hint">Tažením prozkoumáš mapu · Klepni na město</div>
     <div class="zoom">
       <button type="button" id="zin" aria-label="Přiblížit" title="Přiblížit"><span class="ico" data-icon="plus"></span></button>

@@ -96,13 +96,24 @@ button:active { transform: translateY(1px); background: var(--line); }
 #map:active { cursor: grabbing; }
 
 .hint {
-  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
   max-width: calc(100% - 32px); padding: 6px 14px; text-align: center;
   font-size: 21px; line-height: 1.15;
   color: var(--text); background: rgba(14, 18, 32, 0.9); border: 2px solid var(--line);
   pointer-events: none; transition: opacity 0.6s;
 }
 .hint.gone { opacity: 0; }
+
+/* Weather: a wash over the map in the weather's colour (never takes touches) and a small badge in the top corner; the notice line sits below it. */
+.wx-tint { position: absolute; inset: 0; pointer-events: none; background: transparent; transition: background 1.2s; }
+.wx {
+  position: absolute; top: 10px; left: 12px; max-width: calc(100% - 84px); display: flex; align-items: center; gap: 8px;
+  padding: 4px 12px 4px 8px; background: rgba(14, 18, 32, 0.9); border: 2px solid var(--line); pointer-events: none;
+}
+.wx .ico { flex: none; width: 33px; height: 33px; color: var(--lantern); }
+.wx-text { display: grid; line-height: 1; min-width: 0; }
+.wx-text strong { font-weight: 400; font-size: 26px; }
+.wx-text small { font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .zoom { position: absolute; right: 12px; top: 64px; display: flex; flex-direction: column; gap: 8px; }
 .zoom button { width: var(--tap); padding: 0; display: grid; place-items: center; background: rgba(23, 28, 46, 0.94); }

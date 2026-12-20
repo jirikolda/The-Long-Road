@@ -4,11 +4,11 @@ import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
 import { buildMapImage, TILE, LEGEND } from './mapimage.js';
 import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
-import { newGame, tick, choose, chooseEvent, deckOf, forkOptions, caravanXY, progress, TUNING } from './sim.js';
+import { newGame, tick, choose, chooseEvent, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { TRAIT_BY_ID } from './crew.js';
-import { mountIcons } from './icons.js';
+import { mountIcons, iconSvg } from './icons.js';
 import { ROLES } from './data/crew-data.js';
 import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 
@@ -490,6 +490,18 @@ function updateStatus() {
   const pct = s.arrived ? 100 : Math.round(progress(game.g, s) * 100);
   const txt = s.arrived ? 'Cíl dosažen' : s.wait ? 'Čeká na křižovatce' : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
   $('status').innerHTML = `Den <b>${day}</b> · <b>${pct} %</b> · ${txt}`;
+  updateWeather();
+}
+
+// The weather badge and the wash over the map. Weather changes only every few hours, so most calls stop at the first line.
+function updateWeather() {
+  const w = weatherNow(game.g, game.s), el = $('wx');
+  if (el.dataset.id === w.id) return;
+  el.dataset.id = w.id;
+  $('wx-ico').innerHTML = iconSvg(w.icon);
+  $('wx-name').textContent = w.cs;
+  $('wx-note').textContent = w.note;
+  $('wx-tint').style.background = w.tint || 'transparent';
 }
 
 function crewTimerText(since) {

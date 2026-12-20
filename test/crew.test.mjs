@@ -114,7 +114,10 @@ test('sim: different crews pick different roads somewhere', () => {
   let s = newGame(g, 0);
   for (let t = 0; !s.wait && t < 5000; t += 10) s = advanceTo(g, s, t);
   const picks = new Set();
-  for (let n = 0; n < 60; n++) picks.add(crewPick(g, { ...s, crew: generateCrew('x' + n) }).edge);
+  // The voice and choice rolls depend on the step the wait began, so try a few; the crew must matter somewhere.
+  for (let d = 0; d < 10; d++) {
+    for (let n = 0; n < 60; n++) picks.add(crewPick(g, { ...s, wait: { ...s.wait, since: s.wait.since + d }, crew: generateCrew('x' + n) }).edge);
+  }
   assert.ok(picks.size > 1, 'the crew matters');
 });
 

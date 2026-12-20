@@ -8,6 +8,7 @@ import { blankState } from './state.js';
 import { generateCrew, crewChoice } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
+import { weatherAt } from './weather.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -19,6 +20,7 @@ export const TUNING = {
   EVENT_EVERY: 36,                // an event may happen every 36 steps (6 h) while the caravan is on the road
   EVENT_OFFSET: 18,               // ...at this step within each window
   EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (item 18 tunes pacing)
+  MOOD_PER_DAY_SCALE: 1,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
   JOURNAL_MAX: 300,
 };
 
@@ -30,6 +32,12 @@ const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice
 
 // The event deck in play. Tests may put their own on the road graph as `g.deck`.
 export const deckOf = (g) => g.deck || EVENTS;
+
+// The weather the caravan is in at step s.step, from its seed, the step block and the biome under it (not stored in saves).
+export function weatherNow(g, s) {
+  const tile = s.pos.k === 'node' ? g.nodes[s.pos.node].tile : legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
+  return weatherAt(g.seedInt, s.step, g.biome[tile]);
+}
 
 const same = (a, b) => a && b && a.edge === b.edge && a.dir === b.dir;
 
@@ -102,7 +110,7 @@ function maybeEvent(g, s, k) {
   if (roll(g.seedInt, k, SALT.chance) >= TUNING.EVENT_CHANCE) return;
   const deck = deckOf(g);
   const tile = legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: null, crew: s.crew };
+  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew };
   const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
   if (!d) return;
   const ev = findEvent(deck, d.id), used = s.evs[d.id];
@@ -145,7 +153,9 @@ function stepOnce(g, s) {
     const e = g.edges[s.pos.edge];
     const tile = legTile(e, s.pos.dir, s.pos.t);
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
-    s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart;
+    const wx = weatherAt(g.seedInt, k, g.biome[tile]);
+    s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / 144));
+    s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed;
     if (s.pos.t >= e.length) enterNode(g, s, s.pos.dir === 1 ? e.b : e.a, { edge: s.pos.edge, dir: s.pos.dir }, k);
     else mark(s, legTile(e, s.pos.dir, s.pos.t));
   }
