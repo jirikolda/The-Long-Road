@@ -216,6 +216,14 @@ button:active { transform: translateY(1px); background: var(--line); }
   background: var(--ink); border-bottom: 2px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .status b { color: var(--lantern); }
+.res {
+  flex: none; display: flex; flex-wrap: wrap; gap: 0 14px; padding: 2px 16px 4px; font-size: 21px; color: var(--muted);
+  background: var(--ink); border-bottom: 2px solid var(--line);
+}
+.res[hidden], .res:empty { display: none; }
+.res b { color: var(--text); font-weight: 400; }
+.res .low b { color: #ff8a5c; }
+.res .out b { color: #ff5c5c; }
 .fork {
   position: absolute; left: 8px; right: 8px; bottom: 8px; max-width: 420px; margin: 0 auto;
   padding: 8px 10px 10px; background: rgba(23, 28, 46, 0.97); border: 2px solid var(--lantern);
@@ -247,4 +255,5 @@ button:active { transform: translateY(1px); background: var(--line); }
   .fork-opts { grid-template-columns: repeat(2, 1fr); }
   .fork-note { display: none; }
   .status { padding: 0 16px; }
+  .res { padding-top: 0; padding-bottom: 2px; }
 }

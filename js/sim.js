@@ -9,6 +9,7 @@ import { generateCrew, crewChoice } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
 import { weatherAt } from './weather.js';
+import { supplyStep } from './supplies.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -155,7 +156,9 @@ function stepOnce(g, s) {
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
     const wx = weatherAt(g.seedInt, k, g.biome[tile]);
     s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / 144));
-    s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed;
+    const sup = supplyStep(s, g.biome[tile], wx); // eating, drinking, foraging, cart wear and repair; slows but never stops
+    for (const [kind, what] of sup.marks) log(s, k, kind, what);
+    s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed * sup.speed;
     if (s.pos.t >= e.length) enterNode(g, s, s.pos.dir === 1 ? e.b : e.a, { edge: s.pos.edge, dir: s.pos.dir }, k);
     else mark(s, legTile(e, s.pos.dir, s.pos.t));
   }

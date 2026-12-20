@@ -6,7 +6,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 
 - Live page (Claude artifact): https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY
 - Artifact slug: `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`. Get the current version with `get_artifact` before publishing; republish with `publish_files` in `patch` mode.
-- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/data/crew-data.js`, `js/data/events.js`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
+- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/supplies.js`, `js/data/crew-data.js`, `js/data/events.js`, `js/data/supplies-data.js`, `test/supplies.test.mjs`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
 - Stack: plain HTML, CSS and JS (ES modules), no framework, no backend.
 
 ### Added in step 2 (Phase 1, items 1-6)
@@ -33,6 +33,14 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Tests: `test/weather.test.mjs`. Two older tests were brittle against any change in pace (a crew-pick test that relied on one hash roll, a fog test that assumed an unrelated journey shared a trail prefix); both were made independent of that.
 - Weather animation: `weatherfx.js` draws particles (rain, storm with lightning flashes, snow, blizzard, fog, wind, sand, heat and frost glints) on a low-resolution canvas (`#wx-fx`, 3 screen px per pixel) over the map. Config is `FX` in `data/weather-data.js`; it cross-fades when the weather changes, pauses when there is no particle weather, draws nothing under `prefers-reduced-motion`, and runs at 30 fps. Tests use a fake canvas and clock (`test/weatherfx.test.mjs`).
 - Not tuned: weather speed and morale numbers, particle density (item 18), no weather text in the journal (item 14), the rest of the ambient animation (item 15).
+
+### Added in step 5 (Phase 2, item 11)
+- `supplies.js` and `data/supplies-data.js`: upkeep, called once per travelling step from `stepOnce` (`supplyStep`). Rates are per day in the data file (144 steps). Food: crew eats `FOOD_PER_HEAD` each (best cook saves 5% per point), forages by biome (best nav scales it). Water: drunk per head (desert x1.8, heat x1.4, sandstorm x1.3), found by biome (ford 30, marsh 12, plains 3, desert 0) plus rain, storm and snow. Cart: worn by biome and weather (mountain 2.6, marsh 1.8, plains 0.5 per day), mended by `REPAIR_BASE + REPAIR_PER_FIX * best fix`, so wear only shows on rough roads. Morale: hardship below `LOW` (25) drains it (thirst worst; best heal eases it), a well-supplied caravan recovers up to 75 (weather drift from item 10 still applies on top). Coin is untouched: only events move it until towns (item 12).
+- No game over: `pace(res)` multiplies the step's speed (food 0 = x0.7, water 0 = x0.6, morale 0 = x0.8, product never under `SPEED_FLOOR` 0.3), so an empty caravan crawls but never stops and nobody is lost. Upkeep runs on travelling steps only (waiting at a fork or an event costs nothing).
+- Journal: `{ t: 'low' | 'out', n: 'food' | 'water' | 'cart' | 'morale' }` when a store falls below `LOW` or runs out. Czech lines are in `SUPPLY_NOTE`. No save migration: `res` already existed in the save; values are now fractional (the UI rounds).
+- UI: a supplies row under the status strip (Jídlo, Voda, Nálada, Vůz, Mince; orange when low, red when empty) and a notice line for a store that ran low while the game caught up.
+- Replays stay exact: crew picks still read only traits and `hash(seed, step)`, never `res`.
+- Not tuned: all rates (item 18). Rough check over 90 days on four seeds: food falls toward low around day 60-90, water drains only on dry routes (one seed reaches 0), cart wears only on rough ground. Nothing refills food or coin except foraging and events until towns (item 12: market, rest).
 
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
@@ -89,7 +97,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 8. Crew generation: English name list, about 30 traits, skills, relationships, morale.
 - [x] 9. Event engine: JSON deck with conditions (biome, in-game weather, journey progress, traits, resources), weights, text placeholders, choices with effects, rare once-per-run events, cooldowns.
 - [x] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
-- [ ] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
+- [x] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
 - [ ] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
 - [ ] 13. Write content in Czech: about 100 events for v1, then 300, with templates that avoid declining English names. Keep all strings in data files.
 

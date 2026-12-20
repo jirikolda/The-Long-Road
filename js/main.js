@@ -11,6 +11,7 @@ import { TRAIT_BY_ID } from './crew.js';
 import { mountIcons, iconSvg } from './icons.js';
 import { createFx } from './weatherfx.js';
 import { ROLES } from './data/crew-data.js';
+import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
 import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 
 const $ = (id) => document.getElementById(id);
@@ -492,7 +493,35 @@ function updateStatus() {
   const pct = s.arrived ? 100 : Math.round(progress(game.g, s) * 100);
   const txt = s.arrived ? 'Cíl dosažen' : s.wait ? 'Čeká na křižovatce' : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
   $('status').innerHTML = `Den <b>${day}</b> · <b>${pct} %</b> · ${txt}`;
+  updateSupplies();
   updateWeather();
+}
+
+// The supplies row: food, water, mood, cart, coin. Chips are built once; later calls only touch the changed ones.
+const SUPPLY_KEYS = ['food', 'water', 'morale', 'cart', 'coin'];
+function updateSupplies() {
+  const row = $('res'), r = game.s.res;
+  if (!row.children.length) {
+    for (const k of SUPPLY_KEYS) {
+      const c = document.createElement('span');
+      c.dataset.k = k;
+      c.append(`${SUPPLY_LABEL[k]} `, document.createElement('b'));
+      row.append(c);
+    }
+  }
+  for (const c of row.children) {
+    const k = c.dataset.k, v = Math.round(r[k]);
+    if (c.dataset.v !== String(v)) { c.dataset.v = String(v); c.lastChild.textContent = String(v); }
+    const cls = k === 'coin' ? '' : r[k] <= 0 ? 'out' : r[k] < SUPPLY.LOW ? 'low' : '';
+    if (c.className !== cls) c.className = cls;
+  }
+}
+
+// One line about a store that ran low or out while the game caught up. The worst, latest one wins.
+function supplyNotice(prev, next) {
+  const marks = next.journal.filter((j) => j.s >= prev.step && (j.t === 'low' || j.t === 'out') && SUPPLY_NOTE[j.t][j.n]);
+  const last = marks.filter((j) => j.t === 'out').pop() || marks.pop();
+  return last ? SUPPLY_NOTE[last.t][last.n] : '';
 }
 
 // The weather badge and the wash over the map. Weather changes only every few hours, so most calls stop at the first line.
@@ -644,8 +673,10 @@ function doTick(now = Date.now()) {
   const crew = r.state.decisions.slice(prev.decisions.length).filter((d) => d.by === 'c').length;
   refreshGame({ follow: true });
   const evNote = eventNotice(prev, r.state);
+  const supNote = supplyNotice(prev, r.state);
   if (r.state.arrived && !prev.arrived) showNotice(`Karavana dorazila do cíle: ${state.world.towns[r.state.dest].name}!`, 9000);
   else if (evNote) showNotice(evNote, 9000);
+  else if (supNote) showNotice(supNote, 9000);
   else if (crew) showNotice(hadFork ? 'Posádka sama zvolila cestu a vyrazila.' : 'Posádka zatím na křižovatkách rozhodla sama.', 7000);
   else if (r.state.wait && !prev.wait) showNotice('Karavana dorazila na křižovatku.', 5000);
 }
