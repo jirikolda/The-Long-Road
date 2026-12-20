@@ -168,7 +168,7 @@ test('fog: trail is contiguous, reveal is incremental, persistent and matches a 
     assert.ok(d >= 1 && d <= 4, 'steps between trail tiles are short (cluster hops at most)');
     assert.notEqual(a, b);
   }
-  const early = advanceTo(g, newGame(g, 0), 500);
+  const early = play(g, 60, 500); // same scripted choices, so its trail is a prefix of the long one
   const fog = makeFog(w.size);
   revealTrail(fog, early.trail);
   const countEarly = fog.count;

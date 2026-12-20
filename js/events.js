@@ -8,7 +8,7 @@
 //               biome:    [ids]            biome id under the caravan (3 plains, 4 forest, 5 desert, 6 hills, 7 marsh, 8 mountain, 9 snow)
 //               progress: [lo, hi]         journey progress 0..1
 //               res:      { food: [lo, hi] }   resource range (food, water, morale, cart, coin)
-//               weather:  [ids]            in-game weather (item 10; until weather exists this never matches)
+//               weather:  [ids]            in-game weather id at the caravan (js/data/weather-data.js: clear cloud rain storm fog wind heat sandstorm snow blizzard frost)
 //               trait:    'id'             someone with this trait; they become {who}
 //               skill:    { fix: 4 }       someone with at least this skill; they become {who}
 //               pair:     { rel: [lo, hi] }  two people whose relationship is in range: {who}, {who2}
