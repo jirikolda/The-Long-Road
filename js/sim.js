@@ -10,11 +10,14 @@ import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js'
 import { EVENTS } from './data/events.js';
 import { weatherAt } from './weather.js';
 import { supplyStep } from './supplies.js';
+import { applyTown, crewPlan } from './town.js';
+import { TOWN } from './data/town-data.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
   CATCHUP_CAP_STEPS: 3 * 144,     // at most 3 days are simulated on one open; the rest is dropped
   CREW_DELAY_STEPS: 144,          // the crew picks a road after 24 h of waiting
+  TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
   BASE_SPEED: 0.075,              // tiles per step on open plains (calibrated in Node, see item 18)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
@@ -29,7 +32,7 @@ export const TUNING = {
 export const roll = (seedInt, step, salt = 0) => hash2(step, salt, seedInt);
 
 // Salts for event rolls; fork rolls use node ids (and node ids + 100000), so these never collide.
-const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005 };
+const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006 };
 
 // The event deck in play. Tests may put their own on the road graph as `g.deck`.
 export const deckOf = (g) => g.deck || EVENTS;
@@ -74,18 +77,53 @@ function startLeg(s, o) {
   s.wait = null;
 }
 
+// The caravan arrives at a node. A town (other than the destination and the starting point) stops it: `s.town` holds it
+// there until the player leaves, or the crew does its errands after TOWN_DELAY_STEPS. Junctions are passed at once.
 function enterNode(g, s, nodeId, came, k) {
   const node = g.nodes[nodeId];
   s.pos = { k: 'node', node: nodeId };
   mark(s, node.tile);
-  if (nodeId === s.dest) { s.arrived = true; s.wait = null; log(s, k, 'end', nodeId); return; }
-  if (node.kind === 'town' && k > 0) log(s, k, 'town', nodeId);
+  if (nodeId === s.dest) { s.arrived = true; s.wait = null; s.town = null; log(s, k, 'end', nodeId); return; }
   const back = came ? { edge: came.edge, dir: -came.dir } : null;
+  if (node.kind === 'town' && k > 0) {
+    log(s, k, 'town', nodeId);
+    const seen = s.towns[nodeId] || (s.towns[nodeId] = { v: 0 });
+    seen.v++;
+    s.town = { node: nodeId, since: k, back, done: [], rum: null };
+    return;
+  }
+  departNode(g, s, nodeId, back, k);
+}
+
+// Leaves a node: straight on if there is one road, else wait at the fork (never straight back unless it is a dead end).
+function departNode(g, s, nodeId, back, k) {
+  const node = g.nodes[nodeId];
   let opts = node.out.filter((o) => !same(o, back));
-  if (!opts.length) { opts = node.out.slice(); if (came) log(s, k, 'turn', nodeId); }
+  if (!opts.length) { opts = node.out.slice(); if (back) log(s, k, 'turn', nodeId); }
   if (opts.length === 1) startLeg(s, opts[0]);
   else if (opts.length > 1) { s.wait = { node: nodeId, since: k, back }; log(s, k, 'fork', nodeId, { o: opts.length }); }
   else s.wait = null; // isolated node: nowhere to go
+}
+
+// ---- Towns: the caravan stands until the player leaves or the crew has done its errands ----
+
+// A town action as a compact record for the journal and the decision list (no undefined fields: saves go through JSON).
+const actRec = (act, by) => ({ a: act.a, ...(act.i ? { i: act.i } : {}), by });
+
+function leaveTown(g, s, k, by) {
+  const t = s.town;
+  s.town = null;
+  log(s, k, 'tgo', t.node, { by });
+  departNode(g, s, t.node, t.back, k);
+}
+
+// The crew's visit: a speaker picks a shopping list from their traits (see town.js), the affordable part is done, the caravan moves on.
+function crewTown(g, s, k) {
+  const { who, plan } = crewPlan(s.crew, roll(g.seedInt, s.town.since, SALT.town));
+  const node = s.town.node;
+  for (const act of plan) if (applyTown(g, s, act).ok) log(s, k, 'tact', node, actRec(act, 'c'));
+  s.decisions.push({ s: k, tw: node, a: 'crew', by: 'c', w: who });
+  leaveTown(g, s, k, 'c');
 }
 
 function applyChoice(g, s, o, k, by) {
@@ -140,6 +178,7 @@ export function chooseEvent(g, s, i) {
 
 function stepOnce(g, s) {
   const k = s.step;
+  if (s.town && k - s.town.since >= TUNING.TOWN_DELAY_STEPS) crewTown(g, s, k);
   if (s.wait && k - s.wait.since >= TUNING.CREW_DELAY_STEPS) applyChoice(g, s, crewPick(g, s), k, 'c');
   if (s.event) {
     const ev = findEvent(deckOf(g), s.event.id);
@@ -172,6 +211,25 @@ export function advanceTo(g, s, targetStep) {
     if (n.arrived) { n.step = targetStep; break; }
     stepOnce(g, n);
   }
+  return n;
+}
+
+// The player's action in the town the caravan stands in (see town.js for the actions). Returns a new state, or null if it cannot be done now.
+export function townDo(g, s, act) {
+  if (!s.town) return null;
+  const n = structuredClone(s);
+  if (!applyTown(g, n, act).ok) return null;
+  log(n, n.step, 'tact', n.town.node, actRec(act, 'p'));
+  n.decisions.push({ s: n.step, tw: n.town.node, ...actRec(act, 'p') });
+  return n;
+}
+
+// The player moves the caravan on from a town. Returns a new state, or null if the caravan is not in a town.
+export function townLeave(g, s) {
+  if (!s.town) return null;
+  const n = structuredClone(s);
+  n.decisions.push({ s: n.step, tw: n.town.node, a: 'go', by: 'p' });
+  leaveTown(g, n, n.step, 'p');
   return n;
 }
 
@@ -208,7 +266,10 @@ export function replay(g, decisions, toStep) {
   for (const d of decisions) {
     if (d.by !== 'p') continue;
     s = advanceTo(g, s, d.s);
-    const c = d.ev !== undefined ? (s.event && s.event.id === d.ev ? chooseEvent(g, s, d.i) : null) : choose(g, s, d.e, d.d);
+    let c;
+    if (d.tw !== undefined) c = s.town && s.town.node === d.tw ? (d.a === 'go' ? townLeave(g, s) : townDo(g, s, { a: d.a, i: d.i })) : null;
+    else if (d.ev !== undefined) c = s.event && s.event.id === d.ev ? chooseEvent(g, s, d.i) : null;
+    else c = choose(g, s, d.e, d.d);
     if (c) s = c;
   }
   return advanceTo(g, s, toStep);

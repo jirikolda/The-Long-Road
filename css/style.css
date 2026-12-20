@@ -241,6 +241,23 @@ button:active { transform: translateY(1px); background: var(--line); }
 .fork-opts button[aria-pressed="true"] .opt-sub { color: var(--lantern-ink); }
 #fork-go, #event-go { width: 100%; background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 #fork-go:disabled, #event-go:disabled { opacity: 0.4; cursor: default; }
+.fork-opts button:disabled { opacity: 0.45; cursor: default; }
+.fork-opts button:disabled:active { transform: none; background: var(--panel-2); }
+/* Town panel: head, a scrolling body (menu, market, ...), and the leave button that is always in reach. */
+.town { display: flex; flex-direction: column; max-height: 70%; }
+.town .fork-head { justify-content: flex-start; align-items: baseline; gap: 12px; }
+.town-size { font-size: 22px; color: var(--muted); }
+.town .fork-sub { margin-bottom: 4px; }
+.town-body { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 8px; }
+.town-body .fork-opts { margin-bottom: 0; }
+.town-sub { margin: 0 0 6px; font-size: 21px; color: var(--muted); }
+.town-back { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.town-back strong { font-size: 26px; color: var(--lantern); }
+.town-back button { min-height: 40px; padding: 0 12px; font-size: 21px; }
+.town-note { margin: 0 0 8px; font-size: 23px; line-height: 1.1; color: var(--text); padding: 6px 10px; background: var(--ink); border: 2px solid var(--line); }
+.town-card { margin: 0 0 8px; padding: 8px 10px; background: var(--panel-2); border: 2px solid var(--line); }
+.town-card .crew-name strong { font-size: 26px; }
+#town-go { width: 100%; background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 .event-text { margin: 0 0 8px; font-size: 25px; line-height: 1.1; }
 .fork-note { margin: 6px 0 0; font-size: 19px; color: var(--muted); text-align: center; }
 .fork.collapsed .fork-body { display: none; }
@@ -252,6 +269,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .dev button { flex: 1; }
 @media (max-height: 460px) and (orientation: landscape) {
   .fork { max-width: none; }
+  .town { max-height: 88%; }
   .fork-opts { grid-template-columns: repeat(2, 1fr); }
   .fork-note { display: none; }
   .status { padding: 0 16px; }

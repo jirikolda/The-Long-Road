@@ -40,6 +40,16 @@ export function revealTrail(fog, trail, r = FOG_RADIUS) {
   return changed;
 }
 
+// Lifts the fog around towns the caravan has only heard of (rumours). `fog.heardUpto` counts the list entries already done.
+export function revealHeard(fog, heard, r = 4) {
+  let changed = false;
+  for (; (fog.heardUpto || 0) < heard.length; fog.heardUpto = (fog.heardUpto || 0) + 1) {
+    const t = heard[fog.heardUpto || 0];
+    if (revealAt(fog, t % fog.size, (t / fog.size) | 0, r)) changed = true;
+  }
+  return changed;
+}
+
 export const isSeen = (fog, tile) => fog.bits[tile] === 1;
 
 // Writes an RGBA image (one pixel per tile): clear where seen, a soft two-tile edge, then thick fog.

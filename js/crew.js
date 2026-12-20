@@ -10,51 +10,69 @@ export const TRAIT_BY_ID = new Map(TRAITS.map((t) => [t.id, t]));
 const HARD_BIOMES = [5, 6, 7, 8, 9]; // desert, hills, marsh, mountain, snow
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
+const SKILL_KEYS = ['nav', 'cook', 'fix', 'heal', 'trade', 'guard'];
+const toneOf = (m) => m.traits.reduce((a, id) => a + ((TRAIT_BY_ID.get(id) || {}).tone || 0), 0);
+
+// One member from a random stream. Roles are distinct until all are taken; names never repeat within `used`.
+function makeMember(rnd, id, used, taken) {
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const roleIds = Object.keys(ROLES);
+  const g = rnd() < 0.5 ? 'm' : 'f';
+  let name;
+  do { name = pick(NAMES[g]); } while (used.has(name));
+  used.add(name);
+  const free = roleIds.filter((r) => !taken.some((c) => c.role === r));
+  const role = pick(free.length ? free : roleIds);
+  // Two traits from different groups; a third one now and then.
+  const traits = [pick(TRAITS)];
+  for (let n = rnd() < 0.2 ? 2 : 1; n > 0; n--) {
+    const options = TRAITS.filter((t) => !traits.some((x) => x.group === t.group));
+    traits.push(pick(options));
+  }
+  const skills = {};
+  for (const k of SKILL_KEYS) {
+    let v = 1 + Math.floor(rnd() * 3); // 1..3
+    if (ROLES[role].skill === k) v += 2;
+    for (const t of traits) v += (t.skill && t.skill[k]) || 0;
+    skills[k] = clamp(v, 0, 5);
+  }
+  let morale = 60 + Math.floor(rnd() * 21);
+  for (const t of traits) morale += t.morale || 0;
+  return { id, name, g, role, traits: traits.map((t) => t.id), skills, morale: clamp(morale, 0, 100), rel: {} };
+}
+
+// Relationship of two members, -2 (cannot stand each other) to 2 (close). Warm people get on, two sharp ones clash.
+function pairRel(rnd, a, b) {
+  let v = Math.floor(rnd() * 5) - 2;
+  const x = toneOf(a), y = toneOf(b);
+  if (x > 0 && y > 0) v += 1;
+  else if (x < 0 && y < 0) v -= 1;
+  return clamp(v, -2, 2);
+}
+
 // Returns CREW_SIZE members, e.g. { id: 0, name: 'Bram', g: 'm', role: 'cook', traits: ['bold', 'handy'],
 // skills: { nav: 1, cook: 4, ... }, morale: 72, rel: { 1: 2, 2: -1, ... } }. Same seed, same crew.
 export function generateCrew(seed, size = CREW_SIZE) {
   const rnd = mulberry32(hashString(String(seed) + ':crew'));
-  const pick = (list) => list[Math.floor(rnd() * list.length)];
-  const usedNames = new Set();
-  const roleIds = Object.keys(ROLES);
+  const used = new Set();
   const crew = [];
-  for (let id = 0; id < size; id++) {
-    const g = rnd() < 0.5 ? 'm' : 'f';
-    let name;
-    do { name = pick(NAMES[g]); } while (usedNames.has(name));
-    usedNames.add(name);
-    // Roles are distinct until all are taken.
-    const free = roleIds.filter((r) => !crew.some((c) => c.role === r));
-    const role = pick(free.length ? free : roleIds);
-    // Two traits from different groups; a third one now and then.
-    const traits = [pick(TRAITS)];
-    for (let n = rnd() < 0.2 ? 2 : 1; n > 0; n--) {
-      const options = TRAITS.filter((t) => !traits.some((x) => x.group === t.group));
-      traits.push(pick(options));
-    }
-    const skills = {};
-    for (const k of ['nav', 'cook', 'fix', 'heal', 'trade', 'guard']) {
-      let v = 1 + Math.floor(rnd() * 3); // 1..3
-      if (ROLES[role].skill === k) v += 2;
-      for (const t of traits) v += (t.skill && t.skill[k]) || 0;
-      skills[k] = clamp(v, 0, 5);
-    }
-    let morale = 60 + Math.floor(rnd() * 21);
-    for (const t of traits) morale += t.morale || 0;
-    crew.push({ id, name, g, role, traits: traits.map((t) => t.id), skills, morale: clamp(morale, 0, 100), rel: {} });
-  }
-  // Relationships are symmetric, -2 (cannot stand each other) to 2 (close). Warm people get on, two sharp ones clash.
-  const tone = (m) => m.traits.reduce((a, id) => a + ((TRAIT_BY_ID.get(id) || {}).tone || 0), 0);
+  for (let id = 0; id < size; id++) crew.push(makeMember(rnd, id, used, crew));
   for (let i = 0; i < size; i++) for (let j = i + 1; j < size; j++) {
-    let v = Math.floor(rnd() * 5) - 2;
-    const a = tone(crew[i]), b = tone(crew[j]);
-    if (a > 0 && b > 0) v += 1;
-    else if (a < 0 && b < 0) v -= 1;
-    v = clamp(v, -2, 2);
+    const v = pairRel(rnd, crew[i], crew[j]);
     crew[i].rel[j] = v;
     crew[j].rel[i] = v;
   }
   return crew;
+}
+
+// Someone waiting for work in a town. Same seed, town and crew give the same person; the id follows the highest one in the crew.
+// The returned member is not added anywhere: the caller puts it into the crew (and their rel entries are already symmetric).
+export function generateRecruit(seed, townId, crew) {
+  const rnd = mulberry32(hashString(`${seed}:recruit:${townId}`));
+  const used = new Set(crew.map((m) => m.name));
+  const m = makeMember(rnd, crew.reduce((a, c) => Math.max(a, c.id), -1) + 1, used, crew);
+  for (const c of crew) m.rel[c.id] = pairRel(rnd, m, c);
+  return m;
 }
 
 // A member's road tastes, summed from their traits. Unknown trait ids (from a newer save) are ignored.

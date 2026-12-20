@@ -6,7 +6,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 
 - Live page (Claude artifact): https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY
 - Artifact slug: `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`. Get the current version with `get_artifact` before publishing; republish with `publish_files` in `patch` mode.
-- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/supplies.js`, `js/data/crew-data.js`, `js/data/events.js`, `js/data/supplies-data.js`, `test/supplies.test.mjs`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
+- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/supplies.js`, `js/town.js`, `js/data/town-data.js`, `js/data/crew-data.js`, `js/data/events.js`, `js/data/supplies-data.js`, `test/supplies.test.mjs`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
 - Stack: plain HTML, CSS and JS (ES modules), no framework, no backend.
 
 ### Added in step 2 (Phase 1, items 1-6)
@@ -41,6 +41,14 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - UI: a supplies row under the status strip (Jídlo, Voda, Nálada, Vůz, Mince; orange when low, red when empty) and a notice line for a store that ran low while the game caught up.
 - Replays stay exact: crew picks still read only traits and `hash(seed, step)`, never `res`.
 - Not tuned: all rates (item 18). Rough check over 90 days on four seeds: food falls toward low around day 60-90, water drains only on dry routes (one seed reaches 0), cart wears only on rough ground. Nothing refills food or coin except foraging and events until towns (item 12: market, rest).
+
+### Added in step 6 (Phase 2, item 12)
+- Stop: every town except the start and the destination holds the caravan (`s.town = { node, since, back, done, rum }`, set in `enterNode`, left through `departNode`). Nothing is simulated while it stands (no upkeep, no events). The player picks what to do, then taps "Vyrazit dál" (`townLeave`). If nobody comes, after `TUNING.TOWN_DELAY_STEPS` (= `TOWN.DELAY_STEPS`, 72 steps, 12 h) the crew does its errands (`crewPlan`: a speaker by voice, a shopping list from traits only, affordable parts done) and moves on. Journal: `tact` (action, by), `tgo` (left, by); decisions `{ s, tw: node, a, i?, by }`, crew ones `a: 'crew'`. `replay` handles them.
+- `town.js`, `data/town-data.js`: `townInfo` (size village/town/city by hash, prices by size, biome and the best trade skill), `canTown` / `applyTown`. Actions: buy food, water, cart (bundles of 20), sell food, water (half price), trade goods from the cart (coin, once per visit), camp (free) or inn (coin), once per visit for the rest; recruit (one candidate per town via `generateRecruit`, crew max 8, once per town); rumour (once per visit): a neighbouring town (lifts the fog around it through `s.heard`), the direction and distance to the destination, or a tale. Names appear only in the nominative.
+- Save v4 (`town`, `towns`, `heard`), migration 3 to 4. `crew.js`: `generateCrew` output is unchanged, member building was split into `makeMember` and `pairRel`.
+- UI: a town panel (menu, market, rest, recruit card) next to the crossroads and event panels; `fog.js` `revealHeard`.
+- Tests: `test/town.test.mjs`. The old tests needed no change.
+- Not tuned: all prices, the 12 h town wait (with about 15 towns on a route it can add days for an absent player), rumour text (item 13 can add more), no town art yet (item 15).
 
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
@@ -98,7 +106,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 9. Event engine: JSON deck with conditions (biome, in-game weather, journey progress, traits, resources), weights, text placeholders, choices with effects, rare once-per-run events, cooldowns.
 - [x] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
 - [x] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
-- [ ] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
+- [x] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
 - [ ] 13. Write content in Czech: about 100 events for v1, then 300, with templates that avoid declining English names. Keep all strings in data files.
 
 ### Phase 3: The daily visit

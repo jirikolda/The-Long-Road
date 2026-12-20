@@ -4,15 +4,17 @@ import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
 import { buildMapImage, TILE, LEGEND } from './mapimage.js';
 import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
-import { newGame, tick, choose, chooseEvent, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
+import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { TRAIT_BY_ID } from './crew.js';
 import { mountIcons, iconSvg } from './icons.js';
 import { createFx } from './weatherfx.js';
-import { ROLES } from './data/crew-data.js';
+import { ROLES, SKILLS } from './data/crew-data.js';
 import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
-import { makeFog, revealTrail, fogImage, isSeen, FOG_RADIUS } from './fog.js';
+import { makeFog, revealTrail, revealHeard, fogImage, isSeen, FOG_RADIUS } from './fog.js';
+import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
+import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
@@ -46,7 +48,7 @@ const state = {
 };
 let dpr = 1, cw = 1, ch = 1, dirty = true;
 let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
-let fogCanvas = null, canSave = true, forkKey = '', eventKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
+let fogCanvas = null, canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
 const STEPS_PER_DAY = Math.round(864e5 / TUNING.STEP_MS);
 const known = (idx) => !state.showFog || !game || isSeen(game.fog, idx);
 
@@ -485,13 +487,13 @@ function repaintFog() {
 
 function focusCaravan() {
   const c = caravanXY(game.g, game.s);
-  centerOn(c.x, c.y, (game.s.wait && state.forkOpen) || game.s.event ? 0.3 : 0.5); // keep the caravan above the crossroads and event panels
+  centerOn(c.x, c.y, game.s.town ? 0.2 : (game.s.wait && state.forkOpen) || game.s.event ? 0.3 : 0.5); // keep the caravan above the crossroads, event and town panels
 }
 
 function updateStatus() {
   const s = game.s, day = Math.floor(s.step / STEPS_PER_DAY) + 1;
   const pct = s.arrived ? 100 : Math.round(progress(game.g, s) * 100);
-  const txt = s.arrived ? 'Cíl dosažen' : s.wait ? 'Čeká na křižovatce' : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
+  const txt = s.arrived ? 'Cíl dosažen' : s.town ? 'Stojí ve městě' : s.wait ? 'Čeká na křižovatce' : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
   $('status').innerHTML = `Den <b>${day}</b> · <b>${pct} %</b> · ${txt}`;
   updateSupplies();
   updateWeather();
@@ -536,12 +538,16 @@ function updateWeather() {
   wxFx.set(w.id);
 }
 
-function crewTimerText(since) {
+// Real time left (ms) until the crew acts on its own, for something that began at step `since` and waits `delay` steps.
+function msLeft(since, delay) {
   const s = game.s;
-  const left = Math.max(0, (since + TUNING.CREW_DELAY_STEPS - s.step) * TUNING.STEP_MS - s.clock.carryMs - Math.max(0, Date.now() - s.clock.lastMs));
-  const m = Math.ceil(left / 60000);
-  return left <= 0 ? 'Posádka se rozhodne každou chvíli.' :
-    `Karavana čeká. Posádka se rozhodne sama za ${m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'}.`;
+  return Math.max(0, (since + delay - s.step) * TUNING.STEP_MS - s.clock.carryMs - Math.max(0, Date.now() - s.clock.lastMs));
+}
+const spanText = (left) => { const m = Math.ceil(left / 60000); return m >= 90 ? Math.round(m / 60) + ' h' : m + ' min'; };
+
+function crewTimerText(since) {
+  const left = msLeft(since, TUNING.CREW_DELAY_STEPS);
+  return left <= 0 ? 'Posádka se rozhodne každou chvíli.' : `Karavana čeká. Posádka se rozhodne sama za ${spanText(left)}.`;
 }
 
 function terrainOf(g, o) {
@@ -636,12 +642,165 @@ function updateEvent() {
   $('event-timer').textContent = crewTimerText(s.event.since);
 }
 
+// ---- The town screen: the caravan stops in every town and asks what to do there ------------------
+
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const coins = (n) => `${n} ${plural(n, 'mince', 'mince', 'mincí')}`;
+const townName = (id) => state.world.towns[id].name;
+const roleOf = (m) => (ROLES[m.role] || { cs: ['', ''] }).cs[m.g === 'f' ? 1 : 0];
+
+function townTimerText(since) {
+  const left = msLeft(since, TUNING.TOWN_DELAY_STEPS);
+  return left <= 0 ? TOWN_TEXT.soon : `${TOWN_TEXT.waiting} ${spanText(left)}.`;
+}
+
+// A list row: main line, optional sub line, a click handler; disabled rows show why in the sub line.
+function townRow(main, sub, onClick, disabled) {
+  const li = mk('li'), b = mk('button');
+  b.type = 'button';
+  b.append(mk('span', 'opt-main', main));
+  if (sub) b.append(mk('span', 'opt-sub', sub));
+  if (disabled) b.disabled = true; else b.addEventListener('click', onClick);
+  li.append(b);
+  return li;
+}
+
+// Does one action for the player, saves, and repaints. `home` sends the screen back to the menu afterwards.
+function townAct(act, msg, home = false) {
+  if (!game || !game.s.town) return;
+  const n = townDo(game.g, game.s, act);
+  if (!n) return;
+  game.s = n;
+  persistGame();
+  if (home) state.townView = 'menu';
+  refreshGame();
+  if (msg) showNotice(msg, 5000);
+}
+
+const WHY = { coin: TOWN_TEXT.noCoin, full: TOWN_TEXT.full, empty: TOWN_TEXT.none, bad: '' };
+function marketRows(g, s, info, t) {
+  const rows = [];
+  const buy = (k, label) => {
+    const act = { a: 'buy', i: k }, c = canTown(g, s, act), p = info.price[k];
+    rows.push(townRow(`${label} +${TOWN.BUNDLE}`, c.ok ? coins(p) : c.why === 'full' && k === 'cart' ? TOWN_TEXT.cartOk : WHY[c.why] || coins(p),
+      () => townAct(act, `${ITEM[k].cs} +${TOWN.BUNDLE} za ${coins(p)}.`), !c.ok));
+  };
+  buy('food', ITEM.food.buy); buy('water', ITEM.water.buy); buy('cart', ITEM.cart.buy);
+  for (const k of ['food', 'water']) {
+    const act = { a: 'sell', i: k }, c = canTown(g, s, act), p = info.sell[k];
+    rows.push(townRow(`${ITEM[k].sell} −${TOWN.BUNDLE}`, c.ok ? `+${coins(p)}` : WHY[c.why] || '',
+      () => townAct(act, `${ITEM[k].cs} −${TOWN.BUNDLE}, utrženo ${coins(p)}.`), !c.ok));
+  }
+  const tr = canTown(g, s, { a: 'trade' }), gain = tradeGain(g, s, t.node);
+  rows.push(townRow(TOWN_TEXT.trade, tr.ok ? `asi +${coins(gain)}` : TOWN_TEXT.tradeDone,
+    () => townAct({ a: 'trade' }, `Zboží z vozu se prodalo: +${coins(gain)}.`), !tr.ok));
+  return rows;
+}
+
+function restRows(g, s, info) {
+  const camp = canTown(g, s, { a: 'camp' }), inn = canTown(g, s, { a: 'inn' });
+  return [
+    townRow(TOWN_TEXT.camp, camp.ok ? `${TOWN_TEXT.campSub} Nálada +${TOWN.CAMP_MORALE}.` : TOWN_TEXT.campDone,
+      () => townAct({ a: 'camp' }, 'Posádka si u hradeb odpočinula.', true), !camp.ok),
+    townRow(TOWN_TEXT.inn, inn.ok ? `${coins(info.inn)} · Nálada +${TOWN.INN_MORALE}` : inn.why === 'coin' ? `${TOWN_TEXT.noCoin} (${coins(info.inn)})` : TOWN_TEXT.innDone,
+      () => townAct({ a: 'inn' }, 'Noc v hostinci všem prospěla.', true), !inn.ok),
+  ];
+}
+
+function recruitCard(g, s, info, t) {
+  const m = candidate(g, s, t.node), f = m.g === 'f' ? 1 : 0, box = mk('div', 'town-card');
+  const head = mk('div', 'crew-name');
+  head.append(mk('strong', '', m.name), mk('span', '', roleOf(m)));
+  const list = mk('ul', 'crew-traits');
+  for (const id of m.traits) {
+    const tr = TRAIT_BY_ID.get(id);
+    if (!tr) continue;
+    const row = mk('li'), b = mk('b', '', tr.cs[f]);
+    row.append(b, mk('span', '', ' – ' + tr.desc));
+    list.append(row);
+  }
+  const top = Object.entries(m.skills).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]).map((x) => `${SKILLS[x[0]]} ${x[1]}`).join(', ');
+  box.append(head, list);
+  if (top) box.append(mk('p', 'town-sub', top));
+  const c = canTown(g, s, { a: 'recruit' }), ul = mk('ul', 'fork-opts');
+  ul.append(townRow(`${TOWN_TEXT.hire} · ${coins(info.hirePrice)}`, c.ok ? '' : WHY[c.why] || '',
+    () => townAct({ a: 'recruit' }, `${m.name} ${f ? 'se připojila' : 'se připojil'} ke karavaně.`, true), !c.ok));
+  return [box, ul];
+}
+
+function townMenuRows(g, s, info, t) {
+  const rows = [], rec = candidate(g, s, t.node), full = s.crew.length >= TOWN.CREW_MAX;
+  for (const a of ACTIONS) {
+    let sub = a.sub, off = false;
+    if (a.id === 'recruit') {
+      if (full) { sub = TOWN_TEXT.recruitFull; off = true; }
+      else if (!rec) { sub = s.towns[t.node] && s.towns[t.node].rec ? TOWN_TEXT.recruitDone : TOWN_TEXT.recruitNone; off = true; }
+      else sub = `${roleOf(rec)} hledá práci.`;
+    }
+    if (a.id === 'rumour') {
+      if (t.done.includes('rumour')) { sub = TOWN_TEXT.rumourDone; off = true; }
+      else if (canTown(g, s, { a: 'rumour' }).ok) sub = a.sub;
+    }
+    rows.push(townRow(a.cs, sub, () => {
+      if (a.id === 'rumour') townAct({ a: 'rumour' }, '', true);
+      else { state.townView = a.id; renderTown(); }
+    }, off));
+  }
+  return rows;
+}
+
+function renderTown() {
+  const { g, s } = game, t = s.town, info = townInfo(g, t.node, s.crew), body = $('town-body'), view = state.townView || 'menu';
+  $('town-title').textContent = townName(t.node);
+  $('town-meta').textContent = info.size.cs;
+  $('town-timer').textContent = townTimerText(t.since);
+  body.textContent = '';
+  const ul = mk('ul', 'fork-opts');
+  if (view === 'menu') {
+    if (t.rum) body.append(mk('p', 'town-note', rumourText(g, t.rum, t.node, townName)));
+    body.append(mk('p', 'town-sub', TOWN_TEXT.prompt));
+    for (const r of townMenuRows(g, s, info, t)) ul.append(r);
+    body.append(ul);
+  } else {
+    const back = mk('div', 'town-back'), bb = mk('button', '', TOWN_TEXT.back);
+    bb.type = 'button';
+    bb.addEventListener('click', () => { state.townView = 'menu'; renderTown(); });
+    back.append(mk('strong', '', (ACTIONS.find((a) => a.id === view) || { cs: '' }).cs), bb);
+    body.append(back);
+    if (view === 'market') { for (const r of marketRows(g, s, info, t)) ul.append(r); body.append(ul); }
+    else if (view === 'rest') { for (const r of restRows(g, s, info)) ul.append(r); body.append(ul); }
+    else if (view === 'recruit') { if (candidate(g, s, t.node)) body.append(...recruitCard(g, s, info, t)); else { state.townView = 'menu'; renderTown(); return; } }
+  }
+}
+
+// Builds the screen when the caravan has just stopped; later calls repaint it. The map card gives way to the panel.
+function updateTown() {
+  const s = game.s, panel = $('town');
+  if (!s.town) { townKey = ''; state.townView = 'menu'; panel.hidden = true; return; }
+  const key = s.town.node + ':' + s.town.since;
+  if (key !== townKey) { townKey = key; state.townView = 'menu'; select(-1); }
+  panel.hidden = false;
+  renderTown();
+}
+
+$('town-go').addEventListener('click', () => {
+  if (!game || !game.s.town) return;
+  const n = townLeave(game.g, game.s);
+  if (!n) return;
+  game.s = n;
+  persistGame();
+  state.follow = true;
+  refreshGame({ follow: true });
+});
+
 // Re-reads the game state into the screen.
 function refreshGame({ follow = false } = {}) {
   const { s, fog } = game;
-  if (revealTrail(fog, s.trail)) repaintFog();
+  const lifted = revealTrail(fog, s.trail), heard = revealHeard(fog, s.heard);
+  if (lifted || heard) repaintFog();
   updateFork();
   updateEvent();
+  updateTown();
   updateStatus();
   if (follow && state.follow) focusCaravan();
   dirty = true;
@@ -666,7 +825,13 @@ function doTick(now = Date.now()) {
   const prev = game.s;
   const r = tick(game.g, prev, now);
   const clockBack = r.state.clock.lastMs < prev.clock.lastMs;
-  if (r.steps === 0 && !clockBack) { updateStatus(); if (game.s.wait) updateFork(); if (game.s.event) updateEvent(); return; }
+  if (r.steps === 0 && !clockBack) {
+    updateStatus();
+    if (game.s.wait) updateFork();
+    if (game.s.event) updateEvent();
+    if (game.s.town) $('town-timer').textContent = townTimerText(game.s.town.since);
+    return;
+  }
   const hadFork = !!prev.wait;
   game.s = r.state;
   persistGame();
@@ -675,6 +840,8 @@ function doTick(now = Date.now()) {
   const evNote = eventNotice(prev, r.state);
   const supNote = supplyNotice(prev, r.state);
   if (r.state.arrived && !prev.arrived) showNotice(`Karavana dorazila do cíle: ${state.world.towns[r.state.dest].name}!`, 9000);
+  else if (r.state.town && !prev.town) showNotice(`${TOWN_TEXT.arrive} ${townName(r.state.town.node)}.`, 7000);
+  else if (!r.state.town && r.state.decisions.slice(prev.decisions.length).some((d) => d.tw !== undefined && d.by === 'c')) showNotice(TOWN_TEXT.crewDid, 8000);
   else if (evNote) showNotice(evNote, 9000);
   else if (supNote) showNotice(supNote, 9000);
   else if (crew) showNotice(hadFork ? 'Posádka sama zvolila cestu a vyrazila.' : 'Posádka zatím na křižovatkách rozhodla sama.', 7000);
@@ -763,9 +930,11 @@ function build(seed, s0) {
   }
   const fog = makeFog(world.size);
   revealTrail(fog, s.trail);
+  revealHeard(fog, s.heard);
   game = { g, s, fog, opts: null };
   forkKey = '';
   eventKey = '';
+  townKey = '';
   state.follow = true;
   state.forkOpen = true;
   state.zoom = LEVELS[DEFAULT_LEVEL];

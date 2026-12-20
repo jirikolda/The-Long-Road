@@ -2,7 +2,7 @@
 
 import { generateCrew } from './crew.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -26,6 +26,9 @@ export function blankState(seed, nowMs) {
     decisions: [], // road: { s: step, n: node, e: edge, d: dir, by: 'p' player | 'c' crew }; event: { s, ev: id, i: choice, by }
     event: null, // { id, since, w, w2 } while the caravan waits on an event choice (w, w2: crew ids named in the text)
     evs: {}, // events seen: { [id]: [lastStep, count] }, drives cooldowns and once-per-run
+    town: null, // { node, since, back, done, rum } while the caravan stands in a town and waits for what to do there (see town.js)
+    towns: {}, // towns visited: { [townId]: { v: visits, rec: true once someone was hired there } }
+    heard: [], // tiles of towns the caravan heard of in rumours; the fog is lifted around them
   };
 }
 
@@ -35,6 +38,8 @@ export const MIGRATIONS = {
   1: (r) => ({ ...r, v: 2, crew: Array.isArray(r.crew) && r.crew.length ? r.crew : generateCrew(r.seed) }),
   // 2 -> 3: events exist now. Old saves start with none pending and none seen.
   2: (r) => ({ ...r, v: 3, event: null, evs: {} }),
+  // 3 -> 4: towns are places now. Old saves are on the road or at a fork, so no town is pending and none was visited.
+  3: (r) => ({ ...r, v: 4, town: null, towns: {}, heard: [] }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -50,6 +55,8 @@ export function validate(s) {
     (s.wait === null || (s.wait && isNum(s.wait.node) && isNum(s.wait.since))) &&
     typeof s.arrived === 'boolean' &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
+    (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done))) &&
+    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }
