@@ -605,7 +605,10 @@ function refreshGame({ follow = false } = {}) {
 
 // One line about the latest event that happened while the game caught up (the journal screen is item 14).
 function eventNotice(prev, next) {
-  const last = next.journal.filter((j) => j.s >= prev.step && (j.t === 'ev' || j.t === 'evr')).pop();
+  const recent = next.journal.filter((j) => j.s >= prev.step && (j.t === 'ev' || j.t === 'evr'));
+  // Only report what the player did not see happen: skip decisions the player made (by 'p') and the events they answered.
+  const mine = new Set(recent.filter((j) => j.t === 'evr' && j.by === 'p').map((j) => j.n));
+  const last = recent.filter((j) => !mine.has(j.n) && (j.t === 'ev' || j.by === 'c')).pop();
   const ev = last && findEvent(deckOf(game.g), last.n);
   if (!ev) return '';
   const b = { who: last.w, who2: last.w2 };
