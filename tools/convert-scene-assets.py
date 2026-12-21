@@ -13,7 +13,7 @@ Sizes are read back by scene.js from the images, so changing a constant here nee
 """
 import os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'assets', 'scene', 'source')
@@ -23,6 +23,8 @@ SKY_ROWS = 31
 BIOME_ROWS = 22
 WAGON_W = 48
 COLORS = {'sky': 32, 'biomes': 28, 'wagon': 24}
+# Vibrance applied before the palette is reduced: (colour saturation, brightness, contrast). 1.0 = the original art.
+LOOK = {'sky': (1.45, 1.04, 1.05), 'biomes': (1.6, 1.15, 1.06), 'wagon': (1.4, 1.1, 1.05)}
 
 
 def load(name):
@@ -34,11 +36,13 @@ def shrink(img, size):
     return img.convert('RGBa').resize(size, Image.BOX).convert('RGBA')
 
 
-def finish(img, colors):
+def finish(img, colors, look=(1.0, 1.0, 1.0)):
     """Binary alpha, then one shared palette for the whole sheet, no dithering: hard pixel-art edges."""
     a = np.array(img)
     solid = a[..., 3] >= 128
-    rgb = Image.fromarray(a[..., :3], 'RGB').quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+    rgb = Image.fromarray(a[..., :3], 'RGB')
+    rgb = ImageEnhance.Contrast(ImageEnhance.Brightness(ImageEnhance.Color(rgb).enhance(look[0])).enhance(look[1])).enhance(look[2])
+    rgb = rgb.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     out = np.array(rgb)
     res = np.dstack([out, np.where(solid, 255, 0).astype(np.uint8)])
     res[~solid, :3] = 0
@@ -54,7 +58,7 @@ def sky():
         strips.append(shrink(part, (W, SKY_ROWS)))
     sheet = Image.new('RGBA', (W, SKY_ROWS * 6))
     for k, s in enumerate(strips): sheet.paste(s, (0, k * SKY_ROWS))
-    return finish(sheet, COLORS['sky'])
+    return finish(sheet, COLORS['sky'], LOOK['sky'])
 
 
 def biome_bands(a):
@@ -85,7 +89,7 @@ def biomes():
         part.paste(src.crop((0, y0, 1024, top)), (0, tall - (top - y0)))   # bottom-aligned on the band's top edge
         sheet.paste(shrink(part, (W, BIOME_ROWS)), (0, i * BIOME_ROWS))
         prev = bottom
-    return finish(sheet, COLORS['biomes'])
+    return finish(sheet, COLORS['biomes'], LOOK['biomes'])
 
 
 def wagon():
@@ -105,7 +109,16 @@ def wagon():
         frames.append(shrink(cell, (WAGON_W, th)))
     sheet = Image.new('RGBA', (WAGON_W * 2, th))
     for k, f in enumerate(frames): sheet.paste(f, (k * WAGON_W, 0))
-    return finish(sheet, COLORS['wagon'])
+    return finish(sheet, COLORS['wagon'], LOOK['wagon'])
+
+
+def ground():
+    """Prints the most common colour in the bottom row of every biome strip: paste these into LOOK[...].ground in js/data/visit-data.js."""
+    from collections import Counter
+    im = Image.open(os.path.join(OUT, 'biomes.png')).convert('RGBA')
+    for i in range(9):
+        c = Counter(im.getpixel((x, i * BIOME_ROWS + BIOME_ROWS - 1))[:3] for x in range(W) if im.getpixel((x, i * BIOME_ROWS + BIOME_ROWS - 1))[3])
+        print('biome', i + 1, ['#%02x%02x%02x' % k for k, _ in c.most_common(2)])
 
 
 if __name__ == '__main__':
@@ -113,3 +126,4 @@ if __name__ == '__main__':
         img = fn()
         img.save(os.path.join(OUT, name + '.png'), optimize=True)
         print(name, img.size)
+    ground()
