@@ -1,0 +1,725 @@
+// Event deck, part 4b: weather, resources and the shape of the journey (item 13, part 2). Ids start with s2-.
+// Data only, no logic. Field reference: the header of js/events.js. Czech text, English names only in the nominative.
+
+export const EVENTS_SKY2 = [
+  // ---- Weather ----
+  {
+    id: 's2-rain-puddles',
+    cs: 'Po dešti stojí na cestě louže jako rozbitá zrcadla. Tažní koně do nich našlapují s nelibostí a vozka se jim s úsměvem vyhýbá.',
+    when: { weather: ['rain'], biome: [3, 4] },
+    cooldown: 288,
+    effect: { res: { morale: 2 } },
+  },
+  {
+    id: 's2-rain-barrels',
+    cs: 'Déšť padá rovnoměrně a vydatně. {who} {who|poznamenal|poznamenala}, že by se do něj dalo nachytat vody na celý týden.',
+    when: { weather: ['rain'] },
+    cooldown: 288,
+    choices: [
+      {
+        cs: 'Zastavit a nachytat vodu do všech nádob',
+        out: 'Džbery, měchy i kotlík se naplnily. Všichni zmokli a nálada trochu klesla, ale vody je dost.',
+        effect: { res: { water: 10, morale: -2 } },
+        pref: { hardworking: 2.5, thrifty: 2, cautious: 1.5, lazy: 0.4 },
+      },
+      {
+        cs: 'Jet dál a nechat déšť dešť',
+        out: 'Déšť šuměl do večera. Šlo se zvolna a do večera nezůstala suchá nit.',
+        effect: { res: { morale: 1 } },
+        pref: { ambitious: 2, stubborn: 2, bold: 1.5, calm: 1.2 },
+      },
+    ],
+  },
+  {
+    id: 's2-rain-mud-road',
+    cs: 'Cesta je rozbředlá a kola se bořila do bláta stále hlouběji. Vozka mlčí a tahá za opratě, jako by ho to mohlo zachránit.',
+    when: { weather: ['rain'], biome: [3, 6, 7] },
+    cooldown: 288,
+    choices: [
+      {
+        cs: 'Tlačit vůz všichni společně',
+        out: 'Vůz vyjel s mlasknutím. Všichni byli od hlavy k patě špinaví a jedno prkno v rámu zapraskalo.',
+        effect: { res: { cart: -3, morale: -2 } },
+        pref: { strong: 3, hardworking: 2, hothead: 1.5, bold: 1.5, lazy: 0.3 },
+      },
+      {
+        cs: 'Počkat, až bláto zaschne',
+        out: 'Čekalo se půl dne. Kola nakonec vyjela bez námahy a nikdo nemusel nic zvedat.',
+        effect: { res: { food: -3 } },
+        pref: { lazy: 3, cautious: 2.5, calm: 2, handy: 1.2, ambitious: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-storm-night',
+    cs: 'Za tmy se přihnala bouře. Vítr klepe plachtou, jako by se chtěl dostat dovnitř, a při každém blesku je vidět, jak se všichni tisknou ke kolům.',
+    when: { weather: ['storm'] },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Držet plachtu rukama celou noc',
+        out: 'Ruce jsou ráno rozedrané a oči zarudlé, ale plachta zůstala celá.',
+        effect: { res: { morale: -4 } },
+        pref: { hardworking: 2.5, stubborn: 2, strong: 2, handy: 1.5, lazy: 0.2 },
+      },
+      {
+        cs: 'Pustit ji a schovat se pod vůz',
+        out: 'Plachta se v noci protrhla a ráno visela na trnitém keři. Sucho bylo aspoň pod vozem.',
+        effect: { res: { cart: -6, morale: 1 } },
+        pref: { lazy: 2.5, timid: 2, cautious: 1.5, clumsy: 1.5, hardworking: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-storm-horses',
+    cs: 'Hrom udeřil tak blízko, že se tažní koně vzepjali a vůz se rozjel stranou. Vozka je zvládl udržet, ale v zadním kole zapraskalo a všem se rozklepala kolena.',
+    when: { weather: ['storm'] },
+    cooldown: 288,
+    effect: { res: { cart: -3, morale: -2 } },
+  },
+  {
+    id: 's2-fog-ghost-cart',
+    cs: 'V mlze se vynořil cizí vůz, bez zvonku a bez lampy. Projel těsně vedle vás tak potichu, že {who} {who|zvedl|zvedla} ruku na pozdrav, ale nikdo na ni neodpověděl.',
+    when: { weather: ['fog'] },
+    weight: 0.8,
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Zavolat za ním',
+        out: 'Z mlhy se ozvalo jen cinknutí, jako by někdo odpověděl. Zbytek cesty se šlo s lehkým pocitem, že nejste sami.',
+        effect: { res: { morale: 3 } },
+        pref: { curious: 2.5, talkative: 2, cheerful: 2, bold: 1.5, superstitious: 0.3 },
+      },
+      {
+        cs: 'Mlčet a jet dál',
+        out: 'Vůz zmizel stejně tiše, jak přišel. Nikdo o něm do večera nemluvil.',
+        effect: { res: { morale: -2 } },
+        pref: { superstitious: 3, quiet: 2.5, timid: 2, cautious: 1.5, distrustful: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-fog-dew',
+    cs: 'Mlha se usazuje na plachtě v hustých kapkách a ty stékají do nastavených nádob. Za hodinu se nasbíralo víc, než se čekalo.',
+    when: { weather: ['fog'] },
+    cooldown: 288,
+    effect: { res: { water: 4 } },
+  },
+  {
+    id: 's2-wind-dust-eyes',
+    cs: 'Vítr nese prach rovnou do očí. Všichni mhouří víčka a jdou s hlavami skloněnými, takže se nikdo nedívá na cestu a občas do sebe někdo narazí.',
+    when: { weather: ['wind'], biome: [3, 5, 6] },
+    cooldown: 288,
+    effect: { res: { morale: -1 } },
+  },
+  {
+    id: 's2-wind-hat',
+    cs: 'Poryv větru strhl {who} klobouk a odnesl ho přes pole. Klobouk se kutálí a poskakuje, jako by se bavil.',
+    when: { weather: ['wind'] },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Pustit se za ním',
+        out: 'Honička trvala deset minut a ostatní se skvěle bavili. Klobouk je zpátky, trochu zašlapaný.',
+        effect: { res: { food: -1, morale: 4 } },
+        pref: { cheerful: 3, bold: 1.5, curious: 1.5, lazy: 0.4, ambitious: 0.5 },
+      },
+      {
+        cs: 'Nechat ho letět',
+        out: 'Klobouk zmizel za horizontem. {who} {who|šel|šla} celý den s kapucí a tichou lítostí.',
+        effect: { res: { morale: -2 } },
+        pref: { ambitious: 2, stubborn: 2, thrifty: 0.8, lazy: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-heat-shade-cloth',
+    cs: 'Žár stoupá s každou hodinou. {who} {who|navrhl|navrhla}, že by se dala natáhnout plachta jako stříška nad hlavy všech, co jdou vedle vozu.',
+    when: { weather: ['heat'] },
+    cooldown: 288,
+    choices: [
+      {
+        cs: 'Natáhnout plachtu jako stín',
+        out: 'Šlo se ve stínu, kus vlečné plachty za sebou. Bylo to pomalejší, ale nikdo se nezhroutil.',
+        effect: { res: { water: -2, cart: -1, morale: 3 } },
+        pref: { handy: 2.5, cautious: 2, compassionate: 1.5, calm: 1.5, ambitious: 0.4 },
+      },
+      {
+        cs: 'Jít dál, jak to jde',
+        out: 'Slunce pálilo celé odpoledne a nikdo si nestěžoval jen proto, že nezbyla chuť.',
+        effect: { res: { water: -5, morale: -3 } },
+        pref: { stubborn: 2.5, desertwise: 2, bold: 1.5, hothead: 1.2, cautious: 0.4 },
+      },
+    ],
+  },
+  {
+    id: 's2-heat-spoil',
+    cs: 'V žáru se jídlo kazí rychleji než jindy. Maso voní podezřele, sýr se potí a chléb tvrdne, až se na něm dají ostřit nože.',
+    when: { weather: ['heat'], res: { food: [20, 100] } },
+    cooldown: 432,
+    effect: { res: { food: -4, morale: -1 } },
+  },
+  {
+    id: 's2-sandstorm-aftermath',
+    cs: 'Když vichr odezněl, bylo všechno žluté: plachta, kola, vlasy, dokonce i polévka. Z každé škvíry se sypal písek a ještě večer ho všichni cítili mezi zuby.',
+    when: { weather: ['sandstorm'], biome: [5] },
+    cooldown: 288,
+    effect: { res: { cart: -2, morale: -2 } },
+  },
+  {
+    id: 's2-snow-lost-tracks',
+    cs: 'Sníh zasypal všechny stopy a cesta se ztratila v bílé rovině. {who} {who|stojí|stojí} uprostřed a rozhlíží se, ale vidí jen horizont bez jediné značky.',
+    when: { weather: ['snow'], biome: [8, 9] },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Jít podle slunce a odhadu',
+        out: 'Šlo se dlouho po paměti a po oblacích. Cesta se nakonec našla, hluboko v závěji, ale s lehkým srdcem.',
+        effect: { res: { morale: -1 } },
+        pref: { sharpeyed: 3, bold: 2, stubborn: 1.5, highlander: 2, timid: 0.4 },
+      },
+      {
+        cs: 'Počkat, až se sníh uleží',
+        out: 'Čekalo se u malého ohně. Večer sníh přestal a stopy se po chvíli ukázaly jako tmavé čáry.',
+        effect: { res: { food: -3 } },
+        pref: { cautious: 3, calm: 2, lazy: 2, timid: 2, ambitious: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-blizzard-lost-rope',
+    cs: 'Ve vánici se přetrhlo vodicí lano. Na dlouhou chvíli nikdo nevěděl, kde je ten před ním, a všichni křičeli jména, která vítr trhal na kusy.',
+    when: { weather: ['blizzard'] },
+    cooldown: 432,
+    effect: { res: { morale: -3, cart: -2 } },
+  },
+  {
+    id: 's2-frost-breath',
+    cs: 'Mráz kreslí na vousech a řasách drobné krystalky. Z každého úst stoupá pára a když někdo zakašle, vypadá to, že se vznáší malý drak.',
+    when: { weather: ['frost'] },
+    cooldown: 288,
+    effect: { res: { morale: 2 } },
+  },
+  {
+    id: 's2-frost-water-ice',
+    cs: 'Voda v měších přes noc zmrzla na kámen. Když {who} {who|zaklepal|zaklepala} na měch, ozval se zvuk jako ze skleněné lahve.',
+    when: { weather: ['frost'], res: { water: [10, 100] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Rozpustit led u ohně',
+        out: 'Led pomalu odtával a voda zase tekla. Zabralo to hodinu a pár polínek.',
+        effect: { res: { food: -2, water: 6 } },
+        pref: { cautious: 2, hardworking: 2, handy: 1.5, calm: 1.5, ambitious: 0.4 },
+      },
+      {
+        cs: 'Nacpat kusy ledu pod kabáty a jet dál',
+        out: 'Led tál pod koženými kabáty celý den. Studilo to a nikdo nebyl spokojený, ale voda se našla.',
+        effect: { res: { water: 3, morale: -3 } },
+        pref: { ambitious: 2.5, stubborn: 2, bold: 1.5, hothead: 1.5, lazy: 0.4 },
+      },
+    ],
+  },
+  {
+    id: 's2-clear-sunrise',
+    cs: 'Obloha je dnes od rána čistá a světlo padá šikmo přes pole, až každý stébelko dostalo svůj stín. Nikdo nic neříká, jen se zpomalí chůze.',
+    when: { weather: ['clear'] },
+    cooldown: 288,
+    effect: { res: { morale: 3 } },
+  },
+  {
+    id: 's2-cloud-pace',
+    cs: 'Zataženo, ale neprší. Vzduch je mírný, nic nepálí a nic nemrzne. Takový den se hodí k tomu, aby se něco rozhodlo.',
+    when: { weather: ['cloud'] },
+    cooldown: 288,
+    choices: [
+      {
+        cs: 'Přidat do kroku, dokud je dobrý den',
+        out: 'Šlo se rychleji než obvykle a večer byla cesta o kus delší. Nikdo si nestěžoval.',
+        effect: { res: { food: -2, morale: 2 } },
+        pref: { ambitious: 3, hardworking: 2, bold: 1.5, stubborn: 1.5, lazy: 0.3 },
+      },
+      {
+        cs: 'Dopřát si odpočinek v mírném počasí',
+        out: 'Byl to klidný den s dlouhým poledním spánkem a pomalou večeří.',
+        effect: { res: { food: -1, morale: 4 } },
+        pref: { lazy: 3, calm: 2, cheerful: 1.5, wanderer: 1.5, ambitious: 0.3 },
+      },
+    ],
+  },
+
+  // ---- Resources ----
+  {
+    id: 's2-food-spoil',
+    cs: 'Při dělení večeře se z jednoho pytle ozval kyselý zápach. Část zásob zplesnivěla a {who} {who|zvedl|zvedla} z něj hrst zeleného prachu.',
+    when: { res: { food: [30, 100] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Vyhodit všechno, co je podezřelé',
+        out: 'Pytel zůstal v příkopu. Ztráta bolí, ale nikdo se večer nepotkal s bolestí břicha.',
+        effect: { res: { food: -6 } },
+        pref: { cautious: 3, compassionate: 2, honest: 1.5, thrifty: 0.4 },
+      },
+      {
+        cs: 'Vybrat, co se dá, a jíst opatrně',
+        out: 'Z pytle se zachránila polovina. Večeře chutnala po plísni a nikdo se netvářil nadšeně.',
+        effect: { res: { food: -2, morale: -4 } },
+        pref: { thrifty: 3, stubborn: 1.5, modest: 2, greedy: 1.2, cautious: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-food-mice',
+    cs: 'V noci se v pytlích rozhýbalo cosi drobného. Ráno jsou na několika místech prožrané díry a podél kol vedou jemné drobečky.',
+    when: { res: { food: [40, 100] } },
+    cooldown: 432,
+    effect: { res: { food: -3 } },
+  },
+  {
+    id: 's2-food-forgotten-ham',
+    cs: 'Při pátrání po soli {who} {who|vytáhl|vytáhla} zpod plachty zapomenutou uzenou kýtu, zabalenou do utěrky. Nikdo nechápe, jak se tam dostala, ale nikdo se neptá.',
+    when: { res: { food: [0, 45] } },
+    cooldown: 576,
+    effect: { res: { food: 6, morale: 2 } },
+  },
+  {
+    id: 's2-water-brackish',
+    cs: 'U cesty se v lemu rákosí třpytí malý pramen. Voda je čirá, ale {who} po ochutnání {who|zavrtěl|zavrtěla} hlavou: je lehce slaná.',
+    when: { res: { water: [0, 40] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Napít se a naplnit měchy i tak',
+        out: 'Voda byla odporná, ale žízeň je žízeň. Večer mělo víc lidí bolavé břicho.',
+        effect: { res: { water: 10, morale: -4 } },
+        pref: { stubborn: 2.5, bold: 1.5, hothead: 1.5, cautious: 0.3 },
+      },
+      {
+        cs: 'Vodu nepít a jít dál',
+        out: 'Pramen zůstal za vámi. Nikdo se nehádal, i když jazyky už byly suché.',
+        effect: { res: { morale: -1 } },
+        pref: { cautious: 3, distrustful: 2, calm: 1.5, desertwise: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-water-leak',
+    cs: 'Jeden z měchů s vodou protekl švem a celou noc tiše kapal do trávy. Ráno v něm zbylo sotva čtvrt.',
+    when: { res: { water: [20, 100] } },
+    cooldown: 432,
+    effect: { res: { water: -5 } },
+  },
+  {
+    id: 's2-water-ration-game',
+    cs: '{who} navrhuje hru: kdo vydrží do večera bez doušku, dostane přídavek k večeři. Několik lidí se hned hlásí, jiní kroutí hlavou.',
+    when: { res: { water: [30, 65] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Přijmout hru',
+        out: 'Soutěž trvala až do setmění. Vyhrál ten, kdo mlčel nejdéle, a voda se přitom ušetřila.',
+        effect: { res: { water: 4, food: -2, morale: 3 } },
+        pref: { bold: 2, stubborn: 2.5, cheerful: 2, ambitious: 1.5, cautious: 0.5 },
+      },
+      {
+        cs: 'Zakázat hru, nikdo nemá riskovat',
+        out: 'Hra nezačala. Všichni pili, jak potřebovali, a večer se na návrhu zlehka smáli.',
+        effect: { res: { water: -3 } },
+        pref: { compassionate: 3, cautious: 2.5, calm: 1.5, honest: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-morale-halfday',
+    cs: 'Nálada visí na cestě jako vlhký plášť. Nikdo nehovoří a jde se v rovnoměrném tichu, v němž se každý ztrácí ve vlastních myšlenkách.',
+    when: { res: { morale: [31, 50] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Dopřát si půl dne odpočinku',
+        out: 'Sedělo se u malého ohně, jedlo se pomalu a postupně se rozproudil rozhovor. Odpoledne se vyšlo svěže.',
+        effect: { res: { food: -3, morale: 7 } },
+        pref: { lazy: 2.5, compassionate: 2.5, calm: 2, cheerful: 1.5, ambitious: 0.3 },
+      },
+      {
+        cs: 'Jít dál, ať se cesta zkrátí',
+        out: 'Šlo se do soumraku. Nikdo se nezlobil, ale nikdo se ani nepousmál.',
+        effect: { res: { morale: -2 } },
+        pref: { ambitious: 2.5, stubborn: 2, gloomy: 1.5, homesick: 1.5, lazy: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-morale-high',
+    cs: 'Nálada je tak dobrá, že se každý sám od sebe pustí do práce: jeden maže osy, druhý spravuje popruhy, třetí utahuje klíny. Vůz skoro mlčí.',
+    when: { res: { morale: [80, 100] } },
+    weight: 0.8,
+    cooldown: 432,
+    effect: { res: { cart: 3 } },
+  },
+  {
+    id: 's2-morale-ration-quarrel',
+    cs: 'Při večeři se strhla hádka o příděly. Kdo dostal víc, kdo míň, kdo si vzal dvakrát. Hlasy sílí a lžíce cinkají o hrnce.',
+    when: { res: { morale: [30, 60], food: [20, 55] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Rozdělit všechno znovu a přesně',
+        out: 'Chvíli se jedlo mlčky a pak se někdo zasmál, že tak spravedlivě se nejedlo už od vyjetí. Nálada se uklidnila.',
+        effect: { res: { food: -2, morale: 4 } },
+        pref: { honest: 3, calm: 2, compassionate: 2, thrifty: 1.5, hothead: 0.4 },
+      },
+      {
+        cs: 'Nechat každého, ať si vezme, kolik potřebuje',
+        out: 'Chvíli to fungovalo. Pak se zjistilo, že pytel je do poloviny prázdný a nálada upadla.',
+        effect: { res: { food: -5, morale: -3 } },
+        pref: { generous: 3, lazy: 2, cheerful: 1.5, greedy: 1.5, thrifty: 0.2 },
+      },
+    ],
+  },
+  {
+    id: 's2-cart-wobble',
+    cs: 'Pravé přední kolo se při každém otočení slabě kývá a z náboje se ozývá nepříjemné vrzání. {who} s ním {who|zatočil|zatočila} rukou a nespokojeně {who|přimhouřil|přimhouřila} oči.',
+    when: { res: { cart: [30, 70] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Zastavit a kolo utáhnout',
+        out: 'Utahovalo se, mazalo a zaráželo se. Za hodinu kolo drželo pevně a vrzání ustalo.',
+        effect: { res: { cart: 6, food: -2 } },
+        pref: { handy: 3, hardworking: 2, cautious: 2, calm: 1.5, lazy: 0.3 },
+      },
+      {
+        cs: 'Nechat to být, zatím to drží',
+        out: 'Kolo se kývalo dál a do večera se rozvrzalo ještě víc.',
+        effect: { res: { cart: -3 } },
+        pref: { lazy: 3, ambitious: 2, stubborn: 1.5, clumsy: 1.5, handy: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-cart-splinter',
+    cs: '{who} {who|se píchl|se píchla} při naložení vozu třískou do dlaně, hluboko a bolestivě. Zatímco se tříska vytahovala, všichni se dívali stranou.',
+    when: { res: { cart: [0, 55] } },
+    cooldown: 576,
+    effect: { crew: { who: { morale: -3 } } },
+  },
+  {
+    id: 's2-cart-paint',
+    cs: 'Vůz je v dobrém stavu, kola drží a plachta je celá. {who} navrhuje, že by se dal ozdobit: pár barev na bok, malý vzor na plachtu, aby se z cesty stala slavnost.',
+    when: { res: { cart: [70, 100] } },
+    weight: 0.8,
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Ozdobit vůz barvou z kořenů a hlíny',
+        out: 'Z hlíny a šťáv vznikl hrubý, veselý vzor. Vůz teď vypadá jako z jarmarku a nálada s ním.',
+        effect: { res: { food: -1, morale: 6 } },
+        pref: { cheerful: 3, curious: 2, generous: 1.5, handy: 1.5, gloomy: 0.3 },
+      },
+      {
+        cs: 'Nechat vůz prostý a čistý',
+        out: 'Vůz zůstal tak, jak byl. Nikdo nic neřekl, ale pár lidí se tvářilo trochu nešťastně.',
+        pref: { modest: 3, thrifty: 2.5, gloomy: 1.5, cautious: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-coin-purse-hole',
+    cs: 'Při večerním počítání se zjistilo, že v měšci je díra. Mince nejspíš vypadly cestou a leží někde v prachu za vámi.',
+    when: { res: { coin: [20, 200] } },
+    weight: 0.8,
+    cooldown: 576,
+    effect: { res: { coin: -4, morale: -2 } },
+  },
+  {
+    id: 's2-coin-dice',
+    cs: 'Pocestný se zavazadlem na zádech nabízí hru v kostky o pár mincí. Prý jen pro zábavu, ale oči mu při tom svítí příliš bystře.',
+    when: { res: { coin: [10, 100000] } },
+    weight: 0.8,
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Zahrát si o 6 mincí',
+        out: 'Hra byla veselá a hlasitá. Mince odešly k pocestnému, ale smích zůstal u vozu.',
+        effect: { res: { coin: -6, morale: 4 } },
+        pref: { lucky: 3, cheerful: 2, bold: 2, greedy: 1.5, thrifty: 0.2 },
+      },
+      {
+        cs: 'Odmítnout a jít dál',
+        out: 'Pocestný pokrčil rameny a hodil kostku do kapsy. Ještě chvíli se za vámi ohlížel.',
+        pref: { thrifty: 3, distrustful: 2.5, honest: 1.5, cautious: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-coin-axle-grease',
+    cs: 'Ve vsi u cesty prodává kovář mazání na osy z vepřového sádla a smůly. Prý je to nejlepší na svět, ale cena je vyšší, než se čekalo.',
+    when: { res: { coin: [40, 100000], cart: [0, 90] } },
+    weight: 0.8,
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Koupit mazání za 8 mincí',
+        out: 'Osy se mazaly až do soumraku. Vůz teď jede tiše a hladce, jako by se mu ulevilo.',
+        effect: { res: { coin: -8, cart: 8 } },
+        pref: { handy: 2.5, cautious: 2, hardworking: 1.5, generous: 1.2, thrifty: 0.4 },
+      },
+      {
+        cs: 'Zkusit si vystačit se starým',
+        out: 'Kovář pokrčil rameny a vrátil se k míchání. Vůz zůstal při starém.',
+        pref: { thrifty: 3, distrustful: 2, stubborn: 1.5, greedy: 1.5 },
+      },
+    ],
+  },
+  {
+    id: 's2-coin-broke',
+    cs: 'Měšec je skoro prázdný. {who} ho {who|obrátil|obrátila} dlaní dolů a z něj vypadla jediná zrezivělý měďák. Nikdo se nesměje, ale pár lidí se zamyslí.',
+    when: { res: { coin: [0, 3] } },
+    cooldown: 576,
+    effect: { res: { morale: -2 } },
+  },
+  {
+    id: 's2-food-surplus-share',
+    cs: 'Zásob je dost a vůz jede lehce. U cesty sedí rodina s dítětem a žádným pytlem. Matka se na vás dívá a nic neříká.',
+    when: { res: { food: [70, 100] } },
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Podělit se o jídlo',
+        out: 'Dítě snědlo chléb, jako by se nikdy nenajedlo. Matka se uklonila a ještě dlouho za vámi mávala.',
+        effect: { res: { food: -8, morale: 6 } },
+        pref: { generous: 3, compassionate: 3, cheerful: 1.5, calm: 1.2, thrifty: 0.3, greedy: 0.1 },
+      },
+      {
+        cs: 'Jet dál, nejsme dobrodinci',
+        out: 'Rodina zůstala za vámi. Nikdo nic neříkal a vůz skřípal hlasitěji než jindy.',
+        effect: { res: { morale: -3 } },
+        pref: { thrifty: 2.5, greedy: 2, distrustful: 2, stubborn: 1.5, compassionate: 0.2 },
+      },
+    ],
+  },
+  {
+    id: 's2-water-surplus-wash',
+    cs: 'Měchy jsou plné až po okraj a u cesty je mělký potůček. {who} {who|se zasnil|se zasnila}: tohle by byl dobrý den na praní a mytí.',
+    when: { res: { water: [75, 100] } },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Zastavit a umýt se i vyprat',
+        out: 'Šaty se sušily na keřích a všichni byli čistí a rozesmátí. Z měchů ubylo, ale potok je doplnil.',
+        effect: { res: { water: -6, morale: 6 } },
+        pref: { cheerful: 3, calm: 2, lazy: 1.5, compassionate: 1.2, thrifty: 0.5 },
+      },
+      {
+        cs: 'Šetřit vodu a pokračovat',
+        out: 'Potůček zůstal za vámi. Šlo se dál, trochu zapáchající, ale s plnými měchy.',
+        pref: { thrifty: 2.5, ambitious: 2, cautious: 2, stubborn: 1.5 },
+      },
+    ],
+  },
+
+  // ---- The shape of the journey ----
+  {
+    id: 's2-p-first-days',
+    cs: 'První dny cesty jsou nejtěžší. Nohy bolí, ramena brní a každý večer padne spánek jako kámen. Tělo ještě neví, že tohle bude trvat dlouho.',
+    when: { progress: [0, 0.06] },
+    once: true,
+    effect: { res: { morale: -2 } },
+  },
+  {
+    id: 's2-p-first-doubts',
+    cs: 'U večerního ohně se poprvé ozvalo to, co si všichni myslí: jestli to stojí za to. {who} to {who|řekl|řekla} hlasitě, a hned se ztišily i cvrčky.',
+    when: { progress: [0.08, 0.2] },
+    once: true,
+    choices: [
+      {
+        cs: 'Mluvit o pochybnostech otevřeně',
+        out: 'Mluvilo se dlouho a přímo. Nikdo nedospěl k závěru, ale každý si ulevil.',
+        effect: { res: { morale: 4 }, crew: { who: { morale: 3 } } },
+        pref: { talkative: 3, honest: 2.5, compassionate: 2, calm: 1.5, quiet: 0.4 },
+      },
+      {
+        cs: 'Zamést to a přejít k večeři',
+        out: 'Téma se rozplynulo v páře z hrnce. Ale pochybnost zůstala někde v koutě a čeká.',
+        effect: { res: { morale: -2 } },
+        pref: { stubborn: 2.5, ambitious: 2, quiet: 2, distrustful: 1.5, talkative: 0.4 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-third',
+    cs: 'Za vámi je už třetina cesty. Zatím to neznamená moc, ale první dlouhé úseky jsou za námi a nikdo nezmizel.',
+    when: { progress: [0.3, 0.38] },
+    once: true,
+    effect: { res: { morale: 3 } },
+  },
+  {
+    id: 's2-p-habit',
+    cs: 'Cesta se pomalu stává zvykem. Každý ví, kde stát při dělání ohně, kdo nosí vodu a kdo dává pozor, aby mezi koly nevyrostlo nic nečekaného.',
+    when: { progress: [0.15, 0.45] },
+    cooldown: 432,
+    effect: { res: { morale: 1 } },
+  },
+  {
+    id: 's2-p-slump',
+    cs: 'Prostředek cesty je nejhorší. Už to není nové a ještě to není blízko konce. Dny se podobají jeden druhému a každý hledá důvod, proč pokračovat.',
+    when: { progress: [0.5, 0.75] },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Dát si den volna u ohně',
+        out: 'Celý den se nešlo nikam. Spalo se, vařilo, štípalo dřevo, povídalo. Večer vypadali všichni o deset let mladší.',
+        effect: { res: { food: -4, morale: 6 } },
+        pref: { lazy: 3, compassionate: 2.5, calm: 2, cheerful: 1.5, ambitious: 0.3 },
+      },
+      {
+        cs: 'Zatnout zuby a pokračovat',
+        out: 'Šlo se. Nikdo nemluvil a nikdo se nesmál. Ale kola se otáčela a večer bylo o kus blíž.',
+        effect: { res: { morale: -3 } },
+        pref: { stubborn: 3, ambitious: 2.5, hardworking: 2, homesick: 1.5, lazy: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-slump-silent',
+    cs: 'U ohně sedí všichni a nikdo nemluví. Nejsou zlí ani smutní, jen unavení tím, že už není o čem vyprávět. Plameny praskají a stíny se plazí po plachtě.',
+    when: { progress: [0.55, 0.75] },
+    cooldown: 432,
+    effect: { res: { morale: -2 } },
+  },
+  {
+    id: 's2-p-two-thirds',
+    cs: 'Dvě třetiny cesty jsou za vámi. Nikdo to neříká nahlas, ale všichni to vědí: z tohohle místa je dál blíž než zpátky.',
+    when: { progress: [0.64, 0.72] },
+    once: true,
+    choices: [
+      {
+        cs: 'Při ohni vzpomínat, co všechno jste potkali',
+        out: 'Vzpomínalo se na bahno, na vítr, na lidi z cesty. Překvapivě toho bylo hodně a všechno se zdálo hezčí než tehdy.',
+        effect: { res: { morale: 6 }, crew: { all: { morale: 2 } } },
+        pref: { talkative: 3, cheerful: 2, calm: 1.5, curious: 1.5, quiet: 0.5 },
+      },
+      {
+        cs: 'Mlčky jít dál, ať si to každý prožije sám',
+        out: 'Šlo se tiše, ale na tvářích byl klid. Každý si v duchu spočítal, kolik zbývá.',
+        effect: { res: { morale: 2 } },
+        pref: { quiet: 3, modest: 2, stubborn: 1.5, gloomy: 1.5, talkative: 0.4 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-worn-boots',
+    cs: 'Boty jsou rozedrané. {who} {who|zvedl|zvedla} nohu a ukázal podrážku, která drží jen na vzpomínkách. Cesta nechala své stopy i na nich.',
+    when: { progress: [0.3, 0.9] },
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Zastavit se a boty opravit',
+        out: 'Večer se lepilo, šilo a bilo kladivkem. Boty jsou jako nové a každý má nohy o půl dne spokojenější.',
+        effect: { res: { food: -2, morale: 3 } },
+        pref: { handy: 3, hardworking: 2, cautious: 2, calm: 1.5, lazy: 0.4 },
+      },
+      {
+        cs: 'Jít v děravých botách dál',
+        out: 'Mokré prsty a ostré kameny dělaly své. Večer byli všichni kulhající a nevrlí.',
+        effect: { res: { morale: -4 } },
+        pref: { stubborn: 3, ambitious: 2, lazy: 1.5, bold: 1.2, handy: 0.2 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-crowd',
+    cs: 'Na cestě je víc lidí než dřív: povozy, poutníci, děti na ramenou. Každý s jiným cílem, ale na chvíli sdílejí s vámi stejnou prašnou stopu.',
+    when: { progress: [0.85, 1] },
+    cooldown: 432,
+    effect: { res: { morale: 3 } },
+  },
+  {
+    id: 's2-p-last-days-fear',
+    cs: 'Poslední dny se blíží a mezi lidmi je cítit zvláštní napětí. {who} nahlas {who|řekl|řekla}, že si vlastně nepamatuje, co čeká na konci.',
+    when: { progress: [0.88, 1] },
+    cooldown: 432,
+    choices: [
+      {
+        cs: 'Mluvit o tom, co kdo od konce čeká',
+        out: 'Mluvilo se tiše a upřímně. Jeden chtěl postel, druhý rodinu, třetí aby se nic nezměnilo. Napětí se rozpustilo.',
+        effect: { res: { morale: 5 } },
+        pref: { talkative: 3, compassionate: 2.5, honest: 2, calm: 1.5, quiet: 0.4 },
+      },
+      {
+        cs: 'Nemyslet na to a jet dál',
+        out: 'Kola se točila a nikdo nic neříkal. Večer byl o něco těžší, než by byl.',
+        effect: { res: { morale: -2 } },
+        pref: { stubborn: 2.5, quiet: 2, ambitious: 1.5, gloomy: 1.5, talkative: 0.4 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-last-wash',
+    cs: 'Cíl je tak blízko, že se nehodí přijet jako dobytek. {who} navrhuje, ať se vůz trochu vyčistí, než se vjede mezi lidi.',
+    when: { progress: [0.9, 1] },
+    once: true,
+    choices: [
+      {
+        cs: 'Vyčistit vůz i plachtu',
+        out: 'Škrabalo se, kartáčovalo a drhlo. Vůz teď vypadá důstojně, skoro jako nový.',
+        effect: { res: { cart: 6, water: -4, morale: 2 } },
+        pref: { hardworking: 3, handy: 2, honest: 1.5, ambitious: 2, lazy: 0.3 },
+      },
+      {
+        cs: 'Nechat vůz tak, jak cestu ušel',
+        out: 'Vůz zůstal prašný a zjizvený. Každá šrámka mluví za sebe a nikdo se za ně nestydí.',
+        effect: { res: { morale: 3 } },
+        pref: { modest: 2.5, lazy: 2.5, wanderer: 2, stubborn: 1.5, ambitious: 0.4 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-final-night',
+    cs: 'Poslední noc před cílem nikdo nespí. Oheň je malý, ale světlo se všem dobře hodí a každý je na svém místě. Někdo tiše zpívá a nikdo ho nezastavuje.',
+    when: { progress: [0.94, 1] },
+    once: true,
+    effect: { res: { morale: 5 }, crew: { all: { morale: 3 } } },
+  },
+  {
+    id: 's2-p-early-hunger',
+    cs: 'Zásoby ubývají rychleji, než se čekalo. {who} je počítá potřetí, ale výsledek je pořád stejný: bude potřeba šetřit dřív, než se plánovalo.',
+    when: { progress: [0, 0.25], res: { food: [0, 80] } },
+    cooldown: 576,
+    choices: [
+      {
+        cs: 'Zavést přísnější příděly hned',
+        out: 'Příděly se zmenšily a nikdo nebyl nadšený. Ale vůz se ještě nikdy nezdál tak jistý.',
+        effect: { res: { food: 3, morale: -2 } },
+        pref: { thrifty: 3, cautious: 2.5, modest: 2, honest: 1.5, generous: 0.3 },
+      },
+      {
+        cs: 'Doufat, že se něco najde cestou',
+        out: 'Večer se jedlo jako dosud. Zásoby ubyly, ale nálada byla lepší.',
+        effect: { res: { food: -2, morale: 3 } },
+        pref: { cheerful: 2.5, generous: 2, lucky: 2, wanderer: 1.5, thrifty: 0.3 },
+      },
+    ],
+  },
+  {
+    id: 's2-p-letters-home',
+    cs: 'U cesty stojí posel s brašnou a nabízí, že pošle dopisy domů. Za malý poplatek prý dojdou, i kdyby měli cestovat půl roku.',
+    when: { progress: [0.2, 0.6], res: { coin: [3, 100000] } },
+    once: true,
+    choices: [
+      {
+        cs: 'Napsat dopisy a zaplatit 3 mince',
+        out: 'Psalo se při svíčce a každý měl co říct. Posel brašnu zavázal a zmizel za zatáčkou, a všem se zalesklo v očích.',
+        effect: { res: { coin: -3, morale: 5 }, crew: { all: { morale: 2 } } },
+        pref: { homesick: 3, compassionate: 2, talkative: 1.5, honest: 1.5, thrifty: 0.4 },
+      },
+      {
+        cs: 'Nepsat, domov se vrátíte sami',
+        out: 'Posel pokrčil rameny a odešel. Večer se nad tím nikdo nezmínil.',
+        pref: { thrifty: 2.5, stubborn: 2, wanderer: 2, quiet: 1.5, homesick: 0.2 },
+      },
+    ],
+  },
+];

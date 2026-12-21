@@ -57,6 +57,12 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Tests: `events.test.mjs` (every text renders with no leftover braces, every biome and weather has events, every event can fire for some crew), `town.test.mjs` (rumour counts, placeholders, no duplicates). `weatherfx.test.mjs` (corner coverage) is flaky because particles use `Math.random`; it failed once in about five runs.
 - Not done: the remaining ~200 events (target 300), Czech proofreading by a native eye, balance of effects (item 18). Effects are small on purpose (mostly 2-10 points, coin 4-25).
 
+### Added in step 7b (Phase 2, item 13, part 2: 200 more events, deck = 312)
+- Four new files, 50 events each, ids prefixed so they never collide: `data/events-land2.js` (`l2-`, biomes), `data/events-sky2.js` (`s2-`, weather, resources, journey progress), `data/events-crew2.js` (`c2-`, traits and skills), `data/events-folk2.js` (`f2-`, pairs and people met on the road). `data/events.js` concatenates all of them.
+- Same style rules as part 1 (nominative names only, full `{who|masc|fem}` forms, present tense for two people). The deck check and a render test cover all 312.
+- Journey length is untuned and now varies a lot with the deck (one seed took about 230 days with 112 events, 500 with 312, other seeds the reverse), because more choice events halt the caravan and shift every later hash. The town test that walks a whole journey now allows 1500 days instead of 400. Item 18 must tune `EVENT_CHANCE`, `EVENT_EVERY` and `CREW_DELAY_STEPS`.
+- Still to do for item 13: a native Czech proofread of all 312 events and the rumours.
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
@@ -114,7 +120,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 10. Biome weather system: a weather table per biome (for example sandstorm in desert, fog in marsh, snow in mountains), chosen by hash, affecting speed, morale and events.
 - [x] 11. Resources: food, water, morale, cart condition, coin. Trade-offs, no game over.
 - [x] 12. Towns as places: market, rest, recruit, rumours, a short visit screen.
-- [ ] 13. Write content in Czech: about 100 events for v1 (done: 112 in the deck, 100 new rumours), then 300, with templates that avoid declining English names. Keep all strings in data files.
+- [x] 13. Write content in Czech: about 100 events for v1 (done: 312 events in the deck, 100 new rumours; only the Czech proofread remains), with templates that avoid declining English names. Keep all strings in data files.
 
 ### Phase 3: The daily visit
 - [ ] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.

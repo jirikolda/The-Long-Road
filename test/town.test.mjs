@@ -69,7 +69,7 @@ test('sim: the start and the destination never stop the caravan', () => {
   let t = advanceTo(g, s, 1);
   assert.equal(t.town, null);
   // Walk the whole way on crew picks: it must arrive, and never be in a town at arrival.
-  for (let i = 0; i < 400 && !t.arrived; i++) t = advanceTo(g, t, t.step + 144);
+  for (let i = 0; i < 1500 && !t.arrived; i++) t = advanceTo(g, t, t.step + 144);
   assert.ok(t.arrived, 'the journey still ends');
   assert.equal(t.town, null);
 });

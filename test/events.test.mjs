@@ -213,7 +213,7 @@ test('save: a version-2 save migrates to version 3 and old saves have no pending
 });
 
 test('item 13 deck: 100+ events, every text renders for real crews, every biome and weather has events', () => {
-  assert.ok(EVENTS.length >= 112);
+  assert.ok(EVENTS.length >= 312);
   const crews = ['long-road', 'a', 'b', 'c', 'd', 'e'].map((s) => generateCrew(s));
   for (const e of EVENTS) {
     let seen = false;
