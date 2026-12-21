@@ -1,0 +1,195 @@
+// Draws the visit scene (item 14) on a small canvas, one filled pixel at a time. Static: weather particles come from weatherfx.js on a canvas above,
+// the ambient animation is item 15. Every random detail is hash2(x, y, seed), so the same moment always paints the same picture.
+
+import { hash2 } from './rng.js';
+import { SPR } from './sprites.js';
+import { PHASES, LOOK, ROAD_COLOR } from './data/visit-data.js';
+
+export const SCENE_PX = 3; // screen pixels per scene pixel, the same as the weather layer
+
+// The wagon as the scene shows it (the map sprite is too small to read here): a canvas cover, a wooden body, a hitch pole and two wheels.
+const WAGON = {
+  rows: [
+    '...oooooooo...',
+    '..oTTTTTTTTo..',
+    '.oTTtTTTTtTTo.',
+    'oTTTTTTTTTTTTo',
+    'oTTTTTTTTTTTTo',
+    'ookkkkkkkkkkoo',
+    'pppkkkkkkkkkk.',
+    '..wwww..wwww..',
+    '..wyyw..wyyw..',
+    '..wwww..wwww..',
+  ],
+  pal: { o: '#2a1d17', T: '#f1e8d0', t: '#cdbd9a', k: '#7a5532', p: '#4a3320', w: '#2a1d17', y: '#c9a86a' },
+};
+
+const lerpHex = (a, b, t) => {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+};
+
+// Draws a sprite from text rows; (x, y) is its bottom-left corner, k the pixel size in scene pixels.
+function blit(c, spr, x, y, k = 1, flip = false) {
+  const rows = spr.rows, w = rows[0].length, h = rows.length;
+  for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
+    const ch = rows[r][flip ? w - 1 - q : q], col = ch !== '.' && spr.pal[ch];
+    if (!col) continue;
+    c.fillStyle = col;
+    c.fillRect(Math.round(x + q * k), Math.round(y - (h - r) * k), k, k);
+  }
+}
+
+function disc(c, cx, cy, r, color) {
+  c.fillStyle = color;
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1) c.fillRect(cx + x, cy + y, 1, 1);
+}
+
+function sky(c, W, H, hor, spec) {
+  const phase = PHASES.find((p) => p.id === spec.phase), bands = Math.max(6, Math.round(hor / 4));
+  for (let i = 0; i < bands; i++) {
+    c.fillStyle = lerpHex(phase.sky[0], phase.sky[1], i / (bands - 1));
+    const y0 = Math.floor((hor * i) / bands), y1 = Math.floor((hor * (i + 1)) / bands);
+    c.fillRect(0, y0, W, y1 - y0);
+  }
+  if (phase.night) {
+    for (let i = 0; i < 40; i++) {
+      const x = Math.floor(hash2(i, 1, spec.seed) * W), y = Math.floor(hash2(i, 2, spec.seed) * hor * 0.8);
+      c.fillStyle = hash2(i, 3, spec.seed) > 0.8 ? '#ffffff' : '#9aa6d8';
+      c.fillRect(x, y, 1, 1);
+    }
+  }
+  // Sun by day (6 to 20 h), moon by night (20 to 6 h): both travel along an arc over the horizon.
+  const h = spec.hour, day = h >= 6 && h < 20;
+  const t = day ? (h - 6) / 14 : ((h - 20 + 24) % 24) / 10;
+  const x = Math.round(W * (0.08 + 0.84 * t)), y = Math.round(hor - Math.sin(Math.PI * t) * hor * 0.78) + 2;
+  if (day) { disc(c, x, y, 5, '#ffe9a0'); disc(c, x, y, 3, '#fff6cf'); }
+  else { disc(c, x, y, 4, '#e8ecf6'); disc(c, x + 2, y - 1, 3, lerpHex(phase.sky[0], phase.sky[1], 0.2)); }
+}
+
+const CLOUDY = new Set(['cloud', 'rain', 'storm', 'fog', 'snow', 'blizzard', 'wind']);
+function clouds(c, W, hor, spec) {
+  if (!CLOUDY.has(spec.weather)) return;
+  const dark = spec.weather === 'storm' ? '#3a4058' : spec.weather === 'rain' || spec.weather === 'cloud' ? '#7b86a0' : '#c9d2e2';
+  const n = spec.weather === 'wind' ? 3 : 6;
+  for (let i = 0; i < n; i++) {
+    const w = 14 + Math.floor(hash2(i, 5, spec.seed) * 14), x = Math.floor(hash2(i, 6, spec.seed) * (W + w)) - w, y = 3 + Math.floor(hash2(i, 7, spec.seed) * hor * 0.4);
+    c.fillStyle = dark;
+    c.fillRect(x + 2, y, w - 4, 3);
+    c.fillRect(x, y + 2, w, 3);
+    c.fillRect(x + 4, y - 2, Math.floor(w / 2), 3);
+  }
+}
+
+function far(c, W, hor, look, spec) {
+  const seed = spec.seed + spec.biome;
+  c.fillStyle = look.far;
+  if (look.shape === 'sea') { c.fillRect(0, hor - 6, W, 6); c.fillStyle = '#6aa0d8'; for (let x = 0; x < W; x += 5) c.fillRect(x + Math.floor(hash2(x, 9, seed) * 3), hor - 3, 2, 1); return; }
+  if (look.shape === 'sprite') {
+    const spr = SPR[look.sprite], k = look.sprite === 'tree' ? 2 : 3, w = spr.rows[0].length * k;
+    for (let x = -w / 2, i = 0; x < W; x += w * 0.8, i++) {
+      const jitter = Math.floor(hash2(i, 11, seed) * 4);
+      blit(c, spr, Math.round(x), hor + jitter - 1, k, hash2(i, 12, seed) > 0.5);
+    }
+    c.fillStyle = look.far; c.fillRect(0, hor - k - 1, W, k + 1);
+    return;
+  }
+  // 'rolls' and 'dunes': a gently moving silhouette line; dunes are steeper and lighter on top.
+  const amp = look.shape === 'dunes' ? 7 : 5, len = look.shape === 'dunes' ? 26 : 36;
+  for (let x = 0; x < W; x++) {
+    const hgt = Math.round(3 + amp * (0.5 + 0.5 * Math.sin((x / len) * Math.PI * 2 + hash2(0, 13, seed) * 6)) + (look.shape === 'rolls' ? 1.5 * Math.sin(x / 9) : 0));
+    c.fillRect(x, hor - hgt, 1, hgt + 1);
+  }
+}
+
+function ground(c, W, H, hor, look, spec) {
+  const [a, b] = look.ground;
+  c.fillStyle = a; c.fillRect(0, hor, W, H - hor);
+  c.fillStyle = b;
+  for (let y = hor + 3; y < H; y += 4) c.fillRect(0, y, W, 1);
+  // Speckles: tufts, pebbles, snow glints.
+  for (let i = 0; i < W; i++) {
+    const x = Math.floor(hash2(i, 21, spec.seed) * W), y = hor + 2 + Math.floor(hash2(i, 22, spec.seed) * (H - hor - 3));
+    c.fillStyle = hash2(i, 23, spec.seed) > 0.5 ? b : lerpHex(a, '#ffffff', 0.18);
+    c.fillRect(x, y, 2, 1);
+  }
+  if (look.pools) { c.fillStyle = '#3d5d6a'; for (let i = 0; i < 4; i++) { const x = Math.floor(hash2(i, 31, spec.seed) * (W - 14)), y = hor + 4 + Math.floor(hash2(i, 32, spec.seed) * (H - hor - 8)); c.fillRect(x, y, 10, 2); c.fillRect(x + 2, y + 2, 7, 1); } }
+}
+
+// The road runs across the ground; at a ford a river crosses it first, and the road goes over planks.
+function road(c, W, H, hor, look, spec) {
+  const y0 = hor + Math.round((H - hor) * 0.42), y1 = y0 + 8;
+  if (look.river) { c.fillStyle = '#4f86c2'; c.fillRect(Math.round(W * 0.62), hor, 14, H - hor); c.fillStyle = '#7fb0e0'; for (let y = hor + 2; y < H; y += 5) c.fillRect(Math.round(W * 0.62) + 3, y, 6, 1); }
+  c.fillStyle = ROAD_COLOR[0]; c.fillRect(0, y0, W, 8);
+  c.fillStyle = ROAD_COLOR[1]; c.fillRect(0, y0 + 7, W, 1);
+  for (let x = 0; x < W; x += 6) c.fillRect(x + Math.floor(hash2(x, 41, spec.seed) * 4), y0 + 2 + (x % 12 ? 1 : 3), 2, 1);
+  return { y0, y1 };
+}
+
+function props(c, W, H, hor, look, spec, rd) {
+  const seed = spec.seed;
+  for (const name of look.props) {
+    const spr = SPR[name], n = name === 'tree' ? 3 : 4;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(hash2(i, 51 + name.length, seed) * (W - 12));
+      if (x > W * 0.3 && x < W * 0.7) continue; // keep the middle clear for the caravan
+      const y = i % 2 ? rd.y1 + 12 + Math.floor(hash2(i, 61, seed) * 4) : hor + 8 + Math.floor(hash2(i, 62, seed) * 6);
+      blit(c, spr, x, Math.min(H - 1, y), name === 'tree' ? 2 : 1);
+    }
+  }
+}
+
+// Houses and a gate on the right, the wagon parked on the left: a village has three houses, a town five, a city a wall of eight.
+function townDraw(c, W, hor, spec) {
+  const n = { village: 3, town: 5, city: 8 }[spec.size] || 5, spr = SPR.town, w = spr.rows[0].length;
+  const x0 = Math.round(W * 0.38), gap = Math.min(w - 2, Math.floor((W - 4 - x0) / n)), total = n * gap;
+  for (let i = 0; i < n; i++) blit(c, spr, x0 + i * gap, hor + 4 + (i % 2) * 2, 1, i % 2 === 1);
+  if (spec.size === 'city') { c.fillStyle = '#6e685e'; c.fillRect(x0 - 2, hor + 2, Math.min(total + 4, W - x0 + 2), 2); }
+  if (spec.night) { c.fillStyle = '#ffd36a'; for (let i = 0; i < n; i++) c.fillRect(x0 + i * gap + 3, hor + 4 + (i % 2) * 2 - 3, 1, 1); }
+}
+
+function wagon(c, W, rd, spec) {
+  const k = 2, spr = WAGON, w = spr.rows[0].length * k, parked = spec.mode === 'town' || spec.mode === 'end', x = Math.round(W * (parked ? 0.2 : 0.5) - w / 2), base = rd.y0 + 8;
+  if (spec.night) { // a lantern glow around the wagon
+    for (let r = 14; r > 0; r -= 3) { c.fillStyle = `rgba(255, 200, 80, ${0.05 + (14 - r) * 0.012})`; c.fillRect(x - r, base - 14 - r, w + 2 * r, 14 + r * 1.4); }
+  }
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, base, w - 2, 1);
+  blit(c, spr, x, base, k);
+  if (spec.night) { c.fillStyle = '#ffd36a'; c.fillRect(x + w - 2, base - 8, 2, 2); }
+}
+
+function signpost(c, W, rd) {
+  const x = Math.round(W * 0.78), y = rd.y0 + 2;
+  c.fillStyle = '#4a3320'; c.fillRect(x, y - 16, 2, 16);
+  c.fillStyle = '#c9a86a'; c.fillRect(x - 6, y - 15, 9, 3); c.fillRect(x + 1, y - 10, 9, 3);
+}
+
+function flag(c, W, rd) {
+  const x = Math.round(W * 0.76);
+  blit(c, SPR.destFlag, x, rd.y0 + 3, 2);
+}
+
+// Paints the whole scene. `canvas` is sized by the caller (see sizeScene); `spec` comes from visit.js `sceneSpec`.
+export function drawScene(canvas, spec) {
+  const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  const look = LOOK[spec.biome] || LOOK[3], hor = Math.round(H * 0.5);
+  c.clearRect(0, 0, W, H);
+  sky(c, W, H, hor, spec);
+  clouds(c, W, hor, spec);
+  far(c, W, hor, look, spec);
+  ground(c, W, H, hor, look, spec);
+  const rd = road(c, W, H, hor, look, spec);
+  if (spec.mode === 'town' || spec.mode === 'end') townDraw(c, W, hor, spec);
+  else props(c, W, H, hor, look, spec, rd);
+  if (spec.mode === 'fork') signpost(c, W, rd);
+  if (spec.mode === 'end') flag(c, W, rd);
+  wagon(c, W, rd, spec);
+}
+
+// Matches the canvas pixel grid to its box: SCENE_PX screen pixels per scene pixel. Returns true when the size changed.
+export function sizeScene(canvas, cssW, cssH) {
+  const w = Math.max(40, Math.ceil(cssW / SCENE_PX)), h = Math.max(30, Math.ceil(cssH / SCENE_PX));
+  if (canvas.width === w && canvas.height === h) return false;
+  canvas.width = w; canvas.height = h;
+  return true;
+}

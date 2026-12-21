@@ -15,6 +15,9 @@ import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
 import { makeFog, revealTrail, revealHeard, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
+import { sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
+import { drawScene, sizeScene } from './scene.js';
+import { VISIT, VISIT_TEXT, KIND } from './data/visit-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
@@ -802,6 +805,8 @@ function refreshGame({ follow = false } = {}) {
   updateEvent();
   updateTown();
   updateStatus();
+  if (visiting) renderVisit();
+  if (!$('journal').hidden) renderJournal();
   if (follow && state.follow) focusCaravan();
   dirty = true;
 }
@@ -947,8 +952,10 @@ function generate(seed, s0 = null) {
   const clean = (seed || '').trim() || 'long-road';
   $('busy').hidden = false;
   requestAnimationFrame(() => setTimeout(() => {
+    if (visiting) closeVisit(false);
     build(clean, s0);
     $('busy').hidden = true;
+    if (game && shouldOpen(game.s)) openVisit();
     if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
   }, 30));
 }
@@ -975,7 +982,7 @@ function closeSheets() { for (const sh of SHEETS) if (!$(sh.id).hidden) showShee
 function setSheet(open) { showSheet('sheet', open); }
 SHEETS.forEach((sh) => $(sh.close).addEventListener('click', () => showSheet(sh.id, false)));
 $('menu').addEventListener('click', () => setSheet(true));
-$('journal-btn').addEventListener('click', () => showSheet('journal', true));
+$('journal-btn').addEventListener('click', () => openJournal());
 $('crew-btn').addEventListener('click', () => setCrew(true));
 $('scrim').addEventListener('click', closeSheets);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
@@ -1039,6 +1046,113 @@ document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('clic
   doTick(Math.max(Date.now(), game.s.clock.lastMs) + Number(b.dataset.skip));
 }));
 
+// ---- Visit screen (item 14): a scene, what happened since the last visit, and the one decision that waits ----
+
+let visiting = false;
+const sceneFx = createFx($('scene-fx'), $('scene'));
+const DECISION_PANELS = ['fork', 'event', 'town'];
+
+// The fork, event and town panels live over the map; while the visit screen is open they sit in its decision slot instead.
+function moveDecisionPanels(intoVisit) {
+  const slot = $('visit-decision');
+  for (const id of DECISION_PANELS) {
+    if (intoVisit) slot.append($(id));
+    else stage.insertBefore($(id), $('busy'));
+  }
+}
+
+const lineItem = (l) => { const li = mk('li', '', l.text); li.style.setProperty('--k', KIND[l.kind].color); return li; };
+
+function renderVisit() {
+  const { g, s } = game, spec = sceneSpec(g, s), w = weatherNow(g, s), box = $('scene');
+  const here = (spec.mode === 'town' || spec.mode === 'end') && s.pos.k === 'node' ? townName(s.pos.node) : '';
+  const cv = $('scene-cv');
+  sizeScene(cv, box.clientWidth, box.clientHeight);
+  drawScene(cv, spec);
+  cv.setAttribute('aria-label', sceneLabel(spec, w.cs, here));
+  $('scene-cap').textContent = sceneCaption(spec, here);
+  $('scene-wx-ico').innerHTML = iconSvg(w.icon);
+  $('scene-wx-name').textContent = w.cs;
+  $('scene-wx-note').textContent = w.note;
+  $('scene-tint').style.background = w.tint || 'transparent';
+  sceneFx.set(w.id);
+
+  const pending = !!(s.wait || s.event || s.town);
+  const d = digest(journalLines(g, s, townName, s.seen), pending ? 2 : VISIT.DIGEST_MAX), ul = $('digest-lines'); // a waiting decision keeps the digest short so it stays in reach
+  $('digest-title').textContent = s.seen === 0 ? VISIT_TEXT.headingFirst : VISIT_TEXT.heading;
+  ul.textContent = '';
+  if (!d.lead) ul.append(mk('li', 'vmore', VISIT_TEXT.quiet));
+  else {
+    const lead = mk('li', 'lead');
+    lead.append(mk('span', 'vtag', VISIT_TEXT.surprise), d.lead.text);
+    ul.append(lead);
+    for (const l of d.rest) ul.append(lineItem(l));
+    if (d.more) ul.append(mk('li', 'vmore', `+${d.more} ${VISIT_TEXT.moreLines}`));
+  }
+  $('digest-more').hidden = !s.journal.length;
+  $('calm').hidden = pending;
+  $('calm-title').textContent = VISIT_TEXT.calmTitle;
+  $('calm-text').textContent = s.arrived ? VISIT_TEXT.calmEnd : VISIT_TEXT.calm;
+}
+
+function openVisit() {
+  if (!game || visiting) return;
+  closeSheets();
+  dismissHint();
+  visiting = true;
+  stage.classList.add('visiting');
+  document.body.classList.add('visiting');
+  $('visit').hidden = false;
+  $('map-btn').hidden = false;
+  moveDecisionPanels(true);
+  $('visit').scrollTop = 0;
+  renderVisit();
+  $('map-btn').focus({ preventScroll: true });
+}
+
+// Back to the map. Everything up to now counts as seen, unless a new world replaces the game (markSeen false).
+function closeVisit(markSeen = true) {
+  if (!visiting) return;
+  visiting = false;
+  if (markSeen && game) { game.s.seen = game.s.step; persistGame(); }
+  stage.classList.remove('visiting');
+  document.body.classList.remove('visiting');
+  $('visit').hidden = true;
+  $('map-btn').hidden = true;
+  moveDecisionPanels(false);
+  sceneFx.set('clear');
+  if (game) { state.follow = true; refreshGame({ follow: true }); }
+  dirty = true;
+}
+$('visit-btn').addEventListener('click', openVisit);
+$('map-btn').addEventListener('click', () => closeVisit());
+
+// The journal sheet: every record, grouped by day, newest first.
+function renderJournal() {
+  const body = $('journal-body');
+  body.textContent = '';
+  const groups = game ? byDay(journalLines(game.g, game.s, townName, 0)) : [];
+  if (!groups.length) { body.append(mk('p', 'placeholder', VISIT_TEXT.journalEmpty)); return; }
+  for (const gr of groups) {
+    body.append(mk('h3', 'jday', `${VISIT_TEXT.day} ${gr.day}`));
+    const ul = mk('ul', 'vlines');
+    for (const l of gr.lines) ul.append(lineItem(l));
+    body.append(ul);
+  }
+}
+function openJournal() { renderJournal(); showSheet('journal', true); }
+$('digest-more').addEventListener('click', openJournal);
+
+// Coming back to the page: open the visit screen after a long absence, or when a decision turned up while away.
+function tickAndVisit() {
+  if (!game) return;
+  const was = !!(game.s.wait || game.s.event || game.s.town), before = game.s.step;
+  doTick();
+  if (!game || visiting) return;
+  const s = game.s, pending = !!(s.wait || s.event || s.town);
+  if (s.step - s.seen >= VISIT.AWAY_STEPS || (pending && !was && s.step > before)) openVisit();
+}
+
 function start(saved) {
   renderLegend();
   new ResizeObserver(resize).observe(stage);
@@ -1060,8 +1174,8 @@ function start(saved) {
   generate(seed, s0);
 
   setInterval(() => doTick(), 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) doTick(); });
-  window.addEventListener('focus', () => doTick());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tickAndVisit(); });
+  window.addEventListener('focus', () => tickAndVisit());
 }
 
 if (hot && hot.ready) hot.ready((d) => start(d || {}));

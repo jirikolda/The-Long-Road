@@ -275,3 +275,44 @@ button:active { transform: translateY(1px); background: var(--line); }
   .status { padding: 0 16px; }
   .res { padding-top: 0; padding-bottom: 2px; }
 }
+
+/* Visit screen (item 14): takes the place of the map; the fork, event and town panels are moved into #visit-decision while it is open. */
+.stage.visiting > :not(.visit):not(.busy) { display: none !important; }
+.visit { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding-bottom: 12px; background: var(--ink); }
+.visit[hidden] { display: none; }
+.scene { position: relative; flex: none; height: clamp(110px, 26vh, 200px); overflow: hidden; background: #0f1d33; border-bottom: 2px solid var(--line); }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.scene .wx { top: 8px; left: 8px; }
+.scene-cap {
+  position: absolute; right: 8px; bottom: 8px; padding: 2px 10px; font-size: 22px; line-height: 1.1;
+  background: rgba(14, 18, 32, 0.9); border: 2px solid var(--line); pointer-events: none;
+}
+.vcard { flex: none; margin: 0 8px; padding: 8px 10px 10px; background: var(--panel); border: 2px solid var(--line); }
+.vcard h2 { margin: 0 0 6px; font-size: 28px; letter-spacing: 0.02em; color: var(--lantern); }
+.vcard p { margin: 0; font-size: 23px; line-height: 1.15; color: var(--muted); }
+.vlines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vlines li { display: flex; gap: 8px; font-size: 22px; line-height: 1.1; color: var(--muted); }
+.vlines li::before { content: ''; flex: none; width: 8px; height: 8px; margin-top: 6px; background: var(--k, var(--muted)); }
+.vlines li.lead { display: block; padding: 4px 8px; font-size: 24px; color: var(--text); background: var(--ink); border-left: 4px solid var(--lantern); }
+.vlines li.lead::before { display: none; }
+.vtag { display: block; font-size: 20px; color: var(--lantern); }
+.vmore { color: var(--muted); font-size: 20px; }
+.vlink { margin-top: 8px; min-height: 40px; padding: 0 12px; font-size: 21px; color: var(--lantern); }
+.vlink[hidden] { display: none; }
+.vdecision { flex: none; display: grid; gap: 8px; margin: 0 8px; }
+.vdecision:empty { display: none; }
+.visit .fork, .visit .town { position: static; max-width: none; margin: 0; max-height: none; }
+.visit .fork[hidden], .visit .town[hidden] { display: none; }
+.visit .fork-head button, .visit #fork-toggle { display: none; }
+.visit .fork.collapsed .fork-body { display: block; }
+.visit .town-body { overflow: visible; }
+.calm[hidden] { display: none; }
+.vbtn { flex: 1; margin-right: 4px; }
+.bar .vbtn#visit-btn { flex: none; margin-right: auto; }
+#map-btn { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
+body.visiting .chip, body.visiting #visit-btn { display: none; }
+.sheet .jday { margin: 14px 0 6px; font-size: 22px; color: var(--muted); }
+.sheet .jday:first-child { margin-top: 4px; }
+@media (max-height: 460px) and (orientation: landscape) {
+  .scene { height: clamp(80px, 36vh, 120px); }
+}

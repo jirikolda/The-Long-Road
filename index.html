@@ -80,10 +80,34 @@
       <div class="town-body" id="town-body"></div>
       <button type="button" id="town-go">Vyrazit dál</button>
     </section>
+    <section class="visit" id="visit" aria-label="Návštěva" hidden>
+      <div class="scene" id="scene">
+        <canvas id="scene-cv" role="img" aria-label="Scéna"></canvas>
+        <div class="wx-tint" id="scene-tint" aria-hidden="true"></div>
+        <canvas class="wx-fx" id="scene-fx" aria-hidden="true"></canvas>
+        <div class="wx" id="scene-wx" aria-hidden="true">
+          <span class="ico" id="scene-wx-ico"></span>
+          <span class="wx-text"><strong id="scene-wx-name"></strong><small id="scene-wx-note"></small></span>
+        </div>
+        <div class="scene-cap" id="scene-cap"></div>
+      </div>
+      <section class="vcard" id="digest" aria-labelledby="digest-title">
+        <h2 id="digest-title">Od poslední návštěvy</h2>
+        <ul class="vlines" id="digest-lines"></ul>
+        <button type="button" class="vlink" id="digest-more">Celý deník &rsaquo;</button>
+      </section>
+      <div class="vdecision" id="visit-decision"></div>
+      <section class="vcard calm" id="calm" hidden>
+        <h2 id="calm-title"></h2>
+        <p id="calm-text"></p>
+      </section>
+    </section>
     <div class="busy" id="busy">Zakresluji krajinu&hellip;</div>
   </main>
 
   <nav class="bar" aria-label="Vrstvy mapy">
+    <button type="button" id="visit-btn" class="vbtn">Návštěva</button>
+    <button type="button" id="map-btn" class="vbtn" hidden>Na mapu</button>
     <label class="chip" title="Trasa"><input type="checkbox" id="t-route" aria-label="Trasa"><span><img class="ico sprite" src="icons/ui/route.png" alt="" width="40" height="40"></span></label>
     <label class="chip" title="Názvy"><input type="checkbox" id="t-names" aria-label="Názvy" checked><span><img class="ico sprite" src="icons/ui/town.png" alt="" width="40" height="40"></span></label>
     <label class="chip" title="Rozcestí"><input type="checkbox" id="t-junc" aria-label="Rozcestí"><span><img class="ico sprite" src="icons/ui/signpost.png" alt="" width="40" height="40"></span></label>
@@ -135,7 +159,7 @@
       <h2 id="journal-title">Deník</h2>
       <button type="button" id="journal-close" aria-label="Zavřít">&times;</button>
     </div>
-    <p class="placeholder">Deník se teprve začne psát. Najdeš v něm, co se na cestě přihodilo a jak se posádka rozhodla.</p>
+    <div id="journal-body"></div>
   </section>
 
   <script type="module" src="js/main.js"></script>

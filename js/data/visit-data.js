@@ -1,0 +1,98 @@
+// Visit screen data (item 14). No logic here, see js/visit.js and js/scene.js. Czech text; names appear only in the nominative.
+// Time of day is derived from the in-game step, never from the device clock: one step is 10 minutes, so 6 steps are one in-game hour.
+// Biome ids: 0 deep water, 1 ford, 2 beach, 3 plains, 4 forest, 5 desert, 6 hills, 7 marsh, 8 mountain, 9 snow.
+
+export const VISIT = {
+  START_HOUR: 7,         // the journey begins at seven in the morning
+  AWAY_STEPS: 36,        // the visit screen opens by itself after this many steps away (6 h), or whenever a decision waits
+  DIGEST_MAX: 4,         // lines shown on the visit screen; the rest is in the journal
+  JOURNAL_DAYS: 30,      // the journal sheet draws at most this many day headings (it keeps 300 records anyway)
+};
+
+// from: first hour of the phase (0-24). sky: [top, bottom] colours of the sky. sun: where the light comes from. night: draws stars and the moon.
+export const PHASES = [
+  { id: 'night',     cs: 'Noc',        from: 21, sky: ['#070b1e', '#1c2448'], night: true },
+  { id: 'dawn',      cs: 'Svítání',    from: 5,  sky: ['#4a4a82', '#f0a272'] },
+  { id: 'morning',   cs: 'Ráno',       from: 7,  sky: ['#6f9fd0', '#bcd8ea'] },
+  { id: 'noon',      cs: 'Poledne',    from: 11, sky: ['#4f93dc', '#9fcdf0'] },
+  { id: 'afternoon', cs: 'Odpoledne',  from: 15, sky: ['#6a9ad2', '#e6d4a0'] },
+  { id: 'dusk',      cs: 'Soumrak',    from: 18, sky: ['#3a3468', '#e07a52'] },
+];
+
+// How the world looks in each biome: ground [light, dark], the far row (hills, dunes, peaks) colour and what stands in it.
+// far: 'sprite' draws SPR[name] along the horizon, 'dunes' / 'rolls' / 'sea' are plain shapes.
+export const LOOK = {
+  1: { ground: ['#6f9a4a', '#5a8040'], far: '#4f7a4a', shape: 'rolls', river: true, props: ['reed'] },
+  2: { ground: ['#e2cf98', '#d2bc84'], far: '#3f78b8', shape: 'sea', props: [] },
+  3: { ground: ['#7fae50', '#6a9840'], far: '#5f9448', shape: 'rolls', props: ['tree'] },
+  4: { ground: ['#3f7a40', '#2f6234'], far: '#2a5530', shape: 'sprite', sprite: 'tree', props: ['tree'] },
+  5: { ground: ['#dcb868', '#c9a455'], far: '#c8a258', shape: 'dunes', props: ['cactus'] },
+  6: { ground: ['#8aac55', '#799b48'], far: '#6f9448', shape: 'sprite', sprite: 'hill', props: [] },
+  7: { ground: ['#5f7a4a', '#4d6640'], far: '#44603c', shape: 'rolls', pools: true, props: ['reed'] },
+  8: { ground: ['#8a8474', '#757060'], far: '#6e685e', shape: 'sprite', sprite: 'mountain', props: [] },
+  9: { ground: ['#eef3f8', '#d4e0ea'], far: '#a9b9c9', shape: 'sprite', sprite: 'snow', props: [] },
+};
+
+export const ROAD_COLOR = ['#c9a86a', '#a8884e'];
+
+// Czech names for the scene caption and the screen reader label.
+export const VISIT_TEXT = {
+  button: 'Návštěva',
+  toMap: 'Na mapu',
+  heading: 'Od poslední návštěvy',
+  headingFirst: 'Z cesty',
+  quiet: 'Zatím klid. Kola vrzají, cesta ubíhá.',
+  surprise: 'Překvapení',
+  fullJournal: 'Celý deník',
+  moreLines: 'a další v deníku',
+  calmTitle: 'Klidná cesta',
+  calm: 'Posádka se postará o všechno, co přijde. Vrať se, až budeš chtít.',
+  calmEnd: 'Cesta skončila. Děkuji, že jste šli s námi.',
+  gained: 'Od poslední návštěvy',
+  roadAt: 'Na cestě',
+  inTown: 'Ve městě',
+  atFork: 'Na křižovatce',
+  waiting: 'Čeká na rozhodnutí',
+  arrived: 'V cíli',
+  sceneOf: 'Scéna',
+  caravanOn: 'Karavana',
+  journalEmpty: 'Deník se teprve začne psát. Najdeš v něm, co se na cestě přihodilo a jak se posádka rozhodla.',
+  day: 'Den',
+  you: 'Rozhodli jste',
+};
+
+// Journal lines for town actions: [by the player, by the crew]. Plural "jste" keeps the player's form free of gender.
+export const TACT_TEXT = {
+  'buy:food':   ['Koupili jste jídlo.', 'Posádka koupila jídlo.'],
+  'buy:water':  ['Koupili jste vodu.', 'Posádka koupila vodu.'],
+  'buy:cart':   ['Nechali jste spravit vůz.', 'Posádka nechala spravit vůz.'],
+  'sell:food':  ['Prodali jste jídlo.', 'Posádka prodala jídlo.'],
+  'sell:water': ['Prodali jste vodu.', 'Posádka prodala vodu.'],
+  trade:        ['Prodali jste zboží z vozu.', 'Posádka prodala zboží z vozu.'],
+  camp:         ['Rozbili jste tábor u hradeb.', 'Posádka rozbila tábor u hradeb.'],
+  inn:          ['Přenocovali jste v hostinci.', 'Posádka přenocovala v hostinci.'],
+  recruit:      ['Najali jste nového člověka.', 'Posádka najala nového člověka.'],
+  rumour:       ['Poslechli jste zvěsti v hospodě.', 'Posádka poslechla zvěsti v hospodě.'],
+};
+
+// Fixed journal lines. {town} is a town name in the nominative, after a colon or a noun.
+export const LINE_TEXT = {
+  town: 'Karavana dorazila do města {town}.',
+  end: 'Karavana dorazila do cíle: {town}.',
+  fork: 'Karavana dorazila na křižovatku.',
+  turn: 'Cesta skončila slepou uličkou, karavana se vrací.',
+  leftByCrew: 'Posádka vyrazila z města dál.',
+  roadByCrew: 'Posádka sama zvolila cestu a vyrazila.',
+  crewDecided: 'Posádka rozhodla sama: ',
+};
+
+// Journal line kinds: how important a line is when the digest picks the day's surprise (higher wins), and its marker colour.
+export const KIND = {
+  event: { rank: 5, color: '#ffc83d' },
+  end:   { rank: 6, color: '#ffc83d' },
+  town:  { rank: 4, color: '#c24b32' },
+  low:   { rank: 3, color: '#ff8a5c' },
+  out:   { rank: 3, color: '#ff5c5c' },
+  act:   { rank: 1, color: '#a3a9c4' },
+  road:  { rank: 1, color: '#a3a9c4' },
+};

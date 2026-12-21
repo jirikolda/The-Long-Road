@@ -63,6 +63,16 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Journey length is untuned and now varies a lot with the deck (one seed took about 230 days with 112 events, 500 with 312, other seeds the reverse), because more choice events halt the caravan and shift every later hash. The town test that walks a whole journey now allows 1500 days instead of 400. Item 18 must tune `EVENT_CHANCE`, `EVENT_EVERY` and `CREW_DELAY_STEPS`.
 - Still to do for item 13: a native Czech proofread of all 312 events and the rumours.
 
+### Added in step 8 (Phase 3, item 14: the visit screen)
+- Save v5: `seen` (the step at which the player last closed the visit screen), migration 4 to 5 (old saves count everything so far as seen). `blankState` starts at 0.
+- `visit.js` (pure): `hourAt`/`phaseAt` (time of day from the step, 6 steps = 1 in-game hour, journey starts at `VISIT.START_HOUR` 7, never the device clock), `shouldOpen`, `sceneSpec`, `sceneCaption`/`sceneLabel`, `journalLines` (journal records plus the crew's road choices from `decisions`, newest first; a still pending event or fork is left to the decision card), `digest` (the day's surprise = highest `KIND` rank, latest among equals, plus the rest), `byDay`.
+- `scene.js`: draws the scene one `fillRect` at a time on a canvas at 3 screen px per scene pixel (`sizeScene`): sky bands by phase, sun or moon on an arc, stars, clouds for cloudy weather, a far row and ground per biome (`LOOK`), road (a river with the road over it at fords), props, town houses (3, 5 or 8 by size) with the wagon parked left, a signpost at forks, a flag at the end, lantern glow at night. Everything random is `hash2(.., seed)`. Static: the weather particles come from a second `createFx` on `#scene-fx`; ambient animation is item 15.
+- `data/visit-data.js`: `VISIT` (AWAY_STEPS 36 = 6 h, DIGEST_MAX 4), `PHASES`, `LOOK`, Czech texts, `TACT_TEXT` (town actions, player and crew forms), `KIND` ranks and colours.
+- UI: `#visit` replaces the map area (header, status and supplies stay). Scene with weather badge and caption, a digest card ("Od poslední návštěvy", or "Z cesty" before the first close), the fork, event and town panels moved into `#visit-decision` while it is open (same logic, `.visit .fork` styles), a calm card when nothing waits. Bottom bar: "Návštěva" on the map, "Na mapu" in the visit. Opens by itself at start, and on return to the page, after 6 h away or when a decision turned up while away (`tickAndVisit`). With a decision waiting the digest shows 2 lines. The Deník sheet is filled: lines grouped under "Den N", newest first.
+- Weather is still not logged in the journal (it is stateless). "Progress gained since the last visit" was dropped from the calm card (no cheap way to get progress at an old step).
+- Tests: `test/visit.test.mjs` (time of day, data, migration, `shouldOpen`, scene spec, journal lines, digest, `byDay`, painting every biome/phase/weather/mode with a fake canvas). Checked in headless Chrome at 390 px: auto-open, choosing a road inside the visit, back to the map, reopen, journal sheet, town panel.
+- Not tuned: scene height (26 vh, 110-200 px), the 6 h threshold, scene palettes.
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
@@ -123,7 +133,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 13. Write content in Czech: about 100 events for v1 (done: 312 events in the deck, 100 new rumours; only the Czech proofread remains), with templates that avoid declining English names. Keep all strings in data files.
 
 ### Phase 3: The daily visit
-- [ ] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
+- [x] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
 - [ ] 15. Pixel scenes and ambient animation, one orchestrated moment rather than scattered effects.
 - [ ] 16. Onboarding: the first three days teach the loop without a wall of text.
 - [ ] 17. Optional: installable PWA manifest and offline play, only if hosted outside the artifact sandbox. No push notifications (no backend).

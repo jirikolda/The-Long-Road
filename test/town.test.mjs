@@ -240,12 +240,12 @@ test('replay: a journey with player errands in towns replays to the same state',
   assert.deepEqual(again.crew, live.crew);
 });
 
-test('save: version 4, v3 saves migrate with no town pending, bad town data is refused', () => {
-  assert.equal(SAVE_VERSION, 4);
+test('save: v3 saves migrate with no town pending, bad town data is refused', () => {
+  assert.ok(SAVE_VERSION >= 4);
   const [, g] = world('long-road');
   const s = advanceTo(g, newGame(g, 0), 500);
   const v3 = { ...s, v: 3 };
-  delete v3.town; delete v3.towns; delete v3.heard;
+  delete v3.town; delete v3.towns; delete v3.heard; delete v3.seen;
   const r = parse(JSON.stringify(v3));
   assert.ok(r.ok && r.migrated);
   assert.equal(r.state.town, null);
