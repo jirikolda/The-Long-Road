@@ -136,10 +136,11 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
 - [ ] 15. Pixel scenes and ambient animation, one orchestrated moment rather than scattered effects.
 - [ ] 16. Onboarding: the first three days teach the loop without a wall of text.
-- [ ] 17. Optional: installable PWA manifest and offline play, only if hosted outside the artifact sandbox. No push notifications (no backend).
+- [ ] 17. Icons for different types of events (crew, biome, town, crossroads) next to journal.
 
 ### Phase 4: Long-term arc
-- [ ] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-90 days. Simulate many seeds in Node.
+- [ ] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.
+- [ ] 18.b Meaningful long-term outcomes feom events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
 - [ ] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
 - [ ] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
 - [ ] 21. Collection layer: atlas of places seen, crew gallery, rare finds.
