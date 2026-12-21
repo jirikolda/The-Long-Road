@@ -4,7 +4,7 @@ import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, forkOptions, townDo, townLeave, roll } from '../js/sim.js';
 import { parse, serialize, MIGRATIONS } from '../js/state.js';
-import { VISIT, PHASES, LOOK, TACT_TEXT, LINE_TEXT, KIND, VISIT_TEXT } from '../js/data/visit-data.js';
+import { VISIT, PHASES, LOOK, TACT_TEXT, LINE_TEXT, KIND, LINE_ICONS, VISIT_TEXT } from '../js/data/visit-data.js';
 import { hourAt, phaseAt, shouldOpen, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay } from '../js/visit.js';
 import { drawScene, sizeScene } from '../js/scene.js';
 
@@ -100,6 +100,7 @@ test('journal lines: town arrivals, events and crew errands become text, newest 
   for (const l of lines) {
     assert.ok(l.text.length > 5 && !/undefined|\[object|[{}]/.test(l.text), l.text);
     assert.ok(KIND[l.kind], l.kind);
+    assert.ok(LINE_ICONS[l.icon], l.icon);
     assert.equal(l.day, Math.floor(l.s / 144) + 1);
     kinds.add(l.kind);
   }

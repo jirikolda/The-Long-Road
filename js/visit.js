@@ -6,7 +6,7 @@ import { townInfo } from './town.js';
 import { deckOf, weatherNow } from './sim.js';
 import { SUPPLY_NOTE } from './data/supplies-data.js';
 import { BIOME_LABEL } from './worldgen.js';
-import { VISIT, PHASES, VISIT_TEXT, TACT_TEXT, LINE_TEXT, KIND } from './data/visit-data.js';
+import { VISIT, PHASES, VISIT_TEXT, TACT_TEXT, LINE_TEXT, KIND, ICON_OF } from './data/visit-data.js';
 
 export const STEPS_PER_HOUR = 6;
 export const STEPS_PER_DAY = 144;
@@ -59,21 +59,24 @@ export function sceneLabel(spec, weatherName, townName) {
 
 const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
+// An event is about the crew when it needs a trait, skill or pair; everything else comes from the land (biome, weather, road).
+export const eventIcon = (ev) => (ev.when && (ev.when.trait || ev.when.skill || ev.when.pair) ? 'crew' : 'biome');
+
 // One record (journal entry or road decision) as { s, day, kind, text } or null when there is nothing to say.
 function lineOf(rec, ctx) {
   const { g, s, townName } = ctx;
-  const mk = (kind, text) => (text ? { s: rec.s, day: dayAt(rec.s), kind, text } : null);
+  const mk = (kind, text, icon = ICON_OF[kind]) => (text ? { s: rec.s, day: dayAt(rec.s), kind, icon, text } : null);
   switch (rec.t) {
     case 'ev': {
       if (s.event && s.event.id === rec.n && s.event.since === rec.s) return null; // still pending: the decision card shows it
       const ev = findEvent(deckOf(g), rec.n);
-      return ev ? mk('event', describeEvent(ev, s.crew, { who: rec.w, who2: rec.w2 }).text) : null;
+      return ev ? mk('event', describeEvent(ev, s.crew, { who: rec.w, who2: rec.w2 }).text, eventIcon(ev)) : null;
     }
     case 'evr': {
       const ev = findEvent(deckOf(g), rec.n);
       if (!ev || !ev.choices || !ev.choices[rec.c]) return null;
       const out = describeOutcome(ev, rec.c, s.crew, { who: rec.w, who2: rec.w2 });
-      return mk('event', (rec.by === 'c' ? LINE_TEXT.crewDecided : '') + out);
+      return mk('event', (rec.by === 'c' ? LINE_TEXT.crewDecided : '') + out, eventIcon(ev));
     }
     case 'town': return mk('town', fill(LINE_TEXT.town, { town: townName(rec.n) }));
     case 'end': return mk('end', fill(LINE_TEXT.end, { town: townName(rec.n) }));
@@ -98,7 +101,7 @@ export function journalLines(g, s, townName, from = 0) {
   const out = [];
   for (const rec of s.journal) if (rec.s >= from) { const l = lineOf(rec, ctx); if (l) out.push(l); }
   for (const d of s.decisions) {
-    if (d.s >= from && d.by === 'c' && d.e !== undefined && d.tw === undefined && d.ev === undefined) out.push({ s: d.s, day: dayAt(d.s), kind: 'road', text: LINE_TEXT.roadByCrew });
+    if (d.s >= from && d.by === 'c' && d.e !== undefined && d.tw === undefined && d.ev === undefined) out.push({ s: d.s, day: dayAt(d.s), kind: 'road', icon: ICON_OF.road, text: LINE_TEXT.roadByCrew });
   }
   // Stable newest-first order: later steps first; at the same step keep the order they were made in (outcome after event reads better reversed).
   return out.map((l, i) => ({ l, i })).sort((a, b) => b.l.s - a.l.s || b.i - a.i).map((x) => x.l);

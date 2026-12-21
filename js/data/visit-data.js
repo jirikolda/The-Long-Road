@@ -95,6 +95,17 @@ export const LINE_TEXT = {
   crewDecided: 'Posádka rozhodla sama: ',
 };
 
+// Journal line icons: the sprite in icons/ui and its spoken label. Events pick 'crew' or 'biome' themselves.
+export const LINE_ICONS = {
+  crew:  { img: 'crew', cs: 'Posádka' },
+  biome: { img: 'globe', cs: 'Krajina' },
+  town:  { img: 'town', cs: 'Město' },
+  road:  { img: 'signpost', cs: 'Křižovatka' },
+  supply: { img: 'wagon', cs: 'Zásoby' },
+  end:   { img: 'route', cs: 'Cíl' },
+};
+export const ICON_OF = { town: 'town', act: 'town', road: 'road', low: 'supply', out: 'supply', end: 'end' };
+
 // Journal line kinds: how important a line is when the digest picks the day's surprise (higher wins), and its marker colour.
 export const KIND = {
   event: { rank: 5, color: '#ffc83d' },

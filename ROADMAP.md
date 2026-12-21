@@ -139,7 +139,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
 - [ ] 15. Pixel scenes and ambient animation, one orchestrated moment rather than scattered effects.
 - [ ] 16. Onboarding: the first three days teach the loop without a wall of text.
-- [ ] 17. Icons for different types of events (crew, biome, town, crossroads) next to journal.
+- [x] 17. Icons for different types of events (crew, biome, town, crossroads) next to journal. (20 px sprites from `icons/ui`, `LINE_ICONS` in `visit-data.js`; also supplies and arrival.)
 
 ### Phase 4: Long-term arc
 - [ ] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.

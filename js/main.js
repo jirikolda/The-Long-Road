@@ -17,7 +17,7 @@ import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
-import { VISIT, VISIT_TEXT, KIND } from './data/visit-data.js';
+import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
@@ -1062,7 +1062,14 @@ function moveDecisionPanels(intoVisit) {
   }
 }
 
-const lineItem = (l) => { const li = mk('li', '', l.text); li.style.setProperty('--k', KIND[l.kind].color); return li; };
+function lineIcon(l) {
+  const { img, cs } = LINE_ICONS[l.icon], el = mk('img', 'lico');
+  el.src = `icons/ui/${img}.png`;
+  el.alt = el.title = cs;
+  el.width = el.height = 20;
+  return el;
+}
+const lineItem = (l) => { const li = mk('li'); li.style.setProperty('--k', KIND[l.kind].color); li.append(lineIcon(l), mk('span', '', l.text)); return li; };
 
 function renderVisit() {
   const { g, s } = game, spec = sceneSpec(g, s), w = weatherNow(g, s), box = $('scene');
@@ -1085,7 +1092,9 @@ function renderVisit() {
   if (!d.lead) ul.append(mk('li', 'vmore', VISIT_TEXT.quiet));
   else {
     const lead = mk('li', 'lead');
-    lead.append(mk('span', 'vtag', VISIT_TEXT.surprise), d.lead.text);
+    const tag = mk('span', 'vtag');
+    tag.append(lineIcon(d.lead), VISIT_TEXT.surprise);
+    lead.append(tag, d.lead.text);
     ul.append(lead);
     for (const l of d.rest) ul.append(lineItem(l));
     if (d.more) ul.append(mk('li', 'vmore', `+${d.more} ${VISIT_TEXT.moreLines}`));

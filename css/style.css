@@ -292,9 +292,9 @@ button:active { transform: translateY(1px); background: var(--line); }
 .vcard p { margin: 0; font-size: 23px; line-height: 1.15; color: var(--muted); }
 .vlines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .vlines li { display: flex; gap: 8px; font-size: 22px; line-height: 1.1; color: var(--muted); }
-.vlines li::before { content: ''; flex: none; width: 8px; height: 8px; margin-top: 6px; background: var(--k, var(--muted)); }
+.vlines .lico { flex: none; width: 20px; height: 20px; image-rendering: pixelated; }
+.vtag .lico { vertical-align: -4px; margin-right: 6px; }
 .vlines li.lead { display: block; padding: 4px 8px; font-size: 24px; color: var(--text); background: var(--ink); border-left: 4px solid var(--lantern); }
-.vlines li.lead::before { display: none; }
 .vtag { display: block; font-size: 20px; color: var(--lantern); }
 .vmore { color: var(--muted); font-size: 20px; }
 .vlink { margin-top: 8px; min-height: 40px; padding: 0 12px; font-size: 21px; color: var(--lantern); }
