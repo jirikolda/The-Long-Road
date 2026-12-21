@@ -22,18 +22,27 @@ export const PHASES = [
 // How the world looks in each biome: ground [light, dark], the far row (hills, dunes, peaks) colour and what stands in it.
 // far: 'sprite' draws SPR[name] along the horizon, 'dunes' / 'rolls' / 'sea' are plain shapes.
 export const LOOK = {
-  1: { ground: ['#6f9a4a', '#5a8040'], far: '#4f7a4a', shape: 'rolls', river: true, props: ['reed'] },
-  2: { ground: ['#e2cf98', '#d2bc84'], far: '#3f78b8', shape: 'sea', props: [] },
-  3: { ground: ['#7fae50', '#6a9840'], far: '#5f9448', shape: 'rolls', props: ['tree'] },
-  4: { ground: ['#3f7a40', '#2f6234'], far: '#2a5530', shape: 'sprite', sprite: 'tree', props: ['tree'] },
-  5: { ground: ['#dcb868', '#c9a455'], far: '#c8a258', shape: 'dunes', props: ['cactus'] },
-  6: { ground: ['#8aac55', '#799b48'], far: '#6f9448', shape: 'sprite', sprite: 'hill', props: [] },
-  7: { ground: ['#5f7a4a', '#4d6640'], far: '#44603c', shape: 'rolls', pools: true, props: ['reed'] },
-  8: { ground: ['#8a8474', '#757060'], far: '#6e685e', shape: 'sprite', sprite: 'mountain', props: [] },
-  9: { ground: ['#eef3f8', '#d4e0ea'], far: '#a9b9c9', shape: 'sprite', sprite: 'snow', props: [] },
+  1: { ground: ['#667053', '#4b5840'], far: '#4f7a4a', shape: 'rolls', river: true, props: ['reed'] },
+  2: { ground: ['#b99a6e', '#a08558'], far: '#3f78b8', shape: 'sea', props: [] },
+  3: { ground: ['#667053', '#575f46'], far: '#5f9448', shape: 'rolls', props: ['tree'] },
+  4: { ground: ['#3d4a3d', '#323d3a'], far: '#2a5530', shape: 'sprite', sprite: 'tree', props: ['tree'] },
+  5: { ground: ['#b99a6e', '#a58759'], far: '#c8a258', shape: 'dunes', props: ['cactus'] },
+  6: { ground: ['#667053', '#575f46'], far: '#6f9448', shape: 'sprite', sprite: 'hill', props: [] },
+  7: { ground: ['#3d4a3d', '#33403a'], far: '#44603c', shape: 'rolls', pools: true, props: ['reed'] },
+  8: { ground: ['#585b56', '#4a4d49'], far: '#6e685e', shape: 'sprite', sprite: 'mountain', props: [] },
+  9: { ground: ['#d4dad6', '#b9c2c0'], far: '#a9b9c9', shape: 'sprite', sprite: 'snow', props: [] },
 };
 
-export const ROAD_COLOR = ['#c9a86a', '#a8884e'];
+export const ROAD_COLOR = ['#a08058', '#7f6445'];
+
+// The painted art (assets/scene/*.png, made by tools/convert-scene-assets.py). Sizes are read from the images themselves.
+// Ground and road colours above were sampled from the art's bottom rows, so the code-drawn ground meets the painted horizon.
+export const ART = {
+  SKY_ORDER: ['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'night'], // strips in sky.png, top to bottom
+  BIOME_COUNT: 9,                                                       // strips in biomes.png: biome ids 1..9, top to bottom
+  WAGON_FRAMES: 2,                                                      // wagon.png: frame 0 lantern off, frame 1 lantern lit
+  LANTERN_PHASES: ['dusk', 'night', 'dawn'],                            // phases that show the lit frame
+};
 
 // Czech names for the scene caption and the screen reader label.
 export const VISIT_TEXT = {

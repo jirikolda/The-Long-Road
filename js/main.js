@@ -16,7 +16,7 @@ import { makeFog, revealTrail, revealHeard, fogImage, isSeen, FOG_RADIUS } from 
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
-import { drawScene, sizeScene } from './scene.js';
+import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND } from './data/visit-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1050,6 +1050,7 @@ document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('clic
 
 let visiting = false;
 const sceneFx = createFx($('scene-fx'), $('scene'));
+loadSceneAssets().then(() => { if (visiting) renderVisit(); }); // the painted art; until it arrives (or if it fails) the scene is drawn from code
 const DECISION_PANELS = ['fork', 'event', 'town'];
 
 // The fork, event and town panels live over the map; while the visit screen is open they sit in its decision slot instead.

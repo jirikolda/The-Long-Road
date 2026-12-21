@@ -3,9 +3,42 @@
 
 import { hash2 } from './rng.js';
 import { SPR } from './sprites.js';
-import { PHASES, LOOK, ROAD_COLOR } from './data/visit-data.js';
+import { PHASES, LOOK, ROAD_COLOR, ART } from './data/visit-data.js';
 
 export const SCENE_PX = 3; // screen pixels per scene pixel, the same as the weather layer
+
+// ---- Painted art (assets/scene/*.png). While an image is missing or still loading, the code-drawn art below is used instead. ----
+
+const A = { sky: null, biomes: null, wagon: null };
+const ready = (im) => !!im && im.width > 0 && im.height > 0;
+
+// Tests (and anything else with its own pictures) hand in objects with width, height; null removes one.
+export function setSceneAssets(o) { Object.assign(A, o); }
+
+// Loads the three sheets once; resolves true when all are there. Call drawScene again afterwards.
+export function loadSceneAssets(base = new URL('../assets/scene/', import.meta.url).href) {
+  return Promise.all(['sky', 'biomes', 'wagon'].map((n) => new Promise((done) => {
+    const im = new Image();
+    im.onload = () => { A[n] = im; done(true); };
+    im.onerror = () => done(false);
+    im.src = base + n + '.png';
+  }))).then((r) => r.every(Boolean));
+}
+
+// Draws rows [sy, sy + sh) of a sheet across the whole width, centred when the scene is narrower than the picture and mirrored side by side
+// when it is wider (the mirrored joins never show a seam). dh stretches the rows vertically (used to extend the top row of the sky upwards).
+function strip(c, img, sy, sh, W, dy, dh = sh) {
+  const iw = img.width;
+  if (W <= iw) { c.drawImage(img, Math.floor((iw - W) / 2), sy, W, sh, 0, dy, W, dh); return; }
+  for (let x = 0, i = 0; x < W; x += iw, i++) {
+    const w = Math.min(iw, W - x);
+    if (i % 2 === 0) { c.drawImage(img, 0, sy, w, sh, x, dy, w, dh); continue; }
+    // In the flipped space a point l lands at x + iw - l, so the visible part [x, x + w) is l in [iw - w, iw): the picture's last w columns.
+    c.save(); c.translate(x + iw, 0); c.scale(-1, 1);
+    c.drawImage(img, iw - w, sy, w, sh, iw - w, dy, w, dh);
+    c.restore();
+  }
+}
 
 // The wagon as the scene shows it (the map sprite is too small to read here): a canvas cover, a wooden body, a hitch pole and two wheels.
 const WAGON = {
@@ -46,11 +79,19 @@ function disc(c, cx, cy, r, color) {
 }
 
 function sky(c, W, H, hor, spec) {
-  const phase = PHASES.find((p) => p.id === spec.phase), bands = Math.max(6, Math.round(hor / 4));
-  for (let i = 0; i < bands; i++) {
-    c.fillStyle = lerpHex(phase.sky[0], phase.sky[1], i / (bands - 1));
-    const y0 = Math.floor((hor * i) / bands), y1 = Math.floor((hor * (i + 1)) / bands);
-    c.fillRect(0, y0, W, y1 - y0);
+  const phase = PHASES.find((p) => p.id === spec.phase);
+  if (ready(A.sky)) {
+    const rows = Math.floor(A.sky.height / ART.SKY_ORDER.length), sy = ART.SKY_ORDER.indexOf(spec.phase) * rows;
+    // The strip's bottom row sits on the horizon; if the sky is taller than the strip its top row is stretched upwards, if shorter the top is cut.
+    if (hor >= rows) { if (hor > rows) strip(c, A.sky, sy, 1, W, 0, hor - rows); strip(c, A.sky, sy, rows, W, hor - rows); }
+    else strip(c, A.sky, sy + rows - hor, hor, W, 0);
+  } else {
+    const bands = Math.max(6, Math.round(hor / 4));
+    for (let i = 0; i < bands; i++) {
+      c.fillStyle = lerpHex(phase.sky[0], phase.sky[1], i / (bands - 1));
+      const y0 = Math.floor((hor * i) / bands), y1 = Math.floor((hor * (i + 1)) / bands);
+      c.fillRect(0, y0, W, y1 - y0);
+    }
   }
   if (phase.night) {
     for (let i = 0; i < 40; i++) {
@@ -82,6 +123,11 @@ function clouds(c, W, hor, spec) {
 }
 
 function far(c, W, hor, look, spec) {
+  if (ready(A.biomes)) {
+    const rows = Math.floor(A.biomes.height / ART.BIOME_COUNT);
+    strip(c, A.biomes, (spec.biome - 1) * rows, rows, W, hor - rows);   // bottom-aligned: the last row is the horizon
+    return;
+  }
   const seed = spec.seed + spec.biome;
   c.fillStyle = look.far;
   if (look.shape === 'sea') { c.fillRect(0, hor - 6, W, 6); c.fillStyle = '#6aa0d8'; for (let x = 0; x < W; x += 5) c.fillRect(x + Math.floor(hash2(x, 9, seed) * 3), hor - 3, 2, 1); return; }
@@ -139,21 +185,25 @@ function props(c, W, H, hor, look, spec, rd) {
   }
 }
 
-// Houses and a gate on the right, the wagon parked on the left: a village has three houses, a town five, a city a wall of eight.
+// Houses on the right at twice the sprite size (the painted wagon is big), the wagon parked on the left: a village has two houses, a town three, a city four behind a wall.
 function townDraw(c, W, hor, spec) {
-  const n = { village: 3, town: 5, city: 8 }[spec.size] || 5, spr = SPR.town, w = spr.rows[0].length;
-  const x0 = Math.round(W * 0.38), gap = Math.min(w - 2, Math.floor((W - 4 - x0) / n)), total = n * gap;
-  for (let i = 0; i < n; i++) blit(c, spr, x0 + i * gap, hor + 4 + (i % 2) * 2, 1, i % 2 === 1);
-  if (spec.size === 'city') { c.fillStyle = '#6e685e'; c.fillRect(x0 - 2, hor + 2, Math.min(total + 4, W - x0 + 2), 2); }
-  if (spec.night) { c.fillStyle = '#ffd36a'; for (let i = 0; i < n; i++) c.fillRect(x0 + i * gap + 3, hor + 4 + (i % 2) * 2 - 3, 1, 1); }
+  const k = 2, n = { village: 2, town: 3, city: 4 }[spec.size] || 3, spr = SPR.town, w = spr.rows[0].length * k;
+  const x0 = Math.round(W * 0.44), gap = Math.min(w - 4, Math.floor((W - 4 - x0) / n)), total = n * gap;
+  if (spec.size === 'city') { c.fillStyle = '#585b56'; c.fillRect(x0 - 2, hor + 1, Math.min(total + 8, W - x0 + 2), 3); }
+  for (let i = 0; i < n; i++) blit(c, spr, x0 + i * gap, hor + 5 + (i % 2) * 2, k, i % 2 === 1);
+  if (spec.night) { c.fillStyle = '#ffd36a'; for (let i = 0; i < n; i++) c.fillRect(x0 + i * gap + 5, hor + 5 + (i % 2) * 2 - 6, 2, 2); }
 }
 
 function wagon(c, W, rd, spec) {
-  const k = 2, spr = WAGON, w = spr.rows[0].length * k, parked = spec.mode === 'town' || spec.mode === 'end', x = Math.round(W * (parked ? 0.2 : 0.5) - w / 2), base = rd.y0 + 8;
+  const parked = spec.mode === 'town' || spec.mode === 'end', base = rd.y0 + 8, lit = spec.night || ART.LANTERN_PHASES.includes(spec.phase);
+  const art = ready(A.wagon), k = 2, spr = WAGON;
+  const w = art ? Math.floor(A.wagon.width / ART.WAGON_FRAMES) : spr.rows[0].length * k, h = art ? A.wagon.height : spr.rows.length * k;
+  const x = Math.max(0, Math.round(W * (parked ? 0.24 : 0.5) - w / 2));
   if (spec.night) { // a lantern glow around the wagon
-    for (let r = 14; r > 0; r -= 3) { c.fillStyle = `rgba(255, 200, 80, ${0.05 + (14 - r) * 0.012})`; c.fillRect(x - r, base - 14 - r, w + 2 * r, 14 + r * 1.4); }
+    for (let r = 14; r > 0; r -= 3) { c.fillStyle = `rgba(255, 200, 80, ${0.05 + (14 - r) * 0.012})`; c.fillRect(x - r, base - h - r + 4, w + 2 * r, h + r * 1.4); }
   }
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, base, w - 2, 1);
+  if (art) { c.drawImage(A.wagon, lit ? w : 0, 0, w, h, x, base - h, w, h); return; }
   blit(c, spr, x, base, k);
   if (spec.night) { c.fillStyle = '#ffd36a'; c.fillRect(x + w - 2, base - 8, 2, 2); }
 }
@@ -180,7 +230,7 @@ export function drawScene(canvas, spec) {
   ground(c, W, H, hor, look, spec);
   const rd = road(c, W, H, hor, look, spec);
   if (spec.mode === 'town' || spec.mode === 'end') townDraw(c, W, hor, spec);
-  else props(c, W, H, hor, look, spec, rd);
+  else if (!ready(A.biomes)) props(c, W, H, hor, look, spec, rd);
   if (spec.mode === 'fork') signpost(c, W, rd);
   if (spec.mode === 'end') flag(c, W, rd);
   wagon(c, W, rd, spec);

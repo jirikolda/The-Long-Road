@@ -169,3 +169,88 @@ test('scene: the same moment paints the same picture; sizeScene snaps to the pix
   assert.deepEqual([cv.width, cv.height], [120, 60]);
   assert.equal(sizeScene(cv, 360, 180), false);
 });
+
+// ---- Painted art -------------------------------------------------------------------------------------
+
+import { setSceneAssets } from '../js/scene.js';
+import { ART } from '../js/data/visit-data.js';
+
+// A canvas that records drawImage, save, translate, scale and restore calls too.
+function artCanvas(w = 120, h = 60) {
+  const cv = fakeCanvas(w, h), c = cv.getContext(), calls = [];
+  c.drawImage = (img, ...a) => calls.push({ img, a });
+  c.save = () => calls.push({ op: 'save' }); c.restore = () => calls.push({ op: 'restore' });
+  c.translate = () => {}; c.scale = () => {};
+  cv.calls = calls;
+  return cv;
+}
+const SKY = { name: 'sky', width: 128, height: 31 * 6 }, BIO = { name: 'biomes', width: 128, height: 22 * 9 }, WAG = { name: 'wagon', width: 96, height: 24 };
+const spec = (o) => ({ biome: 4, hour: 12, phase: 'noon', night: false, weather: 'clear', mode: 'road', size: 'town', seed: 5, step: 1, ...o });
+
+test('art: sky strip follows the phase, the biome strip follows the biome, both bottom-aligned on the horizon', () => {
+  setSceneAssets({ sky: SKY, biomes: BIO, wagon: WAG });
+  try {
+    for (const [i, phase] of ART.SKY_ORDER.entries()) {
+      const cv = artCanvas();
+      drawScene(cv, spec({ phase, night: phase === 'night', hour: 12 }));
+      const sky = cv.calls.filter((x) => x.img === SKY);
+      assert.ok(sky.length >= 1, phase);
+      const main = sky[sky.length - 1].a;                       // [sx, sy, sw, sh, dx, dy, dw, dh]
+      assert.equal(main[1], i * 31 + 1, 'strip of ' + phase + ' (the sky is 30 rows, the strip 31: its top row is cut)');
+      assert.equal(main[5] + main[7], 30, 'bottom row on the horizon (hor = 30)');
+    }
+    for (let b = 1; b <= 9; b++) {
+      const cv = artCanvas();
+      drawScene(cv, spec({ biome: b }));
+      const bio = cv.calls.filter((x) => x.img === BIO);
+      assert.equal(bio.length, 1);
+      assert.equal(bio[0].a[1], (b - 1) * 22, 'strip of biome ' + b);
+      assert.equal(bio[0].a[5] + bio[0].a[7], 30);
+    }
+  } finally { setSceneAssets({ sky: null, biomes: null, wagon: null }); }
+});
+
+test('art: wagon frame shows the lit lantern at dusk and night only; every drawImage stays finite and non-negative', () => {
+  setSceneAssets({ sky: SKY, biomes: BIO, wagon: WAG });
+  try {
+    for (const phase of ART.SKY_ORDER) for (const mode of ['road', 'town', 'fork']) for (const W of [90, 120, 300]) {
+      const cv = artCanvas(W, 60);
+      drawScene(cv, spec({ phase, night: phase === 'night', mode, size: 'city' }));
+      const wag = cv.calls.find((x) => x.img === WAG);
+      assert.ok(wag, 'wagon drawn');
+      assert.equal(wag.a[0], ART.LANTERN_PHASES.includes(phase) ? 48 : 0, phase);
+      for (const call of cv.calls.filter((x) => x.img)) for (const v of call.a) assert.ok(Number.isFinite(v) && v >= 0, JSON.stringify(call.a));
+    }
+  } finally { setSceneAssets({ sky: null, biomes: null, wagon: null }); }
+});
+
+test('art: a canvas wider than the picture is filled by mirrored copies; a narrower one shows the centre', () => {
+  setSceneAssets({ sky: SKY, biomes: BIO, wagon: WAG });
+  try {
+    const wide = artCanvas(300, 60);
+    drawScene(wide, spec({}));
+    const parts = wide.calls.filter((x) => x.img === BIO);
+    assert.equal(parts.length, 3, '128 + 128 + 44');
+    assert.equal(wide.calls.filter((x) => x.op === 'save').length > 0, true, 'odd copies are mirrored');
+    assert.equal(parts.reduce((s, p) => s + p.a[6], 0), 300);
+    // The odd (mirrored) copy is cut from the picture's last columns and placed in the flipped space where they end up on screen.
+    const mir = parts[1].a;
+    assert.equal(mir[0], 0); assert.equal(mir[4], 0);
+    const tail = parts[2].a;                                            // 44 px left: copy index 2 is not mirrored
+    assert.equal(tail[0], 0); assert.equal(tail[4], 256);
+    const w2 = artCanvas(160, 60);                                      // 128 + 32: the partial copy is mirrored
+    drawScene(w2, spec({}));
+    const part = w2.calls.filter((x) => x.img === BIO)[1].a;
+    assert.equal(part[2], 32); assert.equal(part[0], 128 - 32); assert.equal(part[4], 128 - 32);
+    const narrow = artCanvas(100, 60);
+    drawScene(narrow, spec({}));
+    assert.equal(narrow.calls.find((x) => x.img === BIO).a[0], 14, 'centre crop: (128 - 100) / 2');
+  } finally { setSceneAssets({ sky: null, biomes: null, wagon: null }); }
+});
+
+test('art: without pictures the code-drawn scene is used (no drawImage needed)', () => {
+  setSceneAssets({ sky: null, biomes: null, wagon: null });
+  const cv = fakeCanvas();
+  drawScene(cv, spec({}));
+  assert.ok(cv.rects.length > 50);
+});
