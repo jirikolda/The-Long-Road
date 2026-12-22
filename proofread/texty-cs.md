@@ -181,7 +181,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **160** · Cesta je důležitější než cíl.
 - **161** · Zvědavý
 - **162** · Zvědavá
-- **163** · Sveden z cesty každou neznámou stezkou.
+- **163** · Neodolá žádné neznámé stezce.
 - **164** · Přítel lesa
 - **165** · Přítelkyně lesa
 - **166** · Mezi stromy se cítí jako doma.

@@ -64,7 +64,7 @@ export const TRAITS = [
   T('ambitious', 'pace', ['Ctižádostivý', 'Ctižádostivá'], 'Chce dojít první a nejrychleji.', { direct: 1, voice: 1.3 }),
   T('homesick', 'pace', ['Stýskavý', 'Stýskavá'], 'Spěchá domů, ať je to kdekoli.', { direct: 1, morale: -5 }),
   T('wanderer', 'pace', ['Tulák', 'Tulačka'], 'Cesta je důležitější než cíl.', { direct: -1, hard: 0.5 }),
-  T('curious', 'pace', ['Zvědavý', 'Zvědavá'], 'Sveden z cesty každou neznámou stezkou.', { direct: -0.5, hard: 0.5 }),
+  T('curious', 'pace', ['Zvědavý', 'Zvědavá'], 'Neodolá žádné neznámé stezce.', { direct: -0.5, hard: 0.5 }),
   T('forestfriend', 'land', ['Přítel lesa', 'Přítelkyně lesa'], 'Mezi stromy se cítí jako doma.', { like: { 4: 1.5 } }),
   T('plainsborn', 'land', ['Dítě pláně', 'Dítě pláně'], 'Má rád široký obzor.', { like: { 3: 1.5 } }),
   T('desertwise', 'land', ['Zocelený pouští', 'Zocelená pouští'], 'Písek a žár ho nezaskočí.', { like: { 5: 1.5 } }),
