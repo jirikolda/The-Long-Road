@@ -153,7 +153,7 @@ test('save: round trip, corrupt, newer, migration hook, backup of bad save', () 
   const old = { ...s, v: SAVE_VERSION - 1 };
   if (SAVE_VERSION > 1) assert.ok(parse(JSON.stringify(old), { [SAVE_VERSION - 1]: (r) => ({ ...r, v: SAVE_VERSION }) }).migrated);
   st.setItem(SAVE_KEY, '{broken');
-  assert.equal(loadState(st).error, 'corrupt'); assert.equal(st.getItem(BAD_KEY), '{broken');
+  assert.equal(loadState(st).restored, 'corrupt'); assert.equal(st.getItem(BAD_KEY), '{broken'); // the last good copy steps in
   assert.equal(loadState(fakeStorage()).error, 'none');
   assert.equal(saveState(s, null), false);
 });

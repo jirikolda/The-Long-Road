@@ -7,6 +7,7 @@ import { buildGraph, legTile } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
+import { makeCode, readCode, mergeShelf, needsBackup, noteBackup } from './backup.js';
 import { TRAIT_BY_ID, active } from './crew.js';
 import { ITEMS } from './data/items-data.js';
 import { mountIcons, iconSvg } from './icons.js';
@@ -32,6 +33,7 @@ const stage = $('stage'), canvas = $('map'), ctx = canvas.getContext('2d');
 const T = TILE;
 const wxFx = createFx($('wx-fx'), stage);
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)'); // no momentum scrolling then
 const LEVELS = [0.35, 0.7, 1, 2, 3, 4]; // CSS pixels per map pixel
 const DEFAULT_LEVEL = 3;
 const ROUTE_COLOR = '#ff4d2e';
@@ -56,7 +58,7 @@ const state = {
   follow: true, forkSel: -1, forkOpen: true, eventSel: -1,
   selected: -1,
 };
-let dpr = 1, cw = 1, ch = 1, dirty = true;
+let dpr = 1, cw = 1, ch = 1, frameId = 0;
 let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
 let fogCanvas = null, canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
 const STEPS_PER_DAY = Math.round(864e5 / TUNING.STEP_MS);
@@ -78,13 +80,13 @@ const zdev = () => state.zoom * dpr;
 const mapSize = () => state.world.size * T;
 
 function resize() {
-  dpr = window.devicePixelRatio || 1;
+  dpr = Math.min(2, window.devicePixelRatio || 1); // 3x screens would paint over twice the pixels for no visible gain
   const r = stage.getBoundingClientRect();
   cw = Math.max(1, Math.round(r.width * dpr));
   ch = Math.max(1, Math.round(r.height * dpr));
   canvas.width = cw; canvas.height = ch;
   if (state.world) clampCam();
-  dirty = true;
+  invalidate();
 }
 
 function clampCam() {
@@ -102,7 +104,7 @@ function zoomAt(fxCss, fyCss, newZoom) {
   state.camX = mx - (fxCss * dpr) / z1;
   state.camY = my - (fyCss * dpr) / z1;
   clampCam();
-  dirty = true;
+  invalidate();
 }
 
 function nearestLevelIndex(z) {
@@ -122,7 +124,7 @@ function centerOn(tx, ty, fy = 0.5) {
   state.camX = tx * T + 3 - cw / z / 2;
   state.camY = ty * T + 3 - (ch / z) * fy;
   clampCam();
-  dirty = true;
+  invalidate();
 }
 
 // ---- Drawing ----------------------------------------------------------------------------
@@ -141,7 +143,6 @@ function drawSprite(spr, mx, my, flip = false) {
 }
 
 function draw() {
-  dirty = false;
   const w = state.world;
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#0f1d33';
@@ -295,10 +296,14 @@ function draw() {
   }
 }
 
-function loop(now) {
+// Nothing is painted unless something changed: one frame is requested per change, and momentum keeps asking until it stops.
+function invalidate() { if (!frameId) frameId = requestAnimationFrame(frame); }
+function frame(now) {
+  frameId = 0;
   stepFling(now);
-  if (dirty) draw();
-  requestAnimationFrame(loop);
+  if (stage.classList.contains('visiting')) return; // the map is hidden; closing the visit invalidates again
+  draw();
+  if (fling) invalidate();
 }
 
 // ---- Input ------------------------------------------------------------------------------
@@ -347,7 +352,7 @@ canvas.addEventListener('pointermove', (e) => {
     state.camX = drag.camX - (dx * dpr) / z;
     state.camY = drag.camY - (dy * dpr) / z;
     clampCam();
-    dirty = true;
+    invalidate();
   }
 });
 
@@ -364,7 +369,7 @@ function endPointer(e, cancelled) {
   }
   if (drag && !cancelled) {
     if (moved < 8) tap(e.clientX, e.clientY);
-    else if (performance.now() - drag.lt < 80 && Math.hypot(drag.vx, drag.vy) > 0.15) fling = { vx: drag.vx, vy: drag.vy, t: performance.now() };
+    else if (!calm.matches && performance.now() - drag.lt < 80 && Math.hypot(drag.vx, drag.vy) > 0.15) { fling = { vx: drag.vx, vy: drag.vy, t: performance.now() }; invalidate(); }
   }
   drag = null;
 }
@@ -382,7 +387,7 @@ function stepFling(now) {
   if (by !== state.camY) fling.vy = 0;
   const decay = Math.pow(0.94, dt / 16);
   fling.vx *= decay; fling.vy *= decay;
-  dirty = true;
+  invalidate();
   if (Math.hypot(fling.vx, fling.vy) < 0.02) fling = null;
 }
 canvas.addEventListener('pointerup', (e) => endPointer(e, false));
@@ -404,7 +409,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') state.camX += s;
     if (e.key === 'ArrowUp') state.camY -= s;
     if (e.key === 'ArrowDown') state.camY += s;
-    clampCam(); dirty = true;
+    clampCam(); invalidate();
   }
 });
 
@@ -431,7 +436,7 @@ function tap(clientX, clientY) {
 
 function select(i) {
   state.selected = i;
-  dirty = true;
+  invalidate();
   const card = $('card');
   if (i < 0) { card.hidden = true; return; }
   const w = state.world, t = w.towns[i];
@@ -462,10 +467,10 @@ $('home').addEventListener('click', () => {
   zoomAt(0, 0, LEVELS[DEFAULT_LEVEL]);
   focusCaravan();
 });
-$('t-route').addEventListener('change', (e) => { state.showRoute = e.target.checked; dirty = true; });
-$('t-names').addEventListener('change', (e) => { state.showNames = e.target.checked; dirty = true; });
-$('t-fog').addEventListener('change', (e) => { state.showFog = e.target.checked; dirty = true; });
-$('t-junc').addEventListener('change', (e) => { state.showJunctions = e.target.checked; dirty = true; });
+$('t-route').addEventListener('change', (e) => { state.showRoute = e.target.checked; invalidate(); });
+$('t-names').addEventListener('change', (e) => { state.showNames = e.target.checked; invalidate(); });
+$('t-fog').addEventListener('change', (e) => { state.showFog = e.target.checked; invalidate(); });
+$('t-junc').addEventListener('change', (e) => { state.showJunctions = e.target.checked; invalidate(); });
 
 // ---- The live game: clock, caravan, fog, crossroads -----------------------------------
 
@@ -593,7 +598,7 @@ function buildForkOptions() {
       state.forkSel = i;
       ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
       $('fork-go').disabled = false;
-      dirty = true;
+      invalidate();
     });
     li.append(b);
     ul.append(li);
@@ -644,7 +649,7 @@ function updateEvent() {
         state.eventSel = i;
         ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
         $('event-go').disabled = false;
-        dirty = true;
+        invalidate();
       });
       li.append(b);
       ul.append(li);
@@ -829,7 +834,7 @@ function refreshGame({ follow = false } = {}) {
   if (visiting) renderVisit();
   if (!$('journal').hidden) renderJournal();
   if (follow && state.follow) focusCaravan();
-  dirty = true;
+  invalidate();
 }
 
 // One line about the latest event that happened while the game caught up (the journal screen is item 14).
@@ -880,7 +885,7 @@ $('fork-toggle').addEventListener('click', () => {
   state.forkOpen = !state.forkOpen;
   updateFork();
   if (state.follow) focusCaravan();
-  dirty = true;
+  invalidate();
 });
 $('event-go').addEventListener('click', () => {
   if (!game || state.eventSel < 0 || !game.s.event) return;
@@ -916,13 +921,16 @@ function build(seed, s0) {
   $('seed').value = seed;
   saveSeed(seed);
   persist();
-  const world = generateWorld(seed);
-  const img = buildMapImage(world);
-  const off = document.createElement('canvas');
-  off.width = img.width; off.height = img.height;
-  off.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
-  state.world = world;
-  state.mapCanvas = off;
+  if (!state.world || state.world.seed !== String(seed)) { // painting the map is the slowest part: keep it for this seed
+    const fresh = generateWorld(seed);
+    const img = buildMapImage(fresh);
+    const off = document.createElement('canvas');
+    off.width = img.width; off.height = img.height;
+    off.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+    state.world = { ...fresh, seed: String(seed) };
+    state.mapCanvas = off;
+  }
+  const world = state.world;
   state.selected = -1;
   $('card').hidden = true;
 
@@ -980,8 +988,10 @@ function showSheet(id, open) {
     $(sh.id).hidden = !on;
     $(sh.btn).setAttribute('aria-expanded', String(on));
     if (!on) $('confirm').hidden = true;
+    if (!on) $('backup').hidden = true;
   }
   $('scrim').hidden = !open;
+  for (const el of document.querySelectorAll('body > header, body > main, body > nav, #status, #res')) el.inert = open; // focus and screen readers stay in the dialog
   const cur = SHEETS.find((sh) => sh.id === id);
   $(open ? cur.close : cur.btn).focus({ preventScroll: true });
 }
@@ -1071,11 +1081,72 @@ document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('clic
   doTick(Math.max(Date.now(), game.s.clock.lastMs) + Number(b.dataset.skip));
 }));
 
+// ---- Save safety (item 22): backup code out and in --------------------------------------
+
+let backupMode = 'save', loadArmed = false;
+function showBackup(mode, msg, code = '') {
+  backupMode = mode;
+  loadArmed = false;
+  $('confirm').hidden = true;
+  $('backup').hidden = false;
+  $('backup-msg').textContent = msg;
+  const box = $('backup-code');
+  box.value = code;
+  box.readOnly = mode === 'save';
+  $('backup-go').textContent = mode === 'save' ? 'Zkopírovat' : 'Načíst';
+  $('backup').scrollIntoView({ block: 'nearest' });
+}
+async function exportSave() {
+  if (!game) return;
+  const code = await makeCode(game.s, loadShelf());
+  showBackup('save', 'Tohle je záložní kód. Zkopíruj ho a ulož třeba do poznámek.', code);
+}
+$('save-btn').addEventListener('click', exportSave);
+$('load-btn').addEventListener('click', () => showBackup('load', 'Vlož sem záložní kód.'));
+$('backup-close').addEventListener('click', () => { $('backup').hidden = true; });
+$('backup-code').addEventListener('input', () => { loadArmed = false; if (backupMode === 'load') $('backup-go').textContent = 'Načíst'; });
+const BACKUP_ERROR = {
+  corrupt: 'Kód je poškozený nebo neúplný.', invalid: 'Kód je poškozený nebo neúplný.',
+  newer: 'Kód je z novější verze hry.', world: 'Kód patří ke starší podobě mapy a nejde načíst.', unsupported: 'Tento prohlížeč tento kód neumí otevřít.',
+};
+$('backup-go').addEventListener('click', async () => {
+  const box = $('backup-code');
+  if (backupMode === 'save') {
+    let ok = false;
+    try { await navigator.clipboard.writeText(box.value); ok = true; } catch (e) {
+      box.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { /* the text stays selected */ }
+    }
+    if (ok && game) noteBackup(game.s);
+    $('backup-msg').textContent = ok ? 'Zkopírováno. Ulož si kód na bezpečné místo.' : 'Kopírování se nepovedlo. Označ kód a zkopíruj ho ručně.';
+    return;
+  }
+  const r = await readCode(box.value);
+  if (!r.ok) { $('backup-msg').textContent = BACKUP_ERROR[r.error] || BACKUP_ERROR.corrupt; return; }
+  if (!loadArmed) { // overwriting is permanent: ask once
+    loadArmed = true;
+    $('backup-msg').textContent = 'Načtení přepíše současnou cestu. Opravdu?';
+    $('backup-go').textContent = 'Přepsat a načíst';
+    return;
+  }
+  mergeShelf(r.shelf);
+  canSave = true;
+  saveState(r.state);
+  noteBackup(r.state);
+  setSheet(false);
+  pendingNotice = 'Cesta je obnovená ze zálohy.';
+  generate(r.state.seed, r.state);
+});
+function renderReminder() { $('remind').hidden = !game || !!visitTip || !needsBackup(game.s); }
+$('remind-go').addEventListener('click', () => { setSheet(true); exportSave(); noteBackup(game.s); renderReminder(); });
+$('remind-later').addEventListener('click', () => { noteBackup(game.s); renderReminder(); });
+
 // ---- Visit screen (item 14): a scene, what happened since the last visit, and the one decision that waits ----
 
 let visiting = false;
 let visitTip = null; // the onboarding card of this visit: picked on opening, so dismissing it does not bring up the next one
 const sceneFx = createFx($('scene-fx'), $('scene'));
+new ResizeObserver(() => { if (visiting && game) renderVisit(); }).observe($('scene')); // rotation changes the scene's size
 loadSceneAssets().then(() => { if (visiting) renderVisit(); }); // the painted art; until it arrives (or if it fails) the scene is drawn from code
 const DECISION_PANELS = ['fork', 'event', 'town'];
 
@@ -1128,6 +1199,7 @@ function renderVisit() {
   $('digest-more').hidden = !s.journal.length;
   $('calm').hidden = pending || s.arrived;
   renderEnding();
+  renderReminder();
   $('calm-title').textContent = VISIT_TEXT.calmTitle;
   $('calm-text').textContent = s.arrived ? VISIT_TEXT.calmEnd : VISIT_TEXT.calm;
 }
@@ -1238,7 +1310,7 @@ function closeVisit(markSeen = true) {
   moveDecisionPanels(false);
   sceneFx.set('clear');
   if (game) { state.follow = true; refreshGame({ follow: true }); }
-  dirty = true;
+  invalidate();
 }
 $('visit-btn').addEventListener('click', openVisit);
 $('map-btn').addEventListener('click', () => closeVisit());
@@ -1272,18 +1344,20 @@ function tickAndVisit() {
 function start(saved) {
   new ResizeObserver(resize).observe(stage);
   resize();
-  requestAnimationFrame(loop);
 
   const loaded = loadState();
   let s0 = null, seed;
-  if (loaded.ok) { s0 = loaded.state; seed = s0.seed; }
+  if (loaded.ok) {
+    s0 = loaded.state; seed = s0.seed;
+    if (loaded.restored) pendingNotice = 'Uložená hra byla poškozená nebo chyběla. Obnovuji poslední dobrou kopii.';
+  }
   else {
     seed = (saved && saved.seed) || readSavedSeed() || 'long-road';
     if (loaded.error === 'newer') { canSave = false; pendingNotice = 'Uložená hra je z novější verze. Nic nepřepisuji, postup se teď neukládá.'; }
-    else if (loaded.error !== 'none') pendingNotice = 'Uloženou hru se nepodařilo načíst. Začíná nová cesta, stará záloha zůstává uložená.';
+    else if (loaded.error !== 'none') pendingNotice = 'Uloženou hru se nepodařilo načíst. Začíná nová cesta. Máš-li záložní kód, vlož ho v nabídce Svět.';
   }
 
-  const redraw = () => { dirty = true; };
+  const redraw = invalidate;
   if (document.fonts && document.fonts.load) document.fonts.load(`400 19px ${FONT}`, CZECH_GLYPHS).then(redraw, redraw);
   noticeTimer = setTimeout(dismissHint, 7000);
   generate(seed, s0);

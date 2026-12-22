@@ -6,6 +6,7 @@ export const SAVE_VERSION = 9;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
+export const PREV_KEY = 'dlouha-cesta.save.prev'; // the last save that loaded fine
 
 export function blankState(seed, nowMs) {
   return {
@@ -109,24 +110,30 @@ export function saveState(state, storage = getStorage()) {
 }
 
 // A bad or unreadable save is kept under BAD_KEY (never silently thrown away) so it can be offered for export.
+// Every save that loads fine is copied to PREV_KEY; a corrupt or missing save falls back to that copy (`restored`).
 export function loadState(storage = getStorage(), migrations = MIGRATIONS) {
-  let text;
-  try { text = storage && storage.getItem(SAVE_KEY); } catch { return { ok: false, error: 'storage' }; }
-  if (text == null) return { ok: false, error: 'none' };
+  let text, prev;
+  try { text = storage && storage.getItem(SAVE_KEY); prev = storage && storage.getItem(PREV_KEY); } catch { return { ok: false, error: 'storage' }; }
+  const fallback = (error) => {
+    const r = prev == null ? null : parse(prev, migrations);
+    return r && r.ok ? { ...r, restored: error } : { ok: false, error };
+  };
+  if (text == null) return fallback('none');
   const r = parse(text, migrations);
   if (!r.ok) {
     try { if (r.error !== 'newer') storage.setItem(BAD_KEY, text); } catch { /* ignore */ }
-    return r;
+    return r.error === 'newer' ? r : fallback(r.error);
   }
-  if (r.migrated) {
-    try {
+  try {
+    if (r.migrated) {
       storage.setItem(SAVE_KEY + '.pre-migration', text);
       storage.setItem(SAVE_KEY, serialize(r.state));
-    } catch { /* ignore */ }
-  }
+    }
+    storage.setItem(PREV_KEY, serialize(r.state));
+  } catch { /* ignore */ }
   return r;
 }
 
 export function clearSave(storage = getStorage()) {
-  try { storage.removeItem(SAVE_KEY); return true; } catch { return false; }
+  try { storage.removeItem(SAVE_KEY); storage.removeItem(PREV_KEY); return true; } catch { return false; }
 }

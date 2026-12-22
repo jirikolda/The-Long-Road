@@ -327,3 +327,24 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
 .vcard#ending .fork-note { margin: 6px 0 0; color: var(--muted); }
 #heir-go:disabled { opacity: 0.45; }
 #shelf p { margin: 4px 0 0; font-size: 22px; line-height: 1.2; color: var(--muted); }
+
+/* Save safety (item 22). */
+.backup-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#backup[hidden], #remind[hidden] { display: none; }
+#backup textarea {
+  width: 100%; margin-bottom: 8px; padding: 6px 8px; font: 16px monospace; word-break: break-all; resize: none;
+  color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 0;
+  -webkit-user-select: text; user-select: text;
+}
+#remind .vlink { margin-right: 8px; }
+
+/* Landscape phones (item 23): scene beside the cards, sheets use the full height, notices stay visible. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .hint { display: block; top: 8px; }
+  .sheet { max-height: 100%; }
+  .visit { display: grid; grid-template-columns: 42% minmax(0, 1fr); align-content: start; padding-bottom: 8px; }
+  .visit > * { grid-column: 2; margin-left: 0; }
+  .visit > .vcard:not([hidden]):first-of-type { margin-top: 8px; }
+  .visit > .scene { grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 0; align-self: start; height: calc(100dvh - 170px); min-height: 130px; border-bottom: 0; border-right: 2px solid var(--line); }
+  .scene .wx-text small { display: none; }
+}

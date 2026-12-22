@@ -114,6 +114,13 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - UI: an ending card on the visit screen (pick, then confirm); the confirm starts a random new seed. The arrival scene shows the people who made it, their keepsakes, and bunting if nobody is missing. Arriving with the page open opens the visit.
 - Not done: the new Czech texts are not proofread; the live artifact has not been republished.
 
+### Added in step 14 (Phase 5, items 22-23)
+- `backup.js`: backup code (`CT1:` gzip, `CT0:` plain with checksum) holding the save and the trophy shelf; export and import in the "Svět" sheet; a reminder card on the visit screen after a quarter, half, three quarters and arrival.
+- `state.js`: the last save that loaded fine is kept under `dlouha-cesta.save.prev` and used when the main save is corrupt or missing.
+- Performance: the map is drawn only when something changed, device pixel ratio capped at 2, the painted map is reused for the same seed, hidden weather layers are not painted.
+- Accessibility: sheets make the background inert, notices are announced, no momentum scrolling under reduced motion. Landscape phones: visit screen in two columns.
+- Checked in headless Chrome at 390x780 and 740x360. Not tested on a real low-end phone or with a screen reader. New Czech texts are not proofread; the live artifact has not been republished (it needs `js/backup.js`).
+
 ### Czech proofreading
 - `proofread/texty-cs.md` lists every Czech text with a number; `node tools/proofread-cs.mjs apply <file>` writes corrected lines back (`map.json` holds the positions). Apply edits before changing the sources, or run `extract` again and renumber.
 
@@ -189,8 +196,8 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
 
 ### Phase 5: Polish and safety
-- [ ] 22. Save safety: export and import code (save and load icon on world screen), a gentle reminder to back up after big milestones, handling of corrupt or missing saves.
-- [ ] 23. Accessibility, low-end phone performance (cache the map image, limit redraws), landscape check.
+- [x] 22. Save safety: export and import code (save and load icon on world screen), a gentle reminder to back up after big milestones, handling of corrupt or missing saves.
+- [x] 23. Accessibility, low-end phone performance (cache the map image, limit redraws), landscape check.
 - [ ] 24. Graphical trophies (generated from seed) with popup stats from the ending
 - [ ] 25. Randomly generated story for world beginnings.
 - [ ] 26. Splash screen for loading the game and for starting a new journey.

@@ -95,6 +95,7 @@ export function createFx(canvas, host) {
     if (!last) { last = now; return; } // the first frame only sets the clock (rAF timestamps are the one time base used)
     acc += Math.max(0, now - last); last = now;
     if (acc < FRAME_MS) return;
+    if (canvas.offsetParent === null) { acc = 0; return; } // hidden layer: nothing to paint
     const dt = Math.min(acc, 100); acc = 0;
     // Cross-fade: fade the old weather out, swap, fade the new one in.
     if (next !== undefined && next !== null && next !== cfg) {
