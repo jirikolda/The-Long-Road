@@ -1,4 +1,4 @@
-# Dlouhá cesta: české texty ke korektuře
+# Cestou Tam: české texty ke korektuře
 
 Opravte text za číslem a číslo neměňte. Stačí mi poslat jen změněné řádky.
 
@@ -7,9 +7,9 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ## index.html
 
-- **1** · Dlouhá cesta
+- **1** · Cestou Tam
 - **2** · Pixelartová mapa světa pro pomalou denní hru s karavanou, navržená pro telefony. Každý klíč světa vytvoří novou krajinu s lesy, pouštěmi, jezery, horami a bludištěm polních cest mezi pojmenovanými městy. Mapu posouváš a přibližuješ prstem, klepnutím na město zobrazíš jeho cesty a vyzkoušíš ukázkovou trasu. Připomíná generátor map retro fantasy světů.
-- **3** · Dlouhá cesta
+- **3** · Cestou Tam
 - **4** · Posádka
 - **5** · Posádka
 - **6** · Deník
@@ -2959,6 +2959,6 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ## manifest.webmanifest
 
-- **1747** · Dlouhá cesta
-- **1748** · Dlouhá cesta
+- **1747** · Cestou Tam
+- **1748** · Cestou Tam
 - **1749** · Pomalá denní hra o karavaně na dlouhé cestě.

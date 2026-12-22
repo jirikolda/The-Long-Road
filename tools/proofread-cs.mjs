@@ -85,7 +85,7 @@ async function extract() {
 
   items.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start));
   const out = [
-    '# Dlouhá cesta: české texty ke korektuře', '',
+    '# Cestou Tam: české texty ke korektuře', '',
     'Opravte text za číslem a číslo neměňte. Stačí mi poslat jen změněné řádky.', '',
     'Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|šel|šla}` mužský a ženský tvar (ten můžete opravit), `${...}` doplňuje program.', '',
   ];

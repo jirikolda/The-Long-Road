@@ -1,4 +1,4 @@
-# Dlouhá cesta (Long Road): roadmap and handoff
+# Cestou Tam (The Way There): roadmap and handoff
 
 A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly on phones. A caravan crosses a procedurally generated land over 60-90 real days. Time does the work while the player is away; each visit shows a surprise and asks for one small, permanent decision.
 

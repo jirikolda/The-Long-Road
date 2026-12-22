@@ -1,6 +1,6 @@
 {
-  "name": "Dlouhá cesta",
-  "short_name": "Dlouhá cesta",
+  "name": "Cestou Tam",
+  "short_name": "Cestou Tam",
   "description": "Pomalá denní hra o karavaně na dlouhé cestě.",
   "lang": "cs",
   "start_url": "./index.html",
