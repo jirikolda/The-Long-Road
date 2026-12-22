@@ -21,19 +21,6 @@ const PAL_HEX = {
 };
 const BIOME_PAL = ['deep', 'water', 'sand', 'plains', 'forest', 'desert', 'hills', 'marsh', 'mountain', 'snow'];
 
-export const LEGEND = [
-  { label: 'Pláně', color: PAL_HEX.plains[0] },
-  { label: 'Les', color: PAL_HEX.forest[0] },
-  { label: 'Kopce', color: '#8aac55' },
-  { label: 'Hory', color: '#a39c8c' },
-  { label: 'Sníh', color: PAL_HEX.snow[2] },
-  { label: 'Poušť', color: PAL_HEX.desert[0] },
-  { label: 'Bažina', color: PAL_HEX.marsh[0] },
-  { label: 'Jezero', color: PAL_HEX.water[0] },
-  { label: 'Moře', color: PAL_HEX.deep[0] },
-  { label: 'Cesta', color: '#d9b97a' },
-];
-
 const rgbCache = new Map();
 export function rgb(hex) {
   let c = rgbCache.get(hex);

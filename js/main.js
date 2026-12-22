@@ -1,7 +1,7 @@
 // Browser side: draws the pre-rendered world to a canvas, handles pan/zoom/tap, and fills the HUD.
 
 import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
-import { buildMapImage, TILE, LEGEND } from './mapimage.js';
+import { buildMapImage, TILE } from './mapimage.js';
 import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
@@ -909,29 +909,6 @@ $('fork-go').addEventListener('click', () => {
 
 // ---- World lifecycle --------------------------------------------------------------------
 
-function renderStats(w) {
-  const s = w.stats;
-  const a = w.towns[w.start].name, b = w.towns[w.dest].name;
-  $('stats').innerHTML =
-    `<b>${s.towns}</b> ${plural(s.towns, 'město', 'města', 'měst')} · ` +
-    `<b>${s.roads}</b> ${plural(s.roads, 'cesta', 'cesty', 'cest')} · ` +
-    `<b>${s.junctions}</b> ${plural(s.junctions, 'křižovatka', 'křižovatky', 'křižovatek')} · ` +
-    `<b>${s.deadEnds}</b> ${plural(s.deadEnds, 'slepá ulička', 'slepé uličky', 'slepých uliček')}<br>` +
-    `Cesta vede z města <b>${a}</b> do města <b>${b}</b>, nejkratší trasa má <b>${km(s.routeLength)}</b>.`;
-}
-
-function renderLegend() {
-  const ul = $('legend');
-  ul.textContent = '';
-  [...LEGEND, { label: 'Trasa', color: ROUTE_COLOR }].forEach((l) => {
-    const li = document.createElement('li');
-    const sw = document.createElement('i');
-    sw.style.background = l.color;
-    li.append(sw, l.label);
-    ul.append(li);
-  });
-}
-
 let pendingHeir = null; // chosen on the ending card, used by the next new journey
 
 function build(seed, s0) {
@@ -948,7 +925,6 @@ function build(seed, s0) {
   state.mapCanvas = off;
   state.selected = -1;
   $('card').hidden = true;
-  renderStats(world);
 
   const g = buildGraph(world);
   let s = s0 && s0.seed === seed && s0.start === g.startNode && s0.dest === g.destNode ? s0 : null;
@@ -1294,7 +1270,6 @@ function tickAndVisit() {
 }
 
 function start(saved) {
-  renderLegend();
   new ResizeObserver(resize).observe(stage);
   resize();
   requestAnimationFrame(loop);

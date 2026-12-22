@@ -1,5 +1,5 @@
 /* Phone-first layout: slim header, full-bleed map, a bottom bar of layer toggles, and a "Svět" sheet
-   for seed, stats and legend. Single dark theme by choice: the map is the page and carries its own palette.
+   for the seed and the trophy shelf. Single dark theme by choice: the map is the page and carries its own palette.
    Jersey 10 for all UI: a pixel face with Czech diacritics. It has one weight and a small x-height,
    so sizes run larger than usual and bold is never requested (it would be faked and blur the pixels). */
 :root {
@@ -173,7 +173,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .sheet h3 { margin: 20px 0 8px; font-size: 22px; color: var(--muted); }
 .sheet-head button { width: var(--tap); padding: 0; font-size: 30px; }
 
-.seedbox { display: grid; gap: 8px; }
+.seedbox { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } /* a text input's own width must not widen the sheet */
 .seedbox label { font-size: 22px; color: var(--muted); }
 .seedrow { display: flex; gap: 8px; }
 .seedrow input {
@@ -183,12 +183,6 @@ button:active { transform: translateY(1px); background: var(--line); }
 }
 #go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 .wide { width: 100%; }
-
-.stats { margin: 16px 0 0; line-height: 1.45; font-variant-numeric: tabular-nums; }
-.stats b { color: var(--lantern); }
-.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; }
-.legend li { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 22px; }
-.legend i { flex: none; width: 16px; height: 16px; border: 1px solid rgba(0, 0, 0, 0.5); }
 
 .placeholder { margin: 8px 0 0; color: var(--muted); }
 .crew-route { margin: 0 0 12px; color: var(--muted); }

@@ -112,7 +112,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - `legacy.js`: the trophy shelf under its own key `dlouha-cesta.legacy` (30 newest), so a new world never erases it. Shown in the "Svět" sheet. A journey is recorded when its ending is first shown.
 - Inheritance: `newGame(g, now, heir)` and `replay(..., heir)`; save v9 stores `heir`, migration 8 to 9. A veteran takes the namesake's place in the new crew, else the last (`addVeteran` in `crew.js`), and is marked on the crew screen.
 - UI: an ending card on the visit screen (pick, then confirm); the confirm starts a random new seed. The arrival scene shows the people who made it, their keepsakes, and bunting if nobody is missing. Arriving with the page open opens the visit.
-- Not done: the new Czech texts are not proofread; the live artifact has not been republished. The "Svět" sheet is wider than a 390 px screen (older issue, the seed row).
+- Not done: the new Czech texts are not proofread; the live artifact has not been republished.
 
 ### Czech proofreading
 - `proofread/texty-cs.md` lists every Czech text with a number; `node tools/proofread-cs.mjs apply <file>` writes corrected lines back (`map.json` holds the positions). Apply edits before changing the sources, or run `extract` again and renumber.
@@ -120,7 +120,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
-- Mobile UI (`main.js`, CSS): pan with momentum, pinch zoom snapping to crisp levels, tap a town for its roads, layer toggles, "Svět" sheet with seed, stats and legend.
+- Mobile UI (`main.js`, CSS): pan with momentum, pinch zoom snapping to crisp levels, tap a town for its roads, layer toggles, "Svět" sheet with seed (world stats and the map legend were removed later).
 - Determinism tools (`rng.js`): `hashString`, `mulberry32`, stateless `hash2(x, y, seed)`, `fbm`.
 
 ## Decisions (all settled)
