@@ -74,11 +74,11 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ### SKILLS
 
-- **62** · Orientace
+- **62** · Navigace
 - **63** · Vaření
 - **64** · Opravy
 - **65** · Léčení
-- **66** · Handl
+- **66** · Obchod
 - **67** · Ochrana
 
 ### ROLES
@@ -87,8 +87,8 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **69** · Průzkumnice
 - **70** · Kuchař
 - **71** · Kuchařka
-- **72** · Kolář
-- **73** · Kolářka
+- **72** · Kovář
+- **73** · Kovářka
 - **74** · Léčitel
 - **75** · Léčitelka
 - **76** · Handlíř
@@ -106,10 +106,10 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **85** · Neváhá a rád zkouší těžší cestu.
 - **86** · Bojácný
 - **87** · Bojácná
-- **88** · Leknou se každého stínu, ale bezpečné cesty najde.
+- **88** · Lekne se každého stínu, ale bezpečné cesty najde.
 - **89** · Vznětlivý
 - **90** · Vznětlivá
-- **91** · Rychle vzplane a táhne ostatní za sebou.
+- **91** · Rychle vybouchne a strhne k tomu i ostatní.
 - **92** · Veselý
 - **93** · Veselá
 - **94** · Písní a vtipem zvedá náladu celé výpravy.
@@ -143,8 +143,8 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **122** · Pracovitý
 - **123** · Pracovitá
 - **124** · Zastane práci za dva.
-- **125** · Šetrný
-- **126** · Šetrná
+- **125** · Spořivý 
+- **126** · Spořivá
 - **127** · Počítá každý groš.
 - **128** · Štědrý
 - **129** · Štědrá
@@ -163,7 +163,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **142** · Unese, co jiní ani nezvednou.
 - **143** · Soucitný
 - **144** · Soucitná
-- **145** · Všimne si, když někomu něco chybí.
+- **145** · Všimne si, když někomu něco schází.
 - **146** · Šťastlivý
 - **147** · Šťastlivá
 - **148** · Zdá se, že mu štěstí přeje.
@@ -181,7 +181,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **160** · Cesta je důležitější než cíl.
 - **161** · Zvědavý
 - **162** · Zvědavá
-- **163** · Svede z cesty každá neznámá stezka.
+- **163** · Sveden z cesty každou neznámou stezkou.
 - **164** · Přítel lesa
 - **165** · Přítelkyně lesa
 - **166** · Mezi stromy se cítí jako doma.
@@ -482,7 +482,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ### [object Object]
 
-- **329** · V pukline skály, napůl zakryté lišejníkem, se tmavě lesklo kování malé truhličky. Nikdo ji tam neumístil nedávno.
+- **329** · V puklině skály, napůl zakryté lišejníkem, se tmavě lesklo kování malé truhličky. Nikdo ji tam neumístil nedávno.
 - **330** · _volba:_ Otevřít ji
 - **331** · _výsledek:_ Víko povolilo s vydechnutím. Uvnitř ležela hrst starých mincí a zrezivělý kompas, který pořád ukazoval na sever.
 - **332** · _volba:_ Nechat ji zavřenou
@@ -498,7 +498,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ### [object Object]
 
-- **339** · Z křoví vyběhla osamělá mula, v postroji, ale bez vozky. Zastavila se u vašeho vozu a netrpělivě zafrkala, jako by čekala, že ji někdo zaprahne.
+- **339** · Z křoví vyběhla osamělá mula, v postroji, ale bez vozky. Zastavila se u vašeho vozu a netrpělivě zafrkala, jako by čekala, že ji někdo zapřáhne.
 - **340** · _volba:_ Vzít ji s sebou
 - **341** · _výsledek:_ Mula zapřáhnutá k vozu zabrala za dva. Jídla ubylo víc, a vůz se rozjel jako nikdy předtím.
 - **342** · _volba:_ Nechat ji jít, kam chce
@@ -564,8 +564,8 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **372** · {who} {who|natáhl|natáhla} mezi dva stromy houpací síť a tvrdí, že tam „přemýšlí o cestě“. Houpe se a nikomu to nevadí, jen vozka {who|ho|ji} sleduje s nedůvěrou.
 - **373** · _volba:_ Nechat {who|ho|ji} odpočívat
 - **374** · _výsledek:_ Odpoledne bylo klidné a {who} {who|vstal|vstala} s nápadem, jak uspořádat náklad. Nebylo to špatné.
-- **375** · _volba:_ Zvednout {who|ho|ji} a dát práci
-- **376** · _výsledek:_ Nářadí se po dlouhé době pořádně prošlo. {who} {who|mrmlal|mrmlala}, ale vůz je lepší.
+- **375** · _volba:_ Zvednout {who|ho|ji} a dát {who|mu|jí} práci
+- **376** · _výsledek:_ Nářadí klepalo celé odpoledne. {who} {who|mrmlal|mrmlala}, ale vůz je lepší.
 
 ### [object Object]
 
@@ -611,7 +611,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 - **396** · {who} {who|našel|našla} u cesty ptáče s přeraženým křídlem. Drží ho v dlaních a dívá se na vás, aniž by něco {who|řekl|řekla}.
 - **397** · _volba:_ Vzít ptáče na vůz
-- **398** · _výsledek:_ Ptáče sedí v krabici u kozlíku a krmí se drobky. Mrzne všem u srdce a hřeje se hned.
+- **398** · _výsledek:_ Ptáče sedí v krabici u kozlíku a krmí se drobky. Všechny z toho hřeje u srdce.
 - **399** · _volba:_ Nechat ho přírodě
 - **400** · _výsledek:_ Ptáče zůstalo na pařezu. {who} {who|šel|šla} ještě dlouho s hlavou otočenou dozadu.
 
@@ -625,7 +625,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ### [object Object]
 
-- **406** · {who} se {who|dozvěděl|dozvěděla}, že před vámi jede jiná karavana. „Dohonit je,“ opakuje a nedá se zastavit.
+- **406** · {who} se {who|dozvěděl|dozvěděla}, že před vámi jede jiná karavana. „Dohoňme je,“ opakuje a nedá se zastavit.
 - **407** · _volba:_ Zrychlit a pokusit se je dohonit
 - **408** · _výsledek:_ Šlo se do setmění. Karavanu jste nedohonili, ale {who} {who|byl|byla} {who|spokojený|spokojená}, že se zkusilo všechno.
 - **409** · _volba:_ Zdvořile odmítnout závod
@@ -633,8 +633,8 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ### [object Object]
 
-- **411** · {who} {who|navrhl|navrhla}, že by se dalo jít kolem jezera. „Když už tu jsme,“ říká a tváří se, jako by to byla nejobyčejnější věc na světě.
-- **412** · _volba:_ Jít kolem jezera
+- **411** · {who} {who|navrhl|navrhla}, že by se dalo projít kolem jezera. „Když už tu jsme,“ říká a tváří se, jako by to byla nejobyčejnější věc na světě.
+- **412** · _volba:_ Projít se kolem jezera
 - **413** · _výsledek:_ Cesta kolem vody byla delší, ale tak krásná, že na to dlouho nikdo nezapomněl. Večer se spalo na písku.
 - **414** · _volba:_ Držet se přímé cesty
 - **415** · _výsledek:_ Jezero zůstalo za vámi, modré a nedotčené. {who} se {who|ohlédl|ohlédla} dvakrát.
@@ -773,7 +773,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 
 ### [object Object]
 
-- **479** · {who} slyší za vozem šramot. Něco se šourá v trávě a neubývá ho.
+- **479** · {who} slyší za vozem šramot. Něco se šourá v trávě a ne a ne přestat.
 - **480** · _volba:_ Vyrazit s pochodní
 - **481** · _výsledek:_ Liška s kuřecím stehnem v zubech zmizela v tmě. Škoda byla malá a smíchu bylo hodně.
 - **482** · _volba:_ Zůstat u vozu a poslouchat
