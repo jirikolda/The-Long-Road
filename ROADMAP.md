@@ -99,6 +99,9 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Measured with `tools/tune-journey.mjs` (100 seeds): about half of journeys lose someone (0.55-0.6 on average), about 1.7 injuries each; pacing unchanged.
 - Still to do: native Czech proofread of the new events. Item 19 (endings) can read `gone`, `items` and `flags`.
 
+### Czech proofreading
+- `proofread/texty-cs.md` lists every Czech text with a number; `node tools/proofread-cs.mjs apply <file>` writes corrected lines back (`map.json` holds the positions). Apply edits before changing the sources, or run `extract` again and renumber.
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
