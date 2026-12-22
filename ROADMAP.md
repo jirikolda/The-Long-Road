@@ -82,6 +82,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - A card is done when dismissed ("Rozumím") or when the visit is closed. A brand new journey opens in the visit screen.
 - Save v6: `tips` (ids already done), migration 5 to 6. A new world carries the list over, so nothing is taught twice.
 - Tests: `test/onboarding.test.mjs`. Checked in headless Chrome at 390 px with the dev time skip.
+- The destination town is never fogged (`revealDest`), and the crew screen says where the journey goes from and to.
 - Not done: the live artifact has not been republished with this step (it needs the two new files).
 
 ### What exists

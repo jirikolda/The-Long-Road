@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, tick, replay, forkOptions, roll, caravanXY, progress, TUNING } from '../js/sim.js';
-import { makeFog, revealTrail, isSeen, fogImage, FOG_RADIUS } from '../js/fog.js';
+import { makeFog, revealTrail, revealDest, isSeen, fogImage, FOG_RADIUS } from '../js/fog.js';
 import { serialize, parse, loadState, saveState, SAVE_KEY, BAD_KEY, SAVE_VERSION } from '../js/state.js';
 
 const SEEDS = ['long-road', 'a', 'b', 'c', 'd', 'e'];
@@ -312,4 +312,12 @@ test('an arrived caravan stays put however much time passes', () => {
   const later = advanceTo(g, s, 900000);
   assert.deepEqual({ ...later, step: 0 }, { ...s, step: 0 });
   assert.equal(later.step, 900000);
+});
+
+test('fog: the destination is visible from the start', () => {
+  const [w, g] = world('long-road');
+  const fog = makeFog(w.size), tile = g.nodes[g.destNode].tile;
+  assert.equal(isSeen(fog, tile), false);
+  revealDest(fog, tile);
+  assert.equal(isSeen(fog, tile), true);
 });

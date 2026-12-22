@@ -191,6 +191,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .legend i { flex: none; width: 16px; height: 16px; border: 1px solid rgba(0, 0, 0, 0.5); }
 
 .placeholder { margin: 8px 0 0; color: var(--muted); }
+.crew-route { margin: 0 0 12px; color: var(--muted); }
 .crew-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .crew-list > li { padding: 10px 12px; background: var(--panel-2); border: 2px solid var(--line); }
 .crew-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

@@ -12,7 +12,7 @@ import { mountIcons, iconSvg } from './icons.js';
 import { createFx } from './weatherfx.js';
 import { ROLES, SKILLS } from './data/crew-data.js';
 import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
-import { makeFog, revealTrail, revealHeard, fogImage, isSeen, FOG_RADIUS } from './fog.js';
+import { makeFog, revealTrail, revealHeard, revealDest, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
@@ -953,6 +953,7 @@ function build(seed, s0) {
   const fog = makeFog(world.size);
   revealTrail(fog, s.trail);
   revealHeard(fog, s.heard);
+  revealDest(fog, g.nodes[s.dest].tile);
   game = { g, s, fog, opts: null };
   forkKey = '';
   eventKey = '';
@@ -1006,6 +1007,8 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(
 
 // Crew screen: opened by the crew button or by tapping the caravan on the map. For now it only lists who is travelling and their traits.
 function renderCrew() {
+  const w = state.world;
+  $('crew-route').textContent = game ? `Karavana jede z města ${townName(w.start)} do města ${townName(w.dest)}.` : '';
   const list = $('crew-list');
   list.textContent = '';
   for (const m of (game && game.s.crew) || []) {

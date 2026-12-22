@@ -50,6 +50,11 @@ export function revealHeard(fog, heard, r = 4) {
   return changed;
 }
 
+// The journey's goal is known from the start, so the town and its surroundings are never under fog.
+export function revealDest(fog, tile, r = FOG_RADIUS) {
+  return revealAt(fog, tile % fog.size, (tile / fog.size) | 0, r);
+}
+
 export const isSeen = (fog, tile) => fog.bits[tile] === 1;
 
 // Writes an RGBA image (one pixel per tile): clear where seen, a soft two-tile edge, then thick fog.
