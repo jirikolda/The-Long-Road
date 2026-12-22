@@ -307,6 +307,11 @@ button:active { transform: translateY(1px); background: var(--line); }
 .visit .fork.collapsed .fork-body { display: block; }
 .visit .town-body { overflow: visible; }
 .calm[hidden] { display: none; }
+/* Onboarding (item 16): one card on the visit screen, one line inside a decision panel. */
+.coach { border-color: var(--lantern); }
+.coach[hidden], .coach-line[hidden] { display: none; }
+.vcard.coach p { color: var(--text); }
+.coach-line { margin: 0 0 8px; padding: 2px 8px; font-size: 21px; line-height: 1.15; border-left: 4px solid var(--lantern); background: var(--ink); }
 .vbtn { flex: 1; margin-right: 4px; }
 .bar .vbtn#visit-btn { flex: none; margin-right: auto; }
 #map-btn { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }

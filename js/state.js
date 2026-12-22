@@ -2,7 +2,7 @@
 
 import { generateCrew } from './crew.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -30,6 +30,7 @@ export function blankState(seed, nowMs) {
     towns: {}, // towns visited: { [townId]: { v: visits, rec: true once someone was hired there } }
     heard: [], // tiles of towns the caravan heard of in rumours; the fog is lifted around them
     seen: 0, // step at which the player last closed the visit screen; the journal digest shows what happened after it
+    tips: [], // onboarding cards and hints already done (see onboarding.js)
   };
 }
 
@@ -43,6 +44,8 @@ export const MIGRATIONS = {
   3: (r) => ({ ...r, v: 4, town: null, towns: {}, heard: [] }),
   // 4 -> 5: the visit screen remembers what the player has seen. Old saves count everything so far as seen.
   4: (r) => ({ ...r, v: 5, seen: isNum(r.step) ? r.step : 0 }),
+  // 5 -> 6: onboarding. Nothing is marked done: it only shows during the first three days of a journey anyway.
+  5: (r) => ({ ...r, v: 6, tips: [] }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -59,7 +62,7 @@ export function validate(s) {
     typeof s.arrived === 'boolean' &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done))) &&
-    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) &&
+    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }

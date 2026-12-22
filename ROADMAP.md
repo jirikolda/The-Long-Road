@@ -6,7 +6,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 
 - Live page (Claude artifact): https://claude.ai/artifact/L6rFVnR2MQjSwibVmtCrJY
 - Artifact slug: `9aaeb469-e714-4a2a-87cb-7bb0c4dd1645`. Get the current version with `get_artifact` before publishing; republish with `publish_files` in `patch` mode.
-- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/supplies.js`, `js/town.js`, `js/data/town-data.js`, `js/data/crew-data.js`, `js/data/events.js`, `js/data/supplies-data.js`, `test/supplies.test.mjs`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
+- Files: `index.html`, `css/style.css`, `js/main.js`, `js/worldgen.js`, `js/mapimage.js`, `js/sprites.js`, `js/rng.js`, `js/state.js`, `js/roadgraph.js`, `js/sim.js`, `js/fog.js`, `js/crew.js`, `js/events.js`, `js/supplies.js`, `js/town.js`, `js/onboarding.js`, `js/data/town-data.js`, `js/data/onboarding-data.js`, `js/data/crew-data.js`, `js/data/events.js`, `js/data/supplies-data.js`, `test/supplies.test.mjs`, `test/sim.test.mjs`, `test/crew.test.mjs`, `test/events.test.mjs` (run with `npm test`, or `node --test test/*.test.mjs`; plain `node --test test/` fails on Node 22; needs `package.json` with `"type": "module"`). Read them from the artifact, not from memory.
 - Stack: plain HTML, CSS and JS (ES modules), no framework, no backend.
 
 ### Added in step 2 (Phase 1, items 1-6)
@@ -77,6 +77,13 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Known soft spots in the art: the ford strip is a lake and the marsh reeds look like cacti; wagon detail is small at 48 px. The `fx: slanted weather` test is randomly flaky (not related).
 - Not tuned: scene height (26 vh, 110-200 px), the 6 h threshold, scene palettes.
 
+### Added in step 9 (Phase 3, item 16: onboarding)
+- `onboarding.js`, `data/onboarding-data.js`: three cards on the visit screen (welcome, supplies, crew), at most one per visit, so one visit a day sees all of them; plus one hint line inside the fork, event and town panels until the player's first such decision. Nothing shows after day 3 (`ONBOARDING.DAYS`) or after arrival.
+- A card is done when dismissed ("Rozumím") or when the visit is closed. A brand new journey opens in the visit screen.
+- Save v6: `tips` (ids already done), migration 5 to 6. A new world carries the list over, so nothing is taught twice.
+- Tests: `test/onboarding.test.mjs`. Checked in headless Chrome at 390 px with the dev time skip.
+- Not done: the live artifact has not been republished with this step (it needs the two new files).
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
@@ -139,7 +146,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 ### Phase 3: The daily visit
 - [x] 14. Visit screen: small illustrated scene (biome, in-game weather, in-game time of day), journal of what happened, one decision, a calm "come back later" state.
 - [ ] 15. Pixel scenes and ambient animation, one orchestrated moment rather than scattered effects.
-- [ ] 16. Onboarding: the first three days teach the loop without a wall of text.
+- [x] 16. Onboarding: the first three days teach the loop without a wall of text.
 - [x] 17. Icons for different types of events (crew, biome, town, crossroads) next to journal. (20 px sprites from `icons/ui`, `LINE_ICONS` in `visit-data.js`; also supplies and arrival.)
 
 ### Phase 4: Long-term arc

@@ -56,6 +56,7 @@
       </div>
       <p class="fork-sub" id="fork-timer"></p>
       <div class="fork-body">
+        <p class="coach-line" id="fork-hint" hidden></p>
         <ul class="fork-opts" id="fork-opts"></ul>
         <button type="button" id="fork-go" disabled>Vyrazit touto cestou</button>
         <p class="fork-note">Volba je trvalá.</p>
@@ -67,6 +68,7 @@
       </div>
       <p class="fork-sub" id="event-timer"></p>
       <p class="event-text" id="event-text"></p>
+      <p class="coach-line" id="event-hint" hidden></p>
       <ul class="fork-opts" id="event-opts"></ul>
       <button type="button" id="event-go" disabled>Rozhodnout</button>
       <p class="fork-note">Volba je trvalá.</p>
@@ -77,6 +79,7 @@
         <span class="town-size" id="town-meta"></span>
       </div>
       <p class="fork-sub" id="town-timer"></p>
+      <p class="coach-line" id="town-hint" hidden></p>
       <div class="town-body" id="town-body"></div>
       <button type="button" id="town-go">Vyrazit dál</button>
     </section>
@@ -91,6 +94,11 @@
         </div>
         <div class="scene-cap" id="scene-cap"></div>
       </div>
+      <section class="vcard coach" id="coach" aria-labelledby="coach-title" hidden>
+        <h2 id="coach-title"></h2>
+        <p id="coach-text"></p>
+        <button type="button" class="vlink" id="coach-ok"></button>
+      </section>
       <section class="vcard" id="digest" aria-labelledby="digest-title">
         <h2 id="digest-title">Od poslední návštěvy</h2>
         <ul class="vlines" id="digest-lines"></ul>

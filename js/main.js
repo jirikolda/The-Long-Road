@@ -18,6 +18,8 @@ import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
+import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
+import { TIP_OK } from './data/onboarding-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
@@ -603,6 +605,7 @@ function updateFork() {
     buildForkOptions();
     $('fork-go').disabled = true;
   }
+  showHint('fork');
   panel.hidden = false;
   panel.classList.toggle('collapsed', !state.forkOpen);
   $('fork-toggle').setAttribute('aria-expanded', String(state.forkOpen));
@@ -641,6 +644,7 @@ function updateEvent() {
     });
     $('event-go').disabled = true;
   }
+  showHint('event');
   panel.hidden = false;
   $('event-timer').textContent = crewTimerText(s.event.since);
 }
@@ -673,6 +677,7 @@ function townAct(act, msg, home = false) {
   if (!game || !game.s.town) return;
   const n = townDo(game.g, game.s, act);
   if (!n) return;
+  markTip(n, 'town');
   game.s = n;
   persistGame();
   if (home) state.townView = 'menu';
@@ -776,12 +781,20 @@ function renderTown() {
   }
 }
 
+// The onboarding line inside a decision panel.
+function showHint(kind) {
+  const el = $(kind + '-hint'), text = hintFor(game.s, kind);
+  el.textContent = text;
+  el.hidden = !text;
+}
+
 // Builds the screen when the caravan has just stopped; later calls repaint it. The map card gives way to the panel.
 function updateTown() {
   const s = game.s, panel = $('town');
   if (!s.town) { townKey = ''; state.townView = 'menu'; panel.hidden = true; return; }
   const key = s.town.node + ':' + s.town.since;
   if (key !== townKey) { townKey = key; state.townView = 'menu'; select(-1); }
+  showHint('town');
   panel.hidden = false;
   renderTown();
 }
@@ -790,6 +803,7 @@ $('town-go').addEventListener('click', () => {
   if (!game || !game.s.town) return;
   const n = townLeave(game.g, game.s);
   if (!n) return;
+  markTip(n, 'town');
   game.s = n;
   persistGame();
   state.follow = true;
@@ -865,6 +879,7 @@ $('event-go').addEventListener('click', () => {
   const n = chooseEvent(game.g, game.s, state.eventSel);
   if (!n) return;
   const out = describeOutcome(ev, state.eventSel, game.s.crew, b);
+  markTip(n, 'event');
   game.s = n;
   persistGame();
   state.follow = true;
@@ -876,6 +891,7 @@ $('fork-go').addEventListener('click', () => {
   const o = game.opts[state.forkSel];
   const n = choose(game.g, game.s, o.edge, o.dir);
   if (!n) return;
+  markTip(n, 'fork');
   game.s = n;
   persistGame();
   state.follow = true;
@@ -931,6 +947,7 @@ function build(seed, s0) {
       pendingNotice = 'Uložená cesta nesedí k této mapě. Začíná nová, stará zůstává stranou.';
     }
     s = newGame(g, Date.now());
+    if (game) s.tips = [...game.s.tips]; // a new world does not teach the same things again
     if (canSave) saveState(s);
   }
   const fog = makeFog(world.size);
@@ -955,7 +972,7 @@ function generate(seed, s0 = null) {
     if (visiting) closeVisit(false);
     build(clean, s0);
     $('busy').hidden = true;
-    if (game && shouldOpen(game.s)) openVisit();
+    if (game && (shouldOpen(game.s) || (game.s.step === 0 && nextTip(game.s)))) openVisit(); // a brand new journey starts in the visit
     if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
   }, 30));
 }
@@ -1049,6 +1066,7 @@ document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('clic
 // ---- Visit screen (item 14): a scene, what happened since the last visit, and the one decision that waits ----
 
 let visiting = false;
+let visitTip = null; // the onboarding card of this visit: picked on opening, so dismissing it does not bring up the next one
 const sceneFx = createFx($('scene-fx'), $('scene'));
 loadSceneAssets().then(() => { if (visiting) renderVisit(); }); // the painted art; until it arrives (or if it fails) the scene is drawn from code
 const DECISION_PANELS = ['fork', 'event', 'town'];
@@ -1105,6 +1123,23 @@ function renderVisit() {
   $('calm-text').textContent = s.arrived ? VISIT_TEXT.calmEnd : VISIT_TEXT.calm;
 }
 
+function renderCoach() {
+  $('coach').hidden = !visitTip;
+  if (!visitTip) return;
+  const w = state.world;
+  $('coach-title').textContent = visitTip.title;
+  $('coach-text').textContent = tipText(visitTip, townName(w.start), townName(w.dest));
+  $('coach-ok').textContent = TIP_OK;
+}
+// The card counts as read once it is dismissed or the visit is closed.
+function finishTip() {
+  if (!visitTip || !game) return;
+  markTip(game.s, visitTip.id);
+  visitTip = null;
+  persistGame();
+}
+$('coach-ok').addEventListener('click', () => { finishTip(); renderCoach(); $('map-btn').focus({ preventScroll: true }); });
+
 function openVisit() {
   if (!game || visiting) return;
   closeSheets();
@@ -1116,6 +1151,8 @@ function openVisit() {
   $('map-btn').hidden = false;
   moveDecisionPanels(true);
   $('visit').scrollTop = 0;
+  visitTip = nextTip(game.s);
+  renderCoach();
   renderVisit();
   $('map-btn').focus({ preventScroll: true });
 }
@@ -1124,6 +1161,8 @@ function openVisit() {
 function closeVisit(markSeen = true) {
   if (!visiting) return;
   visiting = false;
+  if (markSeen) finishTip();
+  visitTip = null;
   if (markSeen && game) { game.s.seen = game.s.step; persistGame(); }
   stage.classList.remove('visiting');
   document.body.classList.remove('visiting');
