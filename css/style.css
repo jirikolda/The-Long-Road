@@ -200,6 +200,9 @@ button:active { transform: translateY(1px); background: var(--line); }
 .crew-traits { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 22px; line-height: 1.2; }
 .crew-traits b { font-weight: 400; color: var(--text); }
 .crew-traits span { color: var(--muted); }
+.crew-list > li.gone { opacity: 0.55; border-style: dashed; }
+.crew-status { margin: 6px 0 0; font-size: 22px; color: var(--muted); }
+.crew-status.hurt { color: #ff8a5c; }
 
 @media (min-width: 640px) {
   .sheet { left: 50%; right: auto; width: 440px; transform: translateX(-50%); border: 2px solid var(--lantern); border-bottom: 0; }

@@ -145,26 +145,31 @@ export function crewPick(g, s) {
   return { ...opts[index], who };
 }
 
+// An event's effect, with what it did to people written into the journal.
+function affect(s, eff, bind, k) {
+  for (const [t, id] of applyEffect(s, eff, bind)) log(s, k, t, id);
+}
+
 // ---- Events: drawn on a slot step while moving; one with choices halts the caravan until someone chooses ----
 
 function maybeEvent(g, s, k) {
   if (roll(g.seedInt, k, SALT.chance) >= TUNING.EVENT_CHANCE) return;
   const deck = deckOf(g);
   const tile = legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, choiceWeight: TUNING.CHOICE_WEIGHT };
+  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, items: s.items, flags: s.flags, choiceWeight: TUNING.CHOICE_WEIGHT };
   const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
   if (!d) return;
   const ev = findEvent(deck, d.id), used = s.evs[d.id];
   s.evs[d.id] = [k, (used ? used[1] : 0) + 1];
   log(s, k, 'ev', d.id, { w: d.who, w2: d.who2 });
   if (ev.choices && ev.choices.length) s.event = { id: d.id, since: k, w: d.who, w2: d.who2 };
-  else applyEffect(s, ev.effect, { who: d.who, who2: d.who2 });
+  else affect(s, ev.effect, { who: d.who, who2: d.who2 }, k);
 }
 
 function resolveEvent(g, s, ev, i, k, by, speaker) {
   const b = s.event;
-  applyEffect(s, ev.choices[i].effect, { who: b.w, who2: b.w2 });
   log(s, k, 'evr', ev.id, { c: i, by, w: b.w, w2: b.w2 });
+  affect(s, ev.choices[i].effect, { who: b.w, who2: b.w2 }, k);
   s.decisions.push(by === 'c' ? { s: k, ev: ev.id, i, by, w: speaker } : { s: k, ev: ev.id, i, by });
   s.event = null;
 }
@@ -180,6 +185,7 @@ export function chooseEvent(g, s, i) {
 
 function stepOnce(g, s) {
   const k = s.step;
+  for (const m of s.crew) if (m.hurt && k >= m.hurt) { delete m.hurt; log(s, k, 'well', m.id); }
   if (s.town && k - s.town.since >= TUNING.TOWN_DELAY_STEPS) crewTown(g, s, k);
   if (s.wait && k - s.wait.since >= TUNING.CREW_DELAY_STEPS) applyChoice(g, s, crewPick(g, s), k, 'c');
   if (s.event) {

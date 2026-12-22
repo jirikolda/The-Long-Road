@@ -2,7 +2,7 @@
 
 import { generateCrew } from './crew.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -25,6 +25,8 @@ export function blankState(seed, nowMs) {
     journal: [], // compact records, text is made later from data files
     decisions: [], // road: { s: step, n: node, e: edge, d: dir, by: 'p' player | 'c' crew }; event: { s, ev: id, i: choice, by }
     event: null, // { id, since, w, w2 } while the caravan waits on an event choice (w, w2: crew ids named in the text)
+    items: [], // keepsakes collected from events (js/data/items-data.js)
+    flags: {}, // choices events remember: { [id]: { s: step, w, w2 } }
     evs: {}, // events seen: { [id]: [lastStep, count] }, drives cooldowns and once-per-run
     town: null, // { node, since, back, done, rum } while the caravan stands in a town and waits for what to do there (see town.js)
     towns: {}, // towns visited: { [townId]: { v: visits, rec: true once someone was hired there } }
@@ -46,6 +48,8 @@ export const MIGRATIONS = {
   4: (r) => ({ ...r, v: 5, seen: isNum(r.step) ? r.step : 0 }),
   // 5 -> 6: onboarding. Nothing is marked done: it only shows during the first three days of a journey anyway.
   5: (r) => ({ ...r, v: 6, tips: [] }),
+  // 6 -> 7: long-term outcomes. Nothing collected or remembered yet; everyone in the crew is still travelling.
+  6: (r) => ({ ...r, v: 7, items: [], flags: {} }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -62,7 +66,7 @@ export function validate(s) {
     typeof s.arrived === 'boolean' &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done))) &&
-    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) &&
+    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }

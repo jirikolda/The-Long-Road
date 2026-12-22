@@ -3,17 +3,17 @@
 // function of the step sequence alone and any replay or catch-up agrees. Crew choices never read these numbers.
 // Trade-offs, no game over: low stores slow the caravan and sour the mood, but the pace never reaches zero.
 
+import { active, bestSkill as best } from './crew.js';
 import { SUPPLY, FORAGE_FOOD, WATER_FIND, THIRST, WEAR, WEATHER_SUPPLY } from './data/supplies-data.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const best = (crew, k) => crew.reduce((a, m) => Math.max(a, (m.skills && m.skills[k]) || 0), 0);
 const at = (table, biome) => (typeof table[biome] === 'number' ? table[biome] : table[3]); // unknown biome: plains
 
 // What the crew's skills and the land do per day, before the step is applied. Exported so the UI and the tests
 // can show "per day" numbers without running the sim. Returns { eat, forage, drink, find, wear, repair }.
 export function dailyRates(crew, biome, wx = {}) {
   const w = WEATHER_SUPPLY[wx.id] || {};
-  const heads = crew.length;
+  const heads = active(crew).length;
   return {
     eat: SUPPLY.FOOD_PER_HEAD * heads * (1 - SUPPLY.COOK_SAVING * best(crew, 'cook')),
     forage: at(FORAGE_FOOD, biome) * (SUPPLY.FORAGE_NAV[0] + SUPPLY.FORAGE_NAV[1] * best(crew, 'nav')),

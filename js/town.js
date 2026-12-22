@@ -11,13 +11,12 @@
 //          { a: 'recruit' } { a: 'rumour' }
 
 import { hash2 } from './rng.js';
-import { pickSpeaker, generateRecruit } from './crew.js';
+import { pickSpeaker, generateRecruit, active, bestSkill as best } from './crew.js';
 import { BIOME_LABEL, B } from './worldgen.js';
 import { TOWN, SIZES, PRICE_BIOME, RUMOURS, COMPASS } from './data/town-data.js';
 
 const SALT = { size: 41001, price: 41002, trade: 41003, recruit: 41004, kind: 41005, pick: 41006, tale: 41007 };
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const best = (crew, k) => crew.reduce((a, m) => Math.max(a, (m.skills && m.skills[k]) || 0), 0);
 const visits = (s, id) => (s.towns && s.towns[id] ? s.towns[id].v : 0);
 
 export const compassIndex = (dx, dy) => (Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8;
@@ -36,7 +35,7 @@ export function townInfo(g, townId, crew = []) {
   const recruit = hash2(townId, SALT.recruit, g.seedInt) < size.recruit;
   return {
     id: townId, size, price, sell,
-    inn: TOWN.INN_PER_HEAD * Math.max(1, crew.length),
+    inn: TOWN.INN_PER_HEAD * Math.max(1, active(crew).length),
     hirePrice: Math.round(TOWN.RECRUIT_BASE * size.price),
     hasRecruit: recruit,
   };
@@ -78,7 +77,7 @@ export function canTown(g, s, act) {
       if (t.done.includes('rest')) return no('done');
       return coin >= info.inn ? { ok: true } : no('coin');
     case 'recruit':
-      if (s.crew.length >= TOWN.CREW_MAX) return no('crowded');
+      if (active(s.crew).length >= TOWN.CREW_MAX) return no('crowded');
       if (!candidate(g, s, t.node)) return no('nobody');
       return coin >= info.hirePrice ? { ok: true } : no('coin');
     case 'rumour': return t.done.includes('rumour') ? no('done') : { ok: true };
@@ -106,13 +105,13 @@ export function applyTown(g, s, act) {
       break;
     case 'camp':
       res.morale = clamp(res.morale + TOWN.CAMP_MORALE, 0, 100);
-      for (const m of s.crew) m.morale = clamp(m.morale + TOWN.CAMP_MORALE, 0, 100);
+      for (const m of active(s.crew)) m.morale = clamp(m.morale + TOWN.CAMP_MORALE, 0, 100);
       t.done.push('rest');
       break;
     case 'inn':
       res.coin -= info.inn;
       res.morale = clamp(res.morale + TOWN.INN_MORALE, 0, 100);
-      for (const m of s.crew) m.morale = clamp(m.morale + TOWN.INN_CREW_MORALE, 0, 100);
+      for (const m of active(s.crew)) { m.morale = clamp(m.morale + TOWN.INN_CREW_MORALE, 0, 100); delete m.hurt; } // a proper bed mends injuries
       t.done.push('rest');
       break;
     case 'recruit': {

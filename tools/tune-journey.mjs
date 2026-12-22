@@ -41,7 +41,7 @@ function visit(g, s) {
 
 function journey(g, every) {
   let s = newGame(g, 0);
-  const n = { ev: 0, evr: 0, fork: 0, town: 0 };
+  const n = { ev: 0, evr: 0, fork: 0, town: 0, left: 0, hurt: 0 };
   let last = -1;
   const count = () => {
     // The journal is trimmed to JOURNAL_MAX, so count it as it grows.
@@ -55,6 +55,8 @@ function journey(g, every) {
     count();
   }
   const end = s.journal.find((j) => j.t === 'end');
+  n.gone = s.crew.filter((m) => m.gone !== undefined).length;
+  n.fate = s.journal.length && s.decisions.filter((d) => String(d.ev).startsWith('ft-')).length;
   return { days: end ? end.s / DAY : MAX_DAYS, arrived: s.arrived, ...n };
 }
 
@@ -72,4 +74,7 @@ for (const [name, every] of Object.entries(PLAYERS)) {
   const inside = d.filter((x) => x >= 60 && x <= 120).length / d.length;
   console.log(name.padEnd(8), '         ', [0, 0.05, 0.25, 0.5, 0.75, 0.95, 1].map((p) => String(Math.round(q(d, p))).padStart(4)).join(' '),
     ` | ${String(Math.round(inside * 100)).padStart(7)} % |          ${per('ev')}   ${per('evr')}    ${per('fork')}  ${per('town')}`);
+  const avg = (k) => (runs.reduce((a, r) => a + r[k], 0) / runs.length).toFixed(2);
+  const some = Math.round((100 * runs.filter((r) => r.gone).length) / runs.length);
+  console.log(`           per journey: injuries ${avg('hurt')}, departures ${avg('left')} (${some} % of journeys lose someone), long-term choices ${avg('fate')}`);
 }

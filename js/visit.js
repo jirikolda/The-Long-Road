@@ -78,6 +78,10 @@ function lineOf(rec, ctx) {
       const out = describeOutcome(ev, rec.c, s.crew, { who: rec.w, who2: rec.w2 });
       return mk('event', (rec.by === 'c' ? LINE_TEXT.crewDecided : '') + out, eventIcon(ev));
     }
+    case 'left': case 'hurt': case 'well': {
+      const m = s.crew.find((x) => x.id === rec.n);
+      return m ? mk(rec.t, fill(LINE_TEXT[rec.t], { name: m.name })) : null;
+    }
     case 'town': return mk('town', fill(LINE_TEXT.town, { town: townName(rec.n) }));
     case 'end': return mk('end', fill(LINE_TEXT.end, { town: townName(rec.n) }));
     case 'fork': return s.wait && s.wait.since === rec.s ? null : mk('road', LINE_TEXT.fork);

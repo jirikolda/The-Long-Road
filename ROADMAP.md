@@ -91,6 +91,14 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Result on 200 seeds (median days, share within 60-120): never decides 114 (55 %), once a day 89 (81 %), twice a day 69 (59 %). Before (60 seeds): 410 (0 %), 174 (3 %), 121 (50 %). About 1.6 events and 0.5 event choices a day for a daily player.
 - Still open: the spread is wide (once a day: 5th to 95th percentile 64-161 days), mostly from detours and waiting. The simulated player is a guess (shortest road 70 % of the time, else random), so check against real play.
 
+### Added in step 11 (Phase 4, item 18.b: long-term outcomes)
+- Nobody dies. Someone who cannot go on stays in `s.crew` with `gone: step`, so old journal lines still name them. Use `active(crew)` (travelling) or `fit(crew)` (travelling and not injured) from `crew.js`, never `s.crew` directly, for anything a person does or costs. The caravan never drops below `MIN_CREW` (3); town recruiting can replace people.
+- Injuries: `m.hurt` = step when it is over. The person's skills do not count and they are skipped by skill events. It ends by itself, at an inn, or through an event.
+- Events gained effects `item`, `drop`, `flag`, `hurt`, `heal`, `leave` and conditions `has`, `lacks`, `flag`, `unflag`, `after`, `same`, `hurt` (header of `events.js`). Items are in `data/items-data.js`, 26 new events in `data/events-fate.js`.
+- Save v7 (`items`, `flags`). Crew screen: departed members last and dimmed, injuries marked, found items listed. Journal lines for leaving, injury and recovery.
+- Measured with `tools/tune-journey.mjs` (100 seeds): about half of journeys lose someone (0.55-0.6 on average), about 1.7 injuries each; pacing unchanged.
+- Still to do: native Czech proofread of the new events. Item 19 (endings) can read `gone`, `items` and `flags`.
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
@@ -158,7 +166,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 
 ### Phase 4: Long-term arc
 - [x] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.
-- [ ] 18.b Meaningful long-term outcomes feom events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
+- [x] 18.b Meaningful long-term outcomes from events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
 - [ ] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
 - [ ] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
 - [ ] 21. Collection layer: atlas of places seen, crew gallery, rare finds.

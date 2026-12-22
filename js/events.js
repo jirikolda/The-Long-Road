@@ -12,6 +12,11 @@
 //               trait:    'id'             someone with this trait; they become {who}
 //               skill:    { fix: 4 }       someone with at least this skill; they become {who}
 //               pair:     { rel: [lo, hi] }  two people whose relationship is in range: {who}, {who2}
+//               has: 'item'        the caravan carries it (js/data/items-data.js);  lacks: 'item'  it does not
+//               flag: 'id'         an earlier effect set it;  unflag: 'id'  none did
+//               after: days        with flag: at least this long ago
+//               same: true         with flag: {who}, {who2} are the people named when it was set (both still travelling)
+//               hurt: true         someone injured; they become {who}
 //   weight    relative chance among the events that fit (default 1)
 //   once      true: at most once per run
 //   cooldown  steps before it may happen again (a day is 144)
@@ -19,10 +24,13 @@
 //   choices   [{ cs, out, effect, pref, weight }] label, outcome text, effect, trait leanings for the crew's pick
 //             (pref: { bold: 3, cautious: 0.3 } multiplies the weight when the speaker has that trait)
 // Effect: { res: { food: -5 }, crew: { who: { morale: -5 }, who2: {...}, all: { morale: 2 } }, rel: [['who', 'who2', -1]] }
+//         item: 'id' gained · drop: 'id' used up · flag: 'id' remembered · hurt: { who: days } · heal: 'who'|'who2'|'all'
+//         leave: 'who'|'who2' cannot go on (kept in the crew with `gone`). Events that can do this wait for more than MIN_CREW people.
 // Placeholders: {who} {who2} name · {who|zeptal|zeptala} masculine|feminine · {who.role} role noun (Kuchař / Kuchařka).
 // Names never decline, so write them only in the nominative.
 
-import { TRAIT_BY_ID, pickSpeaker } from './crew.js';
+import { TRAIT_BY_ID, pickSpeaker, active, MIN_CREW } from './crew.js';
+import { ITEMS } from './data/items-data.js';
 import { ROLES, SKILLS } from './data/crew-data.js';
 
 export const RES_KEYS = ['food', 'water', 'morale', 'cart', 'coin'];
@@ -48,14 +56,20 @@ function usage(ev) {
 
 function matches(w, m) {
   if (w.trait && !m.traits.includes(w.trait)) return false;
+  if (w.hurt && !m.hurt) return false;
+  if (w.skill && m.hurt) return false;
   if (w.skill) for (const k of Object.keys(w.skill)) if ((m.skills[k] || 0) < w.skill[k]) return false;
   return true;
 }
 
 // Possible [who, who2] bindings, ids or -1 when nobody is named. Empty list: the event cannot happen now.
-function bindings(ev, crew) {
-  const w = ev.when || {}, u = usage(ev);
-  if (!(u.who || u.who2 || w.trait || w.skill || w.pair)) return [[-1, -1]];
+function bindings(ev, everyone, flags) {
+  const w = ev.when || {}, u = usage(ev), crew = active(everyone);
+  if (w.same) {
+    const f = flags[w.flag], here = (id) => crew.some((m) => m.id === id);
+    return f && here(f.w) && (!u.who2 || here(f.w2)) ? [[f.w, u.who2 ? f.w2 : -1]] : [];
+  }
+  if (!(u.who || u.who2 || w.trait || w.skill || w.pair || w.hurt)) return [[-1, -1]];
   if (!crew.length) return [];
   if (w.pair) {
     const [lo, hi] = w.pair.rel, out = [];
@@ -74,7 +88,18 @@ function bindings(ev, crew) {
 
 const inRange = (v, r) => v >= r[0] && v <= r[1];
 
-// ctx: { step, biome, progress, res, weather, crew }. evs: { [id]: [lastStep, count] } from the save.
+const canLeave = (ev) => !!(ev.effect && ev.effect.leave) || (ev.choices || []).some((c) => c.effect && c.effect.leave);
+
+function remembered(w, ctx) {
+  const items = ctx.items || [], flags = ctx.flags || {};
+  if (w.has && !items.includes(w.has)) return false;
+  if (w.lacks && items.includes(w.lacks)) return false;
+  if (w.unflag && flags[w.unflag]) return false;
+  if (w.flag && !(flags[w.flag] && ctx.step - flags[w.flag].s >= (w.after || 0) * 144)) return false;
+  return true;
+}
+
+// ctx: { step, biome, progress, res, weather, crew, items, flags }. evs: { [id]: [lastStep, count] } from the save.
 export function eligible(deck, ctx, evs) {
   const out = [];
   for (const ev of deck) {
@@ -85,7 +110,9 @@ export function eligible(deck, ctx, evs) {
     if (w.progress && !inRange(ctx.progress, w.progress)) continue;
     if (w.res && Object.keys(w.res).some((k) => !inRange(ctx.res[k], w.res[k]))) continue;
     if (w.weather && !(ctx.weather && w.weather.includes(ctx.weather))) continue;
-    const cands = bindings(ev, ctx.crew);
+    if (!remembered(w, ctx)) continue;
+    if (canLeave(ev) && active(ctx.crew).length <= MIN_CREW) continue;
+    const cands = bindings(ev, ctx.crew, ctx.flags || {});
     if (cands.length) out.push({ ev, cands });
   }
   return out;
@@ -122,13 +149,15 @@ export function crewEventChoice(crew, ev, rVoice, rPick) {
 // ---- Effects -------------------------------------------------------------------------------
 
 // Changes the state in place (callers pass a clone). bind: { who, who2 } member ids.
+// Returns what happened to people, for the journal: [['left'|'hurt'|'well', memberId]].
 export function applyEffect(s, eff, bind) {
-  if (!eff) return;
+  const marks = [];
+  if (!eff) return marks;
   if (eff.res) for (const k of RES_KEYS) if (typeof eff.res[k] === 'number') s.res[k] = clamp(s.res[k] + eff.res[k], 0, k === 'coin' ? Infinity : 100);
   const who = (name) => (name === 'who' ? bind.who : name === 'who2' ? bind.who2 : -1);
   if (eff.crew) {
     for (const name of Object.keys(eff.crew)) {
-      const targets = name === 'all' ? s.crew : [memberOf(s.crew, who(name))].filter(Boolean);
+      const targets = name === 'all' ? active(s.crew) : [memberOf(s.crew, who(name))].filter(Boolean);
       for (const m of targets) if (typeof eff.crew[name].morale === 'number') m.morale = clamp(m.morale + eff.crew[name].morale, 0, 100);
     }
   }
@@ -141,6 +170,21 @@ export function applyEffect(s, eff, bind) {
       b.rel[a.id] = v;
     }
   }
+  if (eff.item && !s.items.includes(eff.item)) s.items.push(eff.item);
+  if (eff.drop) s.items = s.items.filter((x) => x !== eff.drop);
+  if (eff.flag) s.flags[eff.flag] = { s: s.step, w: bind.who, w2: bind.who2 };
+  if (eff.heal) {
+    for (const m of eff.heal === 'all' ? active(s.crew) : [memberOf(s.crew, who(eff.heal))]) if (m && m.hurt) { delete m.hurt; marks.push(['well', m.id]); }
+  }
+  for (const [name, days] of Object.entries(eff.hurt || {})) {
+    const m = memberOf(s.crew, who(name));
+    if (m && m.gone === undefined) { m.hurt = s.step + days * 144; marks.push(['hurt', m.id]); }
+  }
+  if (eff.leave) {
+    const m = memberOf(s.crew, who(eff.leave));
+    if (m && m.gone === undefined && active(s.crew).length > MIN_CREW) { m.gone = s.step; delete m.hurt; marks.push(['left', m.id]); }
+  }
+  return marks;
 }
 
 // ---- Text ----------------------------------------------------------------------------------
@@ -180,13 +224,17 @@ function checkText(where, text, errs) {
 function checkEffect(where, eff, errs) {
   if (eff === undefined) return;
   const names = ['who', 'who2'];
-  for (const k of Object.keys(eff)) if (!['res', 'crew', 'rel'].includes(k)) errs.push(`${where}: unknown effect key ${k}`);
+  for (const k of Object.keys(eff)) if (!['res', 'crew', 'rel', 'item', 'drop', 'flag', 'hurt', 'heal', 'leave'].includes(k)) errs.push(`${where}: unknown effect key ${k}`);
   for (const [k, v] of Object.entries(eff.res || {})) if (!RES_KEYS.includes(k) || typeof v !== 'number') errs.push(`${where}: bad res effect ${k}`);
   for (const [k, v] of Object.entries(eff.crew || {})) {
     if (k !== 'all' && !names.includes(k)) errs.push(`${where}: bad crew target ${k}`);
     if (!v || Object.keys(v).some((x) => x !== 'morale' || typeof v[x] !== 'number')) errs.push(`${where}: crew effect only supports numeric morale`);
   }
   for (const r of eff.rel || []) if (!Array.isArray(r) || r.length !== 3 || !names.includes(r[0]) || !names.includes(r[1]) || typeof r[2] !== 'number') errs.push(`${where}: bad rel effect`);
+  for (const k of ['item', 'drop']) if (eff[k] !== undefined && !(eff[k] in ITEMS)) errs.push(`${where}: unknown item ${eff[k]}`);
+  if (eff.leave !== undefined && !names.includes(eff.leave)) errs.push(`${where}: bad leave target`);
+  if (eff.heal !== undefined && eff.heal !== 'all' && !names.includes(eff.heal)) errs.push(`${where}: bad heal target`);
+  for (const [k, v] of Object.entries(eff.hurt || {})) if (!names.includes(k) || !(v > 0)) errs.push(`${where}: bad hurt effect`);
 }
 
 // Returns a list of problems (empty when the deck is fine).
@@ -201,7 +249,9 @@ export function validateDeck(deck) {
     for (const k of ['weight', 'cooldown']) if (ev[k] !== undefined && !(typeof ev[k] === 'number' && ev[k] > 0)) errs.push(`${at}: ${k} must be a positive number`);
     if (ev.once !== undefined && typeof ev.once !== 'boolean') errs.push(`${at}: once must be true or false`);
     const w = ev.when || {};
-    for (const k of Object.keys(w)) if (!['biome', 'progress', 'res', 'weather', 'trait', 'skill', 'pair'].includes(k)) errs.push(`${at}: unknown condition ${k}`);
+    for (const k of Object.keys(w)) if (!['biome', 'progress', 'res', 'weather', 'trait', 'skill', 'pair', 'has', 'lacks', 'flag', 'unflag', 'after', 'same', 'hurt'].includes(k)) errs.push(`${at}: unknown condition ${k}`);
+    for (const k of ['has', 'lacks']) if (w[k] !== undefined && !(w[k] in ITEMS)) errs.push(`${at}: unknown item ${w[k]}`);
+    if ((w.after !== undefined || w.same) && !w.flag) errs.push(`${at}: after and same need flag`);
     if (w.biome && !(Array.isArray(w.biome) && w.biome.length && w.biome.every((b) => Number.isInteger(b) && b >= 0 && b <= 9))) errs.push(`${at}: bad biome list`);
     if (w.progress && !isRange(w.progress, 0, 1)) errs.push(`${at}: progress must be [lo, hi] within 0..1`);
     for (const [k, r] of Object.entries(w.res || {})) if (!RES_KEYS.includes(k) || !isRange(r, 0, 1e9)) errs.push(`${at}: bad res condition ${k}`);

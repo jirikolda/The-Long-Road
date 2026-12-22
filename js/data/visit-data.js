@@ -93,6 +93,9 @@ export const LINE_TEXT = {
   leftByCrew: 'Posádka vyrazila z města dál.',
   roadByCrew: 'Posádka sama zvolila cestu a vyrazila.',
   crewDecided: 'Posádka rozhodla sama: ',
+  left: '{name} už nepokračuje v cestě.',
+  hurt: 'Zranění: {name}. Nějaký čas nebude moct pomáhat.',
+  well: '{name} je zase v pořádku.',
 };
 
 // Journal line icons: the sprite in icons/ui and its spoken label. Events pick 'crew' or 'biome' themselves.
@@ -104,7 +107,7 @@ export const LINE_ICONS = {
   supply: { img: 'wagon', cs: 'Zásoby' },
   end:   { img: 'route', cs: 'Cíl' },
 };
-export const ICON_OF = { town: 'town', act: 'town', road: 'road', low: 'supply', out: 'supply', end: 'end' };
+export const ICON_OF = { town: 'town', act: 'town', road: 'road', low: 'supply', out: 'supply', end: 'end', left: 'crew', hurt: 'crew', well: 'crew' };
 
 // Journal line kinds: how important a line is when the digest picks the day's surprise (higher wins), and its marker colour.
 export const KIND = {
@@ -113,6 +116,9 @@ export const KIND = {
   town:  { rank: 4, color: '#c24b32' },
   low:   { rank: 3, color: '#ff8a5c' },
   out:   { rank: 3, color: '#ff5c5c' },
+  left:  { rank: 5.5, color: '#ff5c5c' },
+  hurt:  { rank: 3, color: '#ff8a5c' },
+  well:  { rank: 2, color: '#a3a9c4' },
   act:   { rank: 1, color: '#a3a9c4' },
   road:  { rank: 1, color: '#a3a9c4' },
 };

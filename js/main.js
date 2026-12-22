@@ -7,7 +7,8 @@ import { buildGraph, legTile } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
-import { TRAIT_BY_ID } from './crew.js';
+import { TRAIT_BY_ID, active } from './crew.js';
+import { ITEMS } from './data/items-data.js';
 import { mountIcons, iconSvg } from './icons.js';
 import { createFx } from './weatherfx.js';
 import { ROLES, SKILLS } from './data/crew-data.js';
@@ -15,7 +16,7 @@ import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
 import { makeFog, revealTrail, revealHeard, revealDest, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
-import { sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
+import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
@@ -710,7 +711,7 @@ function restRows(g, s, info) {
   return [
     townRow(TOWN_TEXT.camp, camp.ok ? `${TOWN_TEXT.campSub} Nálada +${TOWN.CAMP_MORALE}.` : TOWN_TEXT.campDone,
       () => townAct({ a: 'camp' }, 'Posádka si u hradeb odpočinula.', true), !camp.ok),
-    townRow(TOWN_TEXT.inn, inn.ok ? `${coins(info.inn)} · Nálada +${TOWN.INN_MORALE}` : inn.why === 'coin' ? `${TOWN_TEXT.noCoin} (${coins(info.inn)})` : TOWN_TEXT.innDone,
+    townRow(TOWN_TEXT.inn, inn.ok ? `${coins(info.inn)} · Nálada +${TOWN.INN_MORALE}${s.crew.some((m) => m.hurt) ? ' · Zranění se zahojí' : ''}` : inn.why === 'coin' ? `${TOWN_TEXT.noCoin} (${coins(info.inn)})` : TOWN_TEXT.innDone,
       () => townAct({ a: 'inn' }, 'Noc v hostinci všem prospěla.', true), !inn.ok),
   ];
 }
@@ -737,7 +738,7 @@ function recruitCard(g, s, info, t) {
 }
 
 function townMenuRows(g, s, info, t) {
-  const rows = [], rec = candidate(g, s, t.node), full = s.crew.length >= TOWN.CREW_MAX;
+  const rows = [], rec = candidate(g, s, t.node), full = active(s.crew).length >= TOWN.CREW_MAX;
   for (const a of ACTIONS) {
     let sub = a.sub, off = false;
     if (a.id === 'recruit') {
@@ -858,7 +859,9 @@ function doTick(now = Date.now()) {
   refreshGame({ follow: true });
   const evNote = eventNotice(prev, r.state);
   const supNote = supplyNotice(prev, r.state);
+  const left = r.state.crew.find((m) => m.gone !== undefined && !prev.crew.some((p) => p.id === m.id && p.gone !== undefined));
   if (r.state.arrived && !prev.arrived) showNotice(`Karavana dorazila do cíle: ${state.world.towns[r.state.dest].name}!`, 9000);
+  else if (left) showNotice(`${left.name} už nepokračuje v cestě.`, 9000);
   else if (r.state.town && !prev.town) showNotice(`${TOWN_TEXT.arrive} ${townName(r.state.town.node)}.`, 7000);
   else if (!r.state.town && r.state.decisions.slice(prev.decisions.length).some((d) => d.tw !== undefined && d.by === 'c')) showNotice(TOWN_TEXT.crewDid, 8000);
   else if (evNote) showNotice(evNote, 9000);
@@ -1011,7 +1014,9 @@ function renderCrew() {
   $('crew-route').textContent = game ? `Karavana jede z města ${townName(w.start)} do města ${townName(w.dest)}.` : '';
   const list = $('crew-list');
   list.textContent = '';
-  for (const m of (game && game.s.crew) || []) {
+  // People who cannot go on stay in the list (the journal still names them), after everyone who travels.
+  const crew = (game && game.s.crew) || [];
+  for (const m of [...active(crew), ...crew.filter((x) => x.gone !== undefined)]) {
     const f = m.g === 'f' ? 1 : 0;
     const li = document.createElement('li');
     const head = document.createElement('div');
@@ -1032,7 +1037,20 @@ function renderCrew() {
       traits.append(row);
     }
     li.append(head, traits);
+    if (m.gone !== undefined) {
+      li.className = 'gone';
+      li.append(mk('p', 'crew-status', `Nepokračuje v cestě (den ${dayAt(m.gone)}).`));
+    } else if (m.hurt) li.append(mk('p', 'crew-status hurt', 'Zranění: nějaký čas nemůže pomáhat.'));
     list.append(li);
+  }
+  const items = (game && game.s.items) || [], ul = $('item-list');
+  ul.textContent = '';
+  $('item-title').hidden = !items.length;
+  for (const id of items) {
+    if (!ITEMS[id]) continue;
+    const li = mk('li');
+    li.append(mk('b', '', ITEMS[id].cs), mk('span', '', ' – ' + ITEMS[id].desc));
+    ul.append(li);
   }
 }
 function setCrew(open) {

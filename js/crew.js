@@ -6,6 +6,12 @@ import { hashString, mulberry32 } from './rng.js';
 import { NAMES, ROLES, TRAITS } from './data/crew-data.js';
 
 export const CREW_SIZE = 5;
+export const MIN_CREW = 3; // nobody leaves once the caravan is down to this many
+// Who still travels. A member who cannot go on keeps their entry (`gone`), so the journal can still name them.
+export const active = (crew) => crew.filter((m) => m.gone === undefined);
+// Who can lend their skills: travelling and not injured (`hurt` is the step the injury is over; sim.js removes it).
+export const fit = (crew) => crew.filter((m) => m.gone === undefined && !m.hurt);
+export const bestSkill = (crew, k) => fit(crew).reduce((a, m) => Math.max(a, (m.skills && m.skills[k]) || 0), 0);
 export const TRAIT_BY_ID = new Map(TRAITS.map((t) => [t.id, t]));
 const HARD_BIOMES = [5, 6, 7, 8, 9]; // desert, hills, marsh, mountain, snow
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -70,7 +76,7 @@ export function generateCrew(seed, size = CREW_SIZE) {
 export function generateRecruit(seed, townId, crew) {
   const rnd = mulberry32(hashString(`${seed}:recruit:${townId}`));
   const used = new Set(crew.map((m) => m.name));
-  const m = makeMember(rnd, crew.reduce((a, c) => Math.max(a, c.id), -1) + 1, used, crew);
+  const m = makeMember(rnd, crew.reduce((a, c) => Math.max(a, c.id), -1) + 1, used, active(crew));
   for (const c of crew) m.rel[c.id] = pairRel(rnd, m, c);
   return m;
 }
@@ -105,7 +111,8 @@ export function roadWeight(p, mix, isBest, sense = 3) {
 // Who speaks up when the crew has to decide, weighted by voice. rVoice is a roll in [0,1).
 // Returns the member (null for an empty crew).
 export function pickSpeaker(crew, rVoice) {
-  const members = crew.length ? crew : [null];
+  const here = active(crew);
+  const members = here.length ? here : [null];
   const voices = members.map((m) => profile(m).voice);
   let r = rVoice * voices.reduce((a, b) => a + b, 0), who = members.length - 1;
   for (let i = 0; i < members.length; i++) { r -= voices[i]; if (r < 0) { who = i; break; } }

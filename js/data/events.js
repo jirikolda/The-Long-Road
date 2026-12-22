@@ -2,6 +2,7 @@
 // STARTER holds the first 12 events, which exercise every condition and effect type. Item 13 added 100 more in two files:
 // events-world.js (biomes and weather) and events-crew.js (traits, skills, pairs, resources, journey milestones).
 // Item 13 part 2 added 200 more: events-land2.js (l2-), events-sky2.js (s2-), events-crew2.js (c2-), events-folk2.js (f2-).
+// Item 18.b added events-fate.js (ft-): departures, injuries, items and remembered choices.
 // Biome ids: 3 plains, 4 forest, 5 desert, 6 hills, 7 marsh, 8 mountain, 9 snow. Czech text, English names stay in the nominative.
 
 import { EVENTS_WORLD } from './events-world.js';
@@ -10,6 +11,7 @@ import { EVENTS_LAND2 } from './events-land2.js';
 import { EVENTS_SKY2 } from './events-sky2.js';
 import { EVENTS_CREW2 } from './events-crew2.js';
 import { EVENTS_FOLK2 } from './events-folk2.js';
+import { EVENTS_FATE } from './events-fate.js';
 
 const STARTER = [
   // ---- Small things that just happen (no choice, so the caravan keeps moving) ----
@@ -206,4 +208,4 @@ const STARTER = [
   },
 ];
 
-export const EVENTS = [...STARTER, ...EVENTS_WORLD, ...EVENTS_CREW, ...EVENTS_LAND2, ...EVENTS_SKY2, ...EVENTS_CREW2, ...EVENTS_FOLK2];
+export const EVENTS = [...STARTER, ...EVENTS_WORLD, ...EVENTS_CREW, ...EVENTS_LAND2, ...EVENTS_SKY2, ...EVENTS_CREW2, ...EVENTS_FOLK2, ...EVENTS_FATE];
