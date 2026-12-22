@@ -655,7 +655,7 @@ export const EVENTS_CREW = [
   },
   {
     id: 'rare-rock-chest',
-    cs: 'V pukline skály, napůl zakryté lišejníkem, se tmavě lesklo kování malé truhličky. Nikdo ji tam neumístil nedávno.',
+    cs: 'V puklině skály, napůl zakryté lišejníkem, se tmavě lesklo kování malé truhličky. Nikdo ji tam neumístil nedávno.',
     when: { biome: [6, 8], progress: [0.2, 0.9] },
     weight: 0.3,
     once: true,
@@ -697,7 +697,7 @@ export const EVENTS_CREW = [
   },
   {
     id: 'rare-lost-mule',
-    cs: 'Z křoví vyběhla osamělá mula, v postroji, ale bez vozky. Zastavila se u vašeho vozu a netrpělivě zafrkala, jako by čekala, že ji někdo zaprahne.',
+    cs: 'Z křoví vyběhla osamělá mula, v postroji, ale bez vozky. Zastavila se u vašeho vozu a netrpělivě zafrkala, jako by čekala, že ji někdo zapřáhne.',
     when: { biome: [3, 4, 6], progress: [0.1, 0.9] },
     weight: 0.4,
     once: true,

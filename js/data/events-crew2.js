@@ -138,8 +138,8 @@ export const EVENTS_CREW2 = [
         pref: { lazy: 3, calm: 2, cheerful: 1.5, hardworking: 0.3 },
       },
       {
-        cs: 'Zvednout {who|ho|ji} a dát práci',
-        out: 'Nářadí se po dlouhé době pořádně prošlo. {who} {who|mrmlal|mrmlala}, ale vůz je lepší.',
+        cs: 'Zvednout {who|ho|ji} a dát {who|mu|jí} práci',
+        out: 'Nářadí klepalo celé odpoledne. {who} {who|mrmlal|mrmlala}, ale vůz je lepší.',
         effect: { res: { cart: 3 }, crew: { who: { morale: -4 } } },
         pref: { hardworking: 3, ambitious: 2, hothead: 1.5, strong: 1.2 },
       },
@@ -240,7 +240,7 @@ export const EVENTS_CREW2 = [
     choices: [
       {
         cs: 'Vzít ptáče na vůz',
-        out: 'Ptáče sedí v krabici u kozlíku a krmí se drobky. Mrzne všem u srdce a hřeje se hned.',
+        out: 'Ptáče sedí v krabici u kozlíku a krmí se drobky. Všechny z toho hřeje u srdce.',
         effect: { res: { food: -2, morale: 5 } },
         pref: { compassionate: 3, cheerful: 2, generous: 2, thrifty: 0.4 },
       },
@@ -274,7 +274,7 @@ export const EVENTS_CREW2 = [
   },
   {
     id: 'c2-ambitious-rival',
-    cs: '{who} se {who|dozvěděl|dozvěděla}, že před vámi jede jiná karavana. „Dohonit je,“ opakuje a nedá se zastavit.',
+    cs: '{who} se {who|dozvěděl|dozvěděla}, že před vámi jede jiná karavana. „Dohoňme je,“ opakuje a nedá se zastavit.',
     when: { trait: 'ambitious' },
     weight: 0.8,
     cooldown: 576,
@@ -295,12 +295,12 @@ export const EVENTS_CREW2 = [
   },
   {
     id: 'c2-wanderer-lake',
-    cs: '{who} {who|navrhl|navrhla}, že by se dalo jít kolem jezera. „Když už tu jsme,“ říká a tváří se, jako by to byla nejobyčejnější věc na světě.',
+    cs: '{who} {who|navrhl|navrhla}, že by se dalo projít kolem jezera. „Když už tu jsme,“ říká a tváří se, jako by to byla nejobyčejnější věc na světě.',
     when: { trait: 'wanderer' },
     cooldown: 576,
     choices: [
       {
-        cs: 'Jít kolem jezera',
+        cs: 'Projít se kolem jezera',
         out: 'Cesta kolem vody byla delší, ale tak krásná, že na to dlouho nikdo nezapomněl. Večer se spalo na písku.',
         effect: { res: { food: -3, morale: 5 } },
         pref: { wanderer: 3, curious: 2.5, cheerful: 1.5, ambitious: 0.3 },
@@ -611,7 +611,7 @@ export const EVENTS_CREW2 = [
   },
   {
     id: 'c2-guard-rustle',
-    cs: '{who} slyší za vozem šramot. Něco se šourá v trávě a neubývá ho.',
+    cs: '{who} slyší za vozem šramot. Něco se šourá v trávě a ne a ne přestat.',
     when: { skill: { guard: 2 } },
     cooldown: 432,
     choices: [

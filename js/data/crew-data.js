@@ -12,13 +12,13 @@ export const NAMES = {
 
 // skill: the skill a role is best at. Skills: nav (orientace), cook (vaření), fix (opravy), heal (léčení), trade (handl), guard (ochrana).
 export const SKILLS = {
-  nav: 'Orientace', cook: 'Vaření', fix: 'Opravy', heal: 'Léčení', trade: 'Handl', guard: 'Ochrana',
+  nav: 'Navigace', cook: 'Vaření', fix: 'Opravy', heal: 'Léčení', trade: 'Obchod', guard: 'Ochrana',
 };
 
 export const ROLES = {
   scout: { cs: ['Průzkumník', 'Průzkumnice'], skill: 'nav' },
   cook: { cs: ['Kuchař', 'Kuchařka'], skill: 'cook' },
-  wright: { cs: ['Kolář', 'Kolářka'], skill: 'fix' },
+  wright: { cs: ['Kovář', 'Kovářka'], skill: 'fix' },
   healer: { cs: ['Léčitel', 'Léčitelka'], skill: 'heal' },
   trader: { cs: ['Handlíř', 'Handlířka'], skill: 'trade' },
   guard: { cs: ['Strážce', 'Strážkyně'], skill: 'guard' },
@@ -39,8 +39,8 @@ const T = (id, group, cs, desc, props = {}) => ({ id, group, cs, desc, ...props 
 export const TRAITS = [
   T('cautious', 'nerve', ['Opatrný', 'Opatrná'], 'Obchází nebezpečí, i když je cesta delší.', { hard: -1.5 }),
   T('bold', 'nerve', ['Smělý', 'Smělá'], 'Neváhá a rád zkouší těžší cestu.', { hard: 1.5, morale: 3 }),
-  T('timid', 'nerve', ['Bojácný', 'Bojácná'], 'Leknou se každého stínu, ale bezpečné cesty najde.', { hard: -1, skill: { guard: -1 } }),
-  T('hothead', 'nerve', ['Vznětlivý', 'Vznětlivá'], 'Rychle vzplane a táhne ostatní za sebou.', { hard: 1, voice: 1.5, tone: -1 }),
+  T('timid', 'nerve', ['Bojácný', 'Bojácná'], 'Lekne se každého stínu, ale bezpečné cesty najde.', { hard: -1, skill: { guard: -1 } }),
+  T('hothead', 'nerve', ['Vznětlivý', 'Vznětlivá'], 'Rychle vybouchne a strhne k tomu i ostatní.', { hard: 1, voice: 1.5, tone: -1 }),
   T('cheerful', 'mood', ['Veselý', 'Veselá'], 'Písní a vtipem zvedá náladu celé výpravy.', { morale: 10, tone: 1 }),
   T('gloomy', 'mood', ['Zasmušilý', 'Zasmušilá'], 'Vidí věci černě, ale málokdy ho něco překvapí.', { morale: -10, tone: -1 }),
   T('calm', 'mood', ['Klidný', 'Klidná'], 'Nic ho nerozhází.', { morale: 5 }),
@@ -52,19 +52,19 @@ export const TRAITS = [
   T('clumsy', 'work', ['Nemotorný', 'Nemotorná'], 'Co vezme do ruky, to se rozbije.', { skill: { fix: -1 } }),
   T('lazy', 'work', ['Líný', 'Líná'], 'Nejradši by seděl u ohně.', { direct: -1, skill: { fix: -1 } }),
   T('hardworking', 'work', ['Pracovitý', 'Pracovitá'], 'Zastane práci za dva.', { direct: 0.5, skill: { fix: 1 } }),
-  T('thrifty', 'purse', ['Šetrný', 'Šetrná'], 'Počítá každý groš.', { skill: { trade: 1 } }),
+  T('thrifty', 'purse', ['Spořivý', 'Spořivá'], 'Počítá každý groš.', { skill: { trade: 1 } }),
   T('generous', 'purse', ['Štědrý', 'Štědrá'], 'Rozdá poslední krajíc.', { tone: 1, skill: { trade: -1 } }),
   T('greedy', 'purse', ['Hamižný', 'Hamižná'], 'Nikdy nemá dost.', { tone: -1, skill: { trade: 1 } }),
   T('honest', 'purse', ['Poctivý', 'Poctivá'], 'Lhaní mu nejde ani při handlu.', { tone: 1 }),
   T('sharpeyed', 'senses', ['Bystrozraký', 'Bystrozraká'], 'Pozná cestu i v mlze.', { skill: { nav: 1 } }),
   T('strong', 'senses', ['Silný', 'Silná'], 'Unese, co jiní ani nezvednou.', { skill: { guard: 1 } }),
-  T('compassionate', 'senses', ['Soucitný', 'Soucitná'], 'Všimne si, když někomu něco chybí.', { tone: 1, skill: { heal: 1 } }),
+  T('compassionate', 'senses', ['Soucitný', 'Soucitná'], 'Všimne si, když někomu něco schází.', { tone: 1, skill: { heal: 1 } }),
   T('lucky', 'senses', ['Šťastlivý', 'Šťastlivá'], 'Zdá se, že mu štěstí přeje.', { voice: 1.2 }),
   T('stubborn', 'pace', ['Tvrdohlavý', 'Tvrdohlavá'], 'Jde za cílem a nedá si říct.', { direct: 1.5, voice: 1.5 }),
   T('ambitious', 'pace', ['Ctižádostivý', 'Ctižádostivá'], 'Chce dojít první a nejrychleji.', { direct: 1, voice: 1.3 }),
   T('homesick', 'pace', ['Stýskavý', 'Stýskavá'], 'Spěchá domů, ať je to kdekoli.', { direct: 1, morale: -5 }),
   T('wanderer', 'pace', ['Tulák', 'Tulačka'], 'Cesta je důležitější než cíl.', { direct: -1, hard: 0.5 }),
-  T('curious', 'pace', ['Zvědavý', 'Zvědavá'], 'Svede z cesty každá neznámá stezka.', { direct: -0.5, hard: 0.5 }),
+  T('curious', 'pace', ['Zvědavý', 'Zvědavá'], 'Sveden z cesty každou neznámou stezkou.', { direct: -0.5, hard: 0.5 }),
   T('forestfriend', 'land', ['Přítel lesa', 'Přítelkyně lesa'], 'Mezi stromy se cítí jako doma.', { like: { 4: 1.5 } }),
   T('plainsborn', 'land', ['Dítě pláně', 'Dítě pláně'], 'Má rád široký obzor.', { like: { 3: 1.5 } }),
   T('desertwise', 'land', ['Zocelený pouští', 'Zocelená pouští'], 'Písek a žár ho nezaskočí.', { like: { 5: 1.5 } }),

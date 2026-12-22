@@ -143,7 +143,7 @@ Značky ve složených závorkách nechte, jak jsou: `{who}` je jméno, `{who|š
 - **122** · Pracovitý
 - **123** · Pracovitá
 - **124** · Zastane práci za dva.
-- **125** · Spořivý 
+- **125** · Spořivý
 - **126** · Spořivá
 - **127** · Počítá každý groš.
 - **128** · Štědrý
