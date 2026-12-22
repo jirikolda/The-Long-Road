@@ -71,6 +71,16 @@ export function generateCrew(seed, size = CREW_SIZE) {
   return crew;
 }
 
+// A veteran from the last journey (item 19) takes a place in the new crew: the namesake's if there is one, else the last.
+export function addVeteran(crew, member, seed) {
+  const same = crew.findIndex((m) => m.name === member.name), at = same < 0 ? crew.length - 1 : same;
+  const rnd = mulberry32(hashString(`${seed}:veteran`));
+  const v = { ...structuredClone(member), id: crew[at].id, rel: {}, veteran: true };
+  crew[at] = v;
+  for (const c of crew) if (c !== v) { const r = pairRel(rnd, v, c); v.rel[c.id] = r; c.rel[v.id] = r; }
+  return v;
+}
+
 // Someone waiting for work in a town. Same seed, town and crew give the same person; the id follows the highest one in the crew.
 // The returned member is not added anywhere: the caller puts it into the crew (and their rel entries are already symmetric).
 export function generateRecruit(seed, townId, crew) {

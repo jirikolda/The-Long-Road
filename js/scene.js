@@ -225,6 +225,36 @@ function flag(c, W, rd) {
   blit(c, SPR.destFlag, x, rd.y0 + 3, 2);
 }
 
+// ---- Arrival (item 19): the people who made it stand by the wagon, with what they carried at their feet ----
+
+const COAT = { scout: '#4f8a4a', cook: '#e8e0cc', wright: '#8a5a3a', healer: '#8a5fb0', trader: '#3f78b8', guard: '#b0402f' };
+const PERSON = ['.kk.', '.ss.', 'cccc', 'cccc', 'sccs', '.cc.', '.ll.', '.ll.', 'l..l'];
+export const KEEPSAKE = {
+  dog:    { rows: ['....b.', 'b...bb', 'bbbbb.', '.bbbb.', '.b..b.'], pal: { b: '#9a6a3c' } },
+  letter: { rows: ['wwwww', 'wwrww', 'wwwww'], pal: { w: '#f1e8d0', r: '#c24b32' } },
+  rope:   { rows: ['.rrr.', 'r...r', '.rrr.'], pal: { r: '#c9a86a' } },
+  herbs:  { rows: ['g.g.g', '.ggg.', '..k..'], pal: { g: '#56a04a', k: '#5a3d24' } },
+  key:    { rows: ['yy...', 'y.yyy', 'yy..y'], pal: { y: '#f4c24e' } },
+};
+
+function arrival(c, W, H, rd, spec) {
+  // Just past the wagon team and high enough to stay clear of the caption in the bottom right corner.
+  const party = spec.party || [], base = rd.y0 + 3, x0 = Math.round(W * 0.46);
+  const gap = Math.max(5, Math.min(8, Math.floor((W * 0.5) / Math.max(1, party.length))));
+  party.forEach((role, i) => blit(c, { rows: PERSON, pal: { k: '#4a3320', s: '#e8b88a', c: COAT[role] || '#7b86a0', l: '#2a1d17' } }, x0 + i * gap, base - (i % 2)));
+  let x = 4;
+  for (const id of spec.items || []) {
+    const spr = KEEPSAKE[id];
+    if (!spr) continue;
+    blit(c, spr, x, Math.min(H - 1, rd.y1 + 8));
+    x += spr.rows[0].length + 3;
+  }
+  if (spec.complete) { // bunting over the way in: nobody is missing
+    const col = ['#ffc83d', '#c24b32', '#56a04a'], y = Math.round(H * 0.24);
+    for (let px = 0, i = 0; px < W; px += 6, i++) { c.fillStyle = col[i % 3]; const sag = Math.round(3 * Math.sin((px / W) * Math.PI)); c.fillRect(px, y + sag, 4, 1); c.fillRect(px + 1, y + sag + 1, 2, 2); }
+  }
+}
+
 // Paints the whole scene. `canvas` is sized by the caller (see sizeScene); `spec` comes from visit.js `sceneSpec`.
 export function drawScene(canvas, spec) {
   const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
@@ -240,6 +270,7 @@ export function drawScene(canvas, spec) {
   if (spec.mode === 'fork') signpost(c, W, rd);
   if (spec.mode === 'end') flag(c, W, rd);
   wagon(c, W, rd, spec);
+  if (spec.mode === 'end') arrival(c, W, H, rd, spec);
 }
 
 // Matches the canvas pixel grid to its box: SCENE_PX screen pixels per scene pixel. Returns true when the size changed.

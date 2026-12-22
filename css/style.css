@@ -325,3 +325,11 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
 @media (max-height: 460px) and (orientation: landscape) {
   .scene { height: clamp(80px, 36vh, 120px); }
 }
+
+/* The ending and the trophy shelf (item 19). */
+#ending[hidden] { display: none; }
+.vcard#ending p { color: var(--text); margin-bottom: 6px; }
+.vcard#ending h3 { margin: 10px 0 8px; font-size: 24px; font-weight: 400; color: var(--lantern); }
+.vcard#ending .fork-note { margin: 6px 0 0; color: var(--muted); }
+#heir-go:disabled { opacity: 0.45; }
+#shelf p { margin: 4px 0 0; font-size: 22px; line-height: 1.2; color: var(--muted); }

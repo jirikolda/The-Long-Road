@@ -5,7 +5,7 @@
 import { hash2 } from './rng.js';
 import { legTile } from './roadgraph.js';
 import { blankState } from './state.js';
-import { generateCrew, crewChoice } from './crew.js';
+import { generateCrew, crewChoice, addVeteran } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
 import { weatherAt } from './weather.js';
@@ -54,11 +54,18 @@ function log(s, k, t, n, extra) {
   if (s.journal.length > TUNING.JOURNAL_MAX) s.journal.splice(0, s.journal.length - TUNING.JOURNAL_MAX);
 }
 
-export function newGame(g, nowMs) {
+// `heir` (ending.js `heirOptions`) is the one thing brought from the last journey; it is stored so replays agree.
+export function newGame(g, nowMs, heir = null) {
   const s = blankState(g.seed, nowMs);
   s.start = g.startNode;
   s.dest = g.destNode;
   s.crew = generateCrew(s.seed);
+  if (heir) {
+    s.heir = structuredClone(heir);
+    if (heir.type === 'crew') addVeteran(s.crew, heir.member, s.seed);
+    else if (heir.type === 'item') s.items.push(heir.id);
+    else if (heir.type === 'coin') s.res.coin += heir.n;
+  }
   enterNode(g, s, g.startNode, null, 0);
   return s;
 }
@@ -273,8 +280,8 @@ export function tick(g, s, nowMs) {
 }
 
 // Rebuild a journey from nothing: only the player's decisions are needed (crew picks re-derive themselves).
-export function replay(g, decisions, toStep) {
-  let s = newGame(g, 0);
+export function replay(g, decisions, toStep, heir = null) {
+  let s = newGame(g, 0, heir);
   for (const d of decisions) {
     if (d.by !== 'p') continue;
     s = advanceTo(g, s, d.s);

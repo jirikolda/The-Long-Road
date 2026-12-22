@@ -17,6 +17,9 @@ import { makeFog, revealTrail, revealHeard, revealDest, fogImage, isSeen, FOG_RA
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
+import { endingOf, heirOptions } from './ending.js';
+import { addTrophy, loadShelf } from './legacy.js';
+import { ENDING_TEXT } from './data/ending-data.js';
 import { roadHint } from './land.js';
 import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
@@ -929,6 +932,8 @@ function renderLegend() {
   });
 }
 
+let pendingHeir = null; // chosen on the ending card, used by the next new journey
+
 function build(seed, s0) {
   state.seed = seed;
   $('seed').value = seed;
@@ -952,7 +957,8 @@ function build(seed, s0) {
       try { localStorage.setItem(BAD_KEY, JSON.stringify(s0)); } catch (e) { /* ignore */ }
       pendingNotice = 'Uložená cesta nesedí k této mapě. Začíná nová, stará zůstává stranou.';
     }
-    s = newGame(g, Date.now());
+    s = newGame(g, Date.now(), pendingHeir);
+    pendingHeir = null;
     if (game) s.tips = [...game.s.tips]; // a new world does not teach the same things again
     if (canSave) saveState(s);
   }
@@ -977,9 +983,10 @@ function generate(seed, s0 = null) {
   $('busy').hidden = false;
   requestAnimationFrame(() => setTimeout(() => {
     if (visiting) closeVisit(false);
+    const inherited = !!pendingHeir;
     build(clean, s0);
     $('busy').hidden = true;
-    if (game && (shouldOpen(game.s) || (game.s.step === 0 && nextTip(game.s)))) openVisit(); // a brand new journey starts in the visit
+    if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && nextTip(game.s)))) openVisit(); // a brand new journey starts in the visit
     if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
   }, 30));
 }
@@ -1003,7 +1010,7 @@ function showSheet(id, open) {
   $(open ? cur.close : cur.btn).focus({ preventScroll: true });
 }
 function closeSheets() { for (const sh of SHEETS) if (!$(sh.id).hidden) showSheet(sh.id, false); }
-function setSheet(open) { showSheet('sheet', open); }
+function setSheet(open) { if (open) renderShelf(); showSheet('sheet', open); }
 SHEETS.forEach((sh) => $(sh.close).addEventListener('click', () => showSheet(sh.id, false)));
 $('menu').addEventListener('click', () => setSheet(true));
 $('journal-btn').addEventListener('click', () => openJournal());
@@ -1040,6 +1047,7 @@ function renderCrew() {
       traits.append(row);
     }
     li.append(head, traits);
+    if (m.veteran) li.append(mk('p', 'crew-status', ENDING_TEXT.veteran));
     if (m.gone !== undefined) {
       li.className = 'gone';
       li.append(mk('p', 'crew-status', `Nepokračuje v cestě (den ${dayAt(m.gone)}).`));
@@ -1142,9 +1150,68 @@ function renderVisit() {
     if (d.more) ul.append(mk('li', 'vmore', `+${d.more} ${VISIT_TEXT.moreLines}`));
   }
   $('digest-more').hidden = !s.journal.length;
-  $('calm').hidden = pending;
+  $('calm').hidden = pending || s.arrived;
+  renderEnding();
   $('calm-title').textContent = VISIT_TEXT.calmTitle;
   $('calm-text').textContent = s.arrived ? VISIT_TEXT.calmEnd : VISIT_TEXT.calm;
+}
+
+// The end of a journey: the story, then the one thing to take along into a new land.
+let heirSel = -1, endingKey = '';
+function renderEnding() {
+  const { s } = game, end = endingOf(s, townName), panel = $('ending');
+  panel.hidden = !end;
+  if (!end) { endingKey = ''; return; }
+  addTrophy(s, end);
+  const key = s.seed + ':' + s.createdAt;
+  if (key === endingKey) return; // keep the pick while the screen refreshes
+  endingKey = key;
+  heirSel = -1;
+  $('ending-title').textContent = end.title;
+  $('ending-story').replaceChildren(...end.lines.map((t) => mk('p', '', t)));
+  $('heir-title').textContent = ENDING_TEXT.heading;
+  $('heir-note').textContent = ENDING_TEXT.note;
+  $('heir-go').textContent = ENDING_TEXT.go;
+  $('heir-go').disabled = true;
+  const ul = $('heir-opts');
+  ul.textContent = '';
+  heirOptions(s).forEach((o, i) => {
+    const li = mk('li'), b = mk('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    b.append(mk('span', 'opt-main', o.label), mk('span', 'opt-sub', o.sub));
+    b.addEventListener('click', () => {
+      heirSel = i;
+      ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+      $('heir-go').disabled = false;
+    });
+    li.append(b);
+    ul.append(li);
+  });
+}
+$('heir-go').addEventListener('click', () => {
+  const o = game && heirOptions(game.s)[heirSel];
+  if (!o) return;
+  $('heir-go').disabled = true;
+  pendingHeir = o.heir;
+  const word = () => WORDS[(Math.random() * WORDS.length) | 0];
+  generate(`${word()}-${word()}-${(Math.random() * 90 + 10) | 0}`, null);
+});
+
+function renderShelf() {
+  $('shelf-title').textContent = ENDING_TEXT.shelfTitle;
+  const list = loadShelf(), ul = $('shelf');
+  ul.textContent = '';
+  if (!list.length) { ul.append(mk('li', '', ENDING_TEXT.shelfEmpty)); return; }
+  for (const t of list) {
+    const li = mk('li'), head = mk('div', 'crew-name');
+    head.append(mk('strong', '', t.title), mk('span', '', ENDING_TEXT.shelfDays.replace('{days}', t.day)));
+    li.append(head, mk('p', '', `${t.from} → ${t.to}`), mk('p', '', ENDING_TEXT.here.replace('{names}', t.here.join(', '))));
+    if (t.missing.length) li.append(mk('p', '', ENDING_TEXT.missing.replace('{names}', t.missing.join(', '))));
+    const items = t.items.filter((i) => ITEMS[i]).map((i) => ITEMS[i].cs);
+    if (items.length) li.append(mk('p', '', items.join(', ')));
+    ul.append(li);
+  }
 }
 
 function renderCoach() {
@@ -1246,7 +1313,11 @@ function start(saved) {
   noticeTimer = setTimeout(dismissHint, 7000);
   generate(seed, s0);
 
-  setInterval(() => doTick(), 20000);
+  setInterval(() => {
+    const was = !!(game && game.s.arrived);
+    doTick();
+    if (!was && game && game.s.arrived) openVisit(); // arriving while the page is open shows the ending
+  }, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tickAndVisit(); });
   window.addEventListener('focus', () => tickAndVisit());
 }

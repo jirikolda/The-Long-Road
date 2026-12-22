@@ -3,6 +3,7 @@
 import { legTile } from './roadgraph.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { townInfo } from './town.js';
+import { active } from './crew.js';
 import { MILESTONE_BY_ID } from './land.js';
 import { deckOf, weatherNow } from './sim.js';
 import { SUPPLY_NOTE } from './data/supplies-data.js';
@@ -40,7 +41,10 @@ export function sceneSpec(g, s) {
   const mode = s.arrived ? 'end' : s.town ? 'town' : s.wait ? 'fork' : s.event ? 'event' : 'road';
   const town = s.pos.k === 'node' && g.nodes[s.pos.node].kind === 'town' ? s.pos.node : -1;
   const size = (mode === 'town' || mode === 'end') && town >= 0 ? townInfo(g, town, s.crew).size.id : 'town';
-  return { biome, hour, phase: phase.id, night: !!phase.night, weather: wx.id, mode, size, seed: g.seedInt, step: s.step };
+  const spec = { biome, hour, phase: phase.id, night: !!phase.night, weather: wx.id, mode, size, seed: g.seedInt, step: s.step };
+  // The arrival picture shows who made it and what they carried.
+  if (mode === 'end') Object.assign(spec, { party: active(s.crew).map((m) => m.role), items: s.items.slice(), complete: s.crew.every((m) => m.gone === undefined) });
+  return spec;
 }
 
 // A short line under the scene: where the caravan is.

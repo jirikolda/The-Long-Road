@@ -107,6 +107,13 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Not done: the new Czech texts are not proofread and not yet in `proofread/texty-cs.md`.
 - The live artifact has not been republished with this step.
 
+### Added in step 13 (Phase 4, item 19: endings)
+- `ending.js`, `data/ending-data.js`: `endingOf` (title by who is missing and the mood; who made it, who did not, keepsakes, days, milestones) and `heirOptions` (one person who arrived, one keepsake, or a purse of half the coin, 20-60).
+- `legacy.js`: the trophy shelf under its own key `dlouha-cesta.legacy` (30 newest), so a new world never erases it. Shown in the "Svět" sheet. A journey is recorded when its ending is first shown.
+- Inheritance: `newGame(g, now, heir)` and `replay(..., heir)`; save v9 stores `heir`, migration 8 to 9. A veteran takes the namesake's place in the new crew, else the last (`addVeteran` in `crew.js`), and is marked on the crew screen.
+- UI: an ending card on the visit screen (pick, then confirm); the confirm starts a random new seed. The arrival scene shows the people who made it, their keepsakes, and bunting if nobody is missing. Arriving with the page open opens the visit.
+- Not done: the new Czech texts are not proofread; the live artifact has not been republished. The "Svět" sheet is wider than a 390 px screen (older issue, the seed row).
+
 ### Czech proofreading
 - `proofread/texty-cs.md` lists every Czech text with a number; `node tools/proofread-cs.mjs apply <file>` writes corrected lines back (`map.json` holds the positions). Apply edits before changing the sources, or run `extract` again and renumber.
 
@@ -178,7 +185,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 ### Phase 4: Long-term arc
 - [x] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.
 - [x] 18.b Meaningful long-term outcomes from events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
-- [ ] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
+- [x] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
 - [x] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
 - [ ] 21. Collection layer: atlas of places seen, crew gallery, rare finds.
 
