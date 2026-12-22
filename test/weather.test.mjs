@@ -79,7 +79,9 @@ test('sim: weatherNow follows the biome under the caravan and the step; morale s
 
 test('sim: the weather slows the caravan (a journey in all-clear sky would be longer)', () => {
   const saved = Object.fromEntries(Object.entries(WEATHER).map(([k, v]) => [k, v.speed]));
-  const run = () => { let s = newGame(g, 0); s = advanceTo(g, s, 600); return s.trail.length; };
+  // No events (they halt the caravan differently in each run); summed over moments, as both may stand at one fork.
+  const quiet = { ...g, deck: [] };
+  const run = () => [100, 200, 300, 400, 500, 600].reduce((n, t) => n + advanceTo(quiet, newGame(quiet, 0), t).trail.length, 0);
   const withWeather = run();
   for (const k of Object.keys(WEATHER)) WEATHER[k].speed = 1;
   const clearAll = run();

@@ -3,6 +3,7 @@
 import { legTile } from './roadgraph.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { townInfo } from './town.js';
+import { MILESTONE_BY_ID } from './land.js';
 import { deckOf, weatherNow } from './sim.js';
 import { SUPPLY_NOTE } from './data/supplies-data.js';
 import { BIOME_LABEL } from './worldgen.js';
@@ -81,6 +82,10 @@ function lineOf(rec, ctx) {
     case 'left': case 'hurt': case 'well': {
       const m = s.crew.find((x) => x.id === rec.n);
       return m ? mk(rec.t, fill(LINE_TEXT[rec.t], { name: m.name })) : null;
+    }
+    case 'mark': {
+      const m = MILESTONE_BY_ID.get(rec.n);
+      return m ? mk('mark', m.cs, m.icon) : null;
     }
     case 'town': return mk('town', fill(LINE_TEXT.town, { town: townName(rec.n) }));
     case 'end': return mk('end', fill(LINE_TEXT.end, { town: townName(rec.n) }));

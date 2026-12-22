@@ -12,19 +12,21 @@ import { weatherAt } from './weather.js';
 import { supplyStep } from './supplies.js';
 import { applyTown, crewPlan } from './town.js';
 import { TOWN } from './data/town-data.js';
+import { landStep } from './land.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
   CATCHUP_CAP_STEPS: 3 * 144,     // at most 3 days are simulated on one open; the rest is dropped
   CREW_DELAY_STEPS: 144,          // the crew picks a road after 24 h of waiting
   TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
-  BASE_SPEED: 0.11,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, item 18)
+  BASE_SPEED: 0.12,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, items 18 and 20)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
   EVENT_EVERY: 36,                // an event may happen every 36 steps (6 h) while the caravan is on the road
   EVENT_OFFSET: 18,               // ...at this step within each window
   EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (pacing: see tools/tune-journey.mjs)
   CHOICE_WEIGHT: 0.3,             // weight multiplier for events with choices (they halt the caravan) against those without
+  LOCAL_WEIGHT: 3,                // weight multiplier for events tied to the biome underfoot, so each land feels like itself
   CREW_SENSE: 10,                 // how strongly the crew favours the road that looks shortest to the goal (crew.js)
   MOOD_PER_DAY_SCALE: 1,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
   JOURNAL_MAX: 300,
@@ -156,7 +158,7 @@ function maybeEvent(g, s, k) {
   if (roll(g.seedInt, k, SALT.chance) >= TUNING.EVENT_CHANCE) return;
   const deck = deckOf(g);
   const tile = legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, items: s.items, flags: s.flags, choiceWeight: TUNING.CHOICE_WEIGHT };
+  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, items: s.items, flags: s.flags, choiceWeight: TUNING.CHOICE_WEIGHT, localWeight: TUNING.LOCAL_WEIGHT };
   const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
   if (!d) return;
   const ev = findEvent(deck, d.id), used = s.evs[d.id];
@@ -205,9 +207,11 @@ function stepOnce(g, s) {
     s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / 144));
     const sup = supplyStep(s, g.biome[tile], wx); // eating, drinking, foraging, cart wear and repair; slows but never stops
     for (const [kind, what] of sup.marks) log(s, k, kind, what);
+    const before = progress(g, s);
     s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed * sup.speed;
     if (s.pos.t >= e.length) enterNode(g, s, s.pos.dir === 1 ? e.b : e.a, { edge: s.pos.edge, dir: s.pos.dir }, k);
     else mark(s, legTile(e, s.pos.dir, s.pos.t));
+    for (const id of landStep(s, g.biome[tile], before, progress(g, s))) log(s, k, 'mark', id);
   }
   s.step = k + 1;
 }

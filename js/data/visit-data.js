@@ -112,6 +112,7 @@ export const ICON_OF = { town: 'town', act: 'town', road: 'road', low: 'supply',
 // Journal line kinds: how important a line is when the digest picks the day's surprise (higher wins), and its marker colour.
 export const KIND = {
   event: { rank: 5, color: '#ffc83d' },
+  mark:  { rank: 5.2, color: '#7fd6a0' },
   end:   { rank: 6, color: '#ffc83d' },
   town:  { rank: 4, color: '#c24b32' },
   low:   { rank: 3, color: '#ff8a5c' },

@@ -2,7 +2,7 @@
 
 import { generateCrew } from './crew.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -26,6 +26,8 @@ export function blankState(seed, nowMs) {
     decisions: [], // road: { s: step, n: node, e: edge, d: dir, by: 'p' player | 'c' crew }; event: { s, ev: id, i: choice, by }
     event: null, // { id, since, w, w2 } while the caravan waits on an event choice (w, w2: crew ids named in the text)
     items: [], // keepsakes collected from events (js/data/items-data.js)
+    ground: {}, // travelling steps per biome id: { [biome]: steps }
+    marks: {}, // milestones reached: { [id]: step } (js/data/land-data.js)
     flags: {}, // choices events remember: { [id]: { s: step, w, w2 } }
     evs: {}, // events seen: { [id]: [lastStep, count] }, drives cooldowns and once-per-run
     town: null, // { node, since, back, done, rum } while the caravan stands in a town and waits for what to do there (see town.js)
@@ -50,6 +52,8 @@ export const MIGRATIONS = {
   5: (r) => ({ ...r, v: 6, tips: [] }),
   // 6 -> 7: long-term outcomes. Nothing collected or remembered yet; everyone in the crew is still travelling.
   6: (r) => ({ ...r, v: 7, items: [], flags: {} }),
+  // 7 -> 8: milestones. Land is counted from now on; progress milestones already passed stay silent.
+  7: (r) => ({ ...r, v: 8, ground: {}, marks: {} }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -66,7 +70,7 @@ export function validate(s) {
     typeof s.arrived === 'boolean' &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done))) &&
-    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' &&
+    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }

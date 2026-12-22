@@ -119,12 +119,14 @@ export function eligible(deck, ctx, evs) {
 }
 
 // ctx.choiceWeight (default 1) scales the weight of events with choices, which are the ones that halt the caravan.
+// ctx.localWeight (default 1) scales the weight of events tied to a biome, so the land underfoot is felt.
 // rPick and rBind are rolls in [0,1). Returns { id, who, who2 } or null when nothing fits.
 export function drawEvent(deck, ctx, evs, rPick, rBind) {
   const list = eligible(deck, ctx, evs);
   if (!list.length) return null;
   const share = typeof ctx.choiceWeight === 'number' ? ctx.choiceWeight : 1;
-  const wt = (x) => (typeof x.ev.weight === 'number' ? x.ev.weight : 1) * (x.ev.choices ? share : 1);
+  const local = typeof ctx.localWeight === 'number' ? ctx.localWeight : 1;
+  const wt = (x) => (typeof x.ev.weight === 'number' ? x.ev.weight : 1) * (x.ev.choices ? share : 1) * (x.ev.when && x.ev.when.biome ? local : 1);
   let r = rPick * list.reduce((a, x) => a + wt(x), 0), hit = list[list.length - 1];
   for (const x of list) { r -= wt(x); if (r < 0) { hit = x; break; } }
   const [who, who2] = hit.cands[Math.min(hit.cands.length - 1, Math.floor(rBind * hit.cands.length))];

@@ -99,6 +99,14 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - Measured with `tools/tune-journey.mjs` (100 seeds): about half of journeys lose someone (0.55-0.6 on average), about 1.7 injuries each; pacing unchanged.
 - Still to do: native Czech proofread of the new events. Item 19 (endings) can read `gone`, `items` and `flags`.
 
+### Added in step 12 (Phase 4, item 20: the land is felt, milestones)
+- `land.js`, `data/land-data.js`: `roadHint` adds one line to a fork option about the hardest or most generous land within the fog radius (ford, forest, desert, hills, marsh, mountain, snow). `landStep` runs on every travelling step.
+- Milestones, once per journey: first time in desert, hills, marsh, mountain, snow; a long stretch of each behind you; quarter, half and three quarters of the way (only when passed). Some lift morale. Journal `{ t: 'mark', n: id }`; in the visit digest a milestone outranks an ordinary event.
+- Save v8 (`ground`: travelling steps per biome, `marks`: milestone step by id), migration 7 to 8. Item 19 can read both.
+- Events tied to a biome are drawn 3x as often (`TUNING.LOCAL_WEIGHT`): their share rose from about 25 % to 47 % of events. That slowed journeys, so `BASE_SPEED` went 0.11 -> 0.12. On 100 seeds (median days, share within 60-120): never decides 116 (56 %), once a day 85 (81 %), twice a day 66 (49 %). Before: 112 (58 %), 89 (77 %), 68 (58 %).
+- Not done: the new Czech texts are not proofread and not yet in `proofread/texty-cs.md`.
+- The live artifact has not been republished with this step.
+
 ### Czech proofreading
 - `proofread/texty-cs.md` lists every Czech text with a number; `node tools/proofread-cs.mjs apply <file>` writes corrected lines back (`map.json` holds the positions). Apply edits before changing the sources, or run `extract` again and renumber.
 
@@ -171,7 +179,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.
 - [x] 18.b Meaningful long-term outcomes from events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
 - [ ] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
-- [ ] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
+- [x] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
 - [ ] 21. Collection layer: atlas of places seen, crew gallery, rare finds.
 
 ### Phase 5: Polish and safety

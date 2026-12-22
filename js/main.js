@@ -17,6 +17,7 @@ import { makeFog, revealTrail, revealHeard, revealDest, fogImage, isSeen, FOG_RA
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
+import { roadHint } from './land.js';
 import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
@@ -583,6 +584,8 @@ function buildForkOptions() {
     c.className = 'opt-sub';
     c.textContent = `${terrainOf(g, o)} · ${target}`;
     b.append(a, c);
+    const hint = roadHint(g, o, FOG_RADIUS);
+    if (hint) b.append(mk('span', 'opt-sub', hint));
     b.addEventListener('click', () => {
       state.forkSel = i;
       ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
