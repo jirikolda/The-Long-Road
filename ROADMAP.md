@@ -187,13 +187,13 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 18.b Meaningful long-term outcomes from events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
 - [x] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
 - [x] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.
-- [ ] 21. Collection layer: atlas of places seen, crew gallery, rare finds.
 
 ### Phase 5: Polish and safety
-- [ ] 22. Save safety: export and import code, a gentle reminder to back up after big milestones, handling of corrupt or missing saves.
+- [ ] 22. Save safety: export and import code (save and load icon on world screen), a gentle reminder to back up after big milestones, handling of corrupt or missing saves.
 - [ ] 23. Accessibility, low-end phone performance (cache the map image, limit redraws), landscape check.
 - [ ] 24. Graphical trophies (generated from seed) with popup stats from the ending
-- [ ] 25. Randomly generated story for world beginnings 
+- [ ] 25. Randomly generated story for world beginnings.
+- [ ] 26. Splash screen for loading the game and for starting a new journey.
 
 ## How to work on this cheaply (token-saving workflow)
 - Start a new chat per phase. Paste the kickoff message below instead of re-explaining.
