@@ -93,11 +93,11 @@ export function profile(member) {
 
 // Weight of one road for one member. A default member (direct 1, nothing else) gives 4 for the road that looks
 // shortest to the goal and 1 for the others, which is the placeholder behaviour from before traits existed.
-export function roadWeight(p, mix, isBest) {
+export function roadWeight(p, mix, isBest, sense = 3) {
   const total = mix.reduce((a, b) => a + b, 0) || 1;
   let hard = 0;
   for (const b of HARD_BIOMES) hard += mix[b] / total;
-  let w = 1 + (isBest ? 3 * p.direct : 0) + p.hard * (hard - 0.5) * 2;
+  let w = 1 + (isBest ? sense * p.direct : 0) + p.hard * (hard - 0.5) * 2;
   for (const b of Object.keys(p.like)) w += p.like[b] * (mix[b] / total) * 2;
   return Math.max(0.15, w);
 }
@@ -114,10 +114,10 @@ export function pickSpeaker(crew, rVoice) {
 
 // Which road the speaker picks. rVoice and rRoad are rolls in [0,1).
 // opts: [{ mix: [10 tile counts], ... }], best: index of the road that looks shortest to the goal.
-export function crewChoice(crew, opts, best, rVoice, rRoad) {
+export function crewChoice(crew, opts, best, rVoice, rRoad, sense) {
   const member = pickSpeaker(crew, rVoice);
   const p = profile(member);
-  const w = opts.map((o, i) => roadWeight(p, o.mix, i === best));
+  const w = opts.map((o, i) => roadWeight(p, o.mix, i === best, sense));
   let r = rRoad * w.reduce((a, b) => a + b, 0), idx = opts.length - 1;
   for (let i = 0; i < opts.length; i++) { r -= w[i]; if (r < 0) { idx = i; break; } }
   return { index: idx, who: member ? member.id : -1 };

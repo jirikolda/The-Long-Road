@@ -85,6 +85,12 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - The destination town is never fogged (`revealDest`), and the crew screen says where the journey goes from and to.
 - Not done: the live artifact has not been republished with this step (it needs the two new files).
 
+### Added in step 10 (Phase 4, item 18: journey tuning)
+- `tools/tune-journey.mjs` plays many seeds to arrival and prints days and per-day pacing for three players: never decides, visits once a day, visits twice a day. `node tools/tune-journey.mjs [seeds] [KEY=value ...]` overrides any `TUNING` key.
+- Changed in `sim.js`: `BASE_SPEED` 0.075 -> 0.11; new `CHOICE_WEIGHT` 0.3 (events with choices are drawn less often than those without, because they halt the caravan); new `CREW_SENSE` 10 (was a fixed 3 in `crew.js`: the crew wanders less). `EVENT_EVERY`, `EVENT_CHANCE`, `CREW_DELAY_STEPS` and the map size are unchanged, so no `WORLD_VERSION` or save bump. Running journeys continue at the new pace.
+- Result on 200 seeds (median days, share within 60-120): never decides 114 (55 %), once a day 89 (81 %), twice a day 69 (59 %). Before (60 seeds): 410 (0 %), 174 (3 %), 121 (50 %). About 1.6 events and 0.5 event choices a day for a daily player.
+- Still open: the spread is wide (once a day: 5th to 95th percentile 64-161 days), mostly from detours and waiting. The simulated player is a guess (shortest road 70 % of the time, else random), so check against real play.
+
 ### What exists
 - Seeded world generation (`worldgen.js`): 192x192 tiles, biomes from rank-normalised noise, towns by best-candidate sampling (52), road maze via minimum spanning tree plus loop edges, A* routing with a road-sharing discount, junction detection, farthest-pair sample route. Verified: every seed tried gives a connected network in under 250 ms.
 - Pixel renderer (`mapimage.js`): whole map painted once into an RGBA buffer, 6 px per tile, sprites from text rows (`sprites.js`).
@@ -151,7 +157,7 @@ A tiny, slow, web-based caravan game for 1-2 short visits a day, played mostly o
 - [x] 17. Icons for different types of events (crew, biome, town, crossroads) next to journal. (20 px sprites from `icons/ui`, `LINE_ICONS` in `visit-data.js`; also supplies and arrival.)
 
 ### Phase 4: Long-term arc
-- [ ] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.
+- [x] 18. Journey tuning: map length, tiles per day and event pacing so a crossing takes 60-120 days. Simulate many seeds in Node.
 - [ ] 18.b Meaningful long-term outcomes feom events (crew leaving after fights, injuries, food shortage, special events only if certain choices were made or items were collected,...)
 - [ ] 19. Endings: an arrival scene shaped by who made it and what they carried; trophy shelf; inheritance into the next run on a new land.
 - [ ] 20. Biome-driven variety across the journey (route through desert versus mountains feels different), plus a few special in-game milestones.

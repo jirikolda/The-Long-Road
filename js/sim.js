@@ -18,12 +18,14 @@ export const TUNING = {
   CATCHUP_CAP_STEPS: 3 * 144,     // at most 3 days are simulated on one open; the rest is dropped
   CREW_DELAY_STEPS: 144,          // the crew picks a road after 24 h of waiting
   TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
-  BASE_SPEED: 0.075,              // tiles per step on open plains (calibrated in Node, see item 18)
+  BASE_SPEED: 0.11,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, item 18)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
   EVENT_EVERY: 36,                // an event may happen every 36 steps (6 h) while the caravan is on the road
   EVENT_OFFSET: 18,               // ...at this step within each window
-  EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (item 18 tunes pacing)
+  EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (pacing: see tools/tune-journey.mjs)
+  CHOICE_WEIGHT: 0.3,             // weight multiplier for events with choices (they halt the caravan) against those without
+  CREW_SENSE: 10,                 // how strongly the crew favours the road that looks shortest to the goal (crew.js)
   MOOD_PER_DAY_SCALE: 1,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
   JOURNAL_MAX: 300,
 };
@@ -139,7 +141,7 @@ export function crewPick(g, s) {
   const score = opts.map((o) => o.length + g.distToDest[o.to]);
   let best = 0;
   for (let i = 1; i < opts.length; i++) if (score[i] < score[best]) best = i;
-  const { index, who } = crewChoice(s.crew, opts, best, roll(g.seedInt, s.wait.since, s.wait.node + 100000), roll(g.seedInt, s.wait.since, s.wait.node));
+  const { index, who } = crewChoice(s.crew, opts, best, roll(g.seedInt, s.wait.since, s.wait.node + 100000), roll(g.seedInt, s.wait.since, s.wait.node), TUNING.CREW_SENSE);
   return { ...opts[index], who };
 }
 
@@ -149,7 +151,7 @@ function maybeEvent(g, s, k) {
   if (roll(g.seedInt, k, SALT.chance) >= TUNING.EVENT_CHANCE) return;
   const deck = deckOf(g);
   const tile = legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew };
+  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, choiceWeight: TUNING.CHOICE_WEIGHT };
   const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
   if (!d) return;
   const ev = findEvent(deck, d.id), used = s.evs[d.id];
