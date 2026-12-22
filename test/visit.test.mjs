@@ -255,3 +255,23 @@ test('art: without pictures the code-drawn scene is used (no drawImage needed)',
   drawScene(cv, spec({}));
   assert.ok(cv.rects.length > 50);
 });
+
+test('art: the painted town replaces the code-drawn houses in town and end scenes, on the right and on the ground', () => {
+  const TOWN = { name: 'town', width: 64, height: 28 };
+  setSceneAssets({ town: TOWN });
+  try {
+    for (const mode of ['town', 'end']) for (const size of ['village', 'town', 'city']) for (const W of [90, 120, 300]) {
+      const cv = artCanvas(W, 60);
+      drawScene(cv, spec({ mode, size }));
+      const t = cv.calls.filter((x) => x.img === TOWN);
+      assert.equal(t.length, 1, `${mode} ${size} ${W}`);
+      const [, , sw, sh, dx, dy, dw, dh] = t[0].a;
+      assert.deepEqual([sw, sh, dw, dh], [64, 28, 64, 28]);
+      assert.equal(dx, Math.max(0, W - 64 - 3), 'right-aligned');
+      assert.equal(dy + dh, 30 + 9, 'feet 9 rows below the horizon (hor = 30)');
+    }
+    const road = artCanvas();
+    drawScene(road, spec({ mode: 'road' }));
+    assert.equal(road.calls.filter((x) => x.img === TOWN).length, 0, 'no town on the open road');
+  } finally { setSceneAssets({ town: null }); }
+});

@@ -9,15 +9,15 @@ export const SCENE_PX = 3; // screen pixels per scene pixel, the same as the wea
 
 // ---- Painted art (assets/scene/*.png). While an image is missing or still loading, the code-drawn art below is used instead. ----
 
-const A = { sky: null, biomes: null, wagon: null };
+const A = { sky: null, biomes: null, wagon: null, town: null };
 const ready = (im) => !!im && im.width > 0 && im.height > 0;
 
 // Tests (and anything else with its own pictures) hand in objects with width, height; null removes one.
 export function setSceneAssets(o) { Object.assign(A, o); }
 
-// Loads the three sheets once; resolves true when all are there. Call drawScene again afterwards.
+// Loads the four pictures once; resolves true when all are there. Call drawScene again afterwards.
 export function loadSceneAssets(base = new URL('../assets/scene/', import.meta.url).href) {
-  return Promise.all(['sky', 'biomes', 'wagon'].map((n) => new Promise((done) => {
+  return Promise.all(['sky', 'biomes', 'wagon', 'town'].map((n) => new Promise((done) => {
     const im = new Image();
     im.onload = () => { A[n] = im; done(true); };
     im.onerror = () => done(false);
@@ -185,8 +185,14 @@ function props(c, W, H, hor, look, spec, rd) {
   }
 }
 
-// Houses on the right at twice the sprite size (the painted wagon is big), the wagon parked on the left: a village has two houses, a town three, a city four behind a wall.
+// The painted town (one picture for villages, towns and cities alike) stands on the right with its feet a little below the horizon, the wagon parked on the left.
+// Without the picture: houses at twice the sprite size, two in a village, three in a town, four behind a wall in a city.
 function townDraw(c, W, hor, spec) {
+  if (ready(A.town)) {
+    const w = A.town.width, h = A.town.height, x = Math.max(0, W - w - 3);
+    c.drawImage(A.town, 0, 0, w, h, x, hor + 9 - h, w, h);
+    return;
+  }
   const k = 2, n = { village: 2, town: 3, city: 4 }[spec.size] || 3, spr = SPR.town, w = spr.rows[0].length * k;
   const x0 = Math.round(W * 0.44), gap = Math.min(w - 4, Math.floor((W - 4 - x0) / n)), total = n * gap;
   if (spec.size === 'city') { c.fillStyle = '#585b56'; c.fillRect(x0 - 2, hor + 1, Math.min(total + 8, W - x0 + 2), 3); }

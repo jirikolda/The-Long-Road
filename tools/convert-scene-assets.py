@@ -8,6 +8,7 @@ Sources (large, soft pixels) -> outputs (exact game pixels, hard edges, few colo
   source/biomes.png  9 horizon strips      -> biomes.png  128 x (22 * 9): biome ids 1..9 (ford, beach, plains, forest, desert, hills, marsh, mountain, snow),
                                                           each strip bottom-aligned, so its last row sits on the horizon
   source/wagon.png   wagon unlit + lit     -> wagon.png   (2 * 48) x H: frame 0 lantern off, frame 1 lantern lit
+  source/town.png    one town picture      -> town.png    64 x H: houses with a gate, used for villages, towns and cities alike (ground strip cut off)
 The brown road band at the bottom of every biome strip is cut off: the scene draws its own ground and road.
 Sizes are read back by scene.js from the images, so changing a constant here needs no code change there.
 """
@@ -22,9 +23,10 @@ W = 128          # scene pixels across for sky and biome strips (the source is 1
 SKY_ROWS = 31
 BIOME_ROWS = 22
 WAGON_W = 48
-COLORS = {'sky': 32, 'biomes': 28, 'wagon': 24}
+TOWN_W = 64
+COLORS = {'sky': 32, 'biomes': 28, 'wagon': 24, 'town': 28}
 # Vibrance applied before the palette is reduced: (colour saturation, brightness, contrast). 1.0 = the original art.
-LOOK = {'sky': (1.45, 1.04, 1.05), 'biomes': (1.6, 1.15, 1.06), 'wagon': (1.4, 1.1, 1.05)}
+LOOK = {'sky': (1.45, 1.04, 1.05), 'biomes': (1.6, 1.15, 1.06), 'wagon': (1.4, 1.1, 1.05), 'town': (1.35, 1.12, 1.05)}
 
 
 def load(name):
@@ -121,8 +123,25 @@ def ground():
         print('biome', i + 1, ['#%02x%02x%02x' % k for k, _ in c.most_common(2)])
 
 
+def town():
+    src = load('town.png')
+    a = np.array(src)
+    solid = a[..., 3] > 128
+    # the flat ground strip under the houses: the run of almost fully solid rows that ends at the picture's lowest solid row
+    full = solid.mean(axis=1)
+    bottom = np.nonzero(solid.any(axis=1))[0].max() + 1
+    while bottom > 0 and full[bottom - 1] > 0.95:
+        bottom -= 1
+    solid[bottom:] = False
+    ys, xs = np.nonzero(solid)
+    box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+    crop = src.crop(box)
+    scale = TOWN_W / crop.width
+    return finish(shrink(crop, (TOWN_W, max(1, int(round(crop.height * scale))))), COLORS['town'], LOOK['town'])
+
+
 if __name__ == '__main__':
-    for name, fn in (('sky', sky), ('biomes', biomes), ('wagon', wagon)):
+    for name, fn in (('sky', sky), ('biomes', biomes), ('wagon', wagon), ('town', town)):
         img = fn()
         img.save(os.path.join(OUT, name + '.png'), optimize=True)
         print(name, img.size)
