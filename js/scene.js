@@ -283,16 +283,22 @@ function windows(c, W, hor) {
   }
 }
 
-function wagon(c, W, rd, spec) {
+function wagon(c, W, rd, spec, { tick = 0, dx = 0, walking = false } = {}) {
   const parked = spec.mode === 'town' || spec.mode === 'end', base = rd.y0 + 8, lit = spec.night || ART.LANTERN_PHASES.includes(spec.phase);
   const art = ready(A.wagon), k = 2, spr = WAGON;
-  const w = art ? Math.floor(A.wagon.width / ART.WAGON_FRAMES) : spr.rows[0].length * k, h = art ? A.wagon.height : spr.rows.length * k;
-  const x = Math.max(0, Math.round(W * (parked ? 0.24 : 0.5) - w / 2));
+  const w = art ? Math.floor(A.wagon.width / ART.WAGON_COLS) : spr.rows[0].length * k, h = art ? A.wagon.height / 2 : spr.rows.length * k;
+  const x = Math.max(0, Math.round(W * (parked ? 0.24 : 0.5) - w / 2)) + dx;
+  const loop = walking ? ART.WAGON_WALK : ART.WAGON_IDLE, col = loop[tick % loop.length];
   if (spec.night) { // a lantern glow around the wagon
-    for (const r of [22, 17, 12]) disc(c, x + Math.round(w * 0.25), base - Math.round(h / 2), r, 'rgba(255,200,80,0.08)');
+    const flicker = [0, 0, 1, 0, -1, 0, 0, 1, -1, 0, 0][tick % 11];
+    for (const r of [20, 15, 10]) disc(c, x + 3, base - Math.round(h * 0.65), r + flicker, 'rgba(255,200,80,0.08)');
   }
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, base, w - 2, 1); c.fillRect(x + 4, base + 1, w - 8, 1);
-  if (art) { c.drawImage(A.wagon, lit ? w : 0, 0, w, h, x, base - h, w, h); return; }
+  if (art) { // cut to the canvas by hand: the wagon starts out left of it when it rolls in
+    const cut = Math.max(0, -x);
+    if (cut < w) c.drawImage(A.wagon, col * w + cut, lit ? h : 0, w - cut, h, x + cut, base - h, w - cut, h);
+    return;
+  }
   blit(c, spr, x, base, k);
   if (spec.night) { c.fillStyle = '#ffd36a'; c.fillRect(x + w - 2, base - 8, 2, 2); }
 }
@@ -340,10 +346,16 @@ function arrival(c, W, H, rd, spec) {
   }
 }
 
-// Paints the whole scene. `canvas` is sized by the caller (see sizeScene); `spec` comes from visit.js `sceneSpec`.
-export function drawScene(canvas, spec) {
+const layout = (canvas, spec) => {
   const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
-  const look = LOOK[spec.biome] || LOOK[3], hor = Math.round(H * 0.5);
+  const look = LOOK[spec.biome] || LOOK[3], hor = Math.round(H * 0.5), y0 = hor + Math.round((H - hor) * 0.36);
+  return { c, W, H, look, hor, rd: { y0, y1: y0 + 10 } };
+};
+
+// The scene comes in three layers: everything behind the wagon, the wagon, and what stands in front of it.
+// Only the wagon moves, so the animator below paints the other two once.
+export function drawBack(canvas, spec) {
+  const { c, W, H, look, hor, rd } = layout(canvas, spec);
   c.clearRect(0, 0, W, H);
   sky(c, W, H, hor, spec);
   clouds(c, W, hor, spec);
@@ -352,16 +364,75 @@ export function drawScene(canvas, spec) {
   far(c, W, hor, look, spec);
   c.globalAlpha = 1;
   ground(c, W, H, hor, look, spec);
-  const rd = road(c, W, H, hor, look, spec);
+  road(c, W, H, hor, look, spec);
   if (spec.mode === 'town' || spec.mode === 'end') townDraw(c, W, hor, spec);
   else if (!ready(A.biomes)) props(c, W, H, hor, look, spec, rd);
   light(c, W, H, hor, spec);
   if (spec.night && (spec.mode === 'town' || spec.mode === 'end')) windows(c, W, hor);
   if (spec.mode === 'fork') signpost(c, W, rd);
   if (spec.mode === 'end') flag(c, W, rd);
-  wagon(c, W, rd, spec);
+}
+
+export function drawFront(canvas, spec) {
+  const { c, W, H, look, hor, rd } = layout(canvas, spec);
   foreground(c, W, H, hor, look, spec);
   if (spec.mode === 'end') arrival(c, W, H, rd, spec);
+}
+
+export function drawWagon(canvas, spec, pose) {
+  const { c, W, rd } = layout(canvas, spec);
+  wagon(c, W, rd, spec, pose);
+}
+
+// Paints the whole scene, still. `canvas` is sized by the caller (see sizeScene); `spec` comes from visit.js `sceneSpec`.
+export function drawScene(canvas, spec) {
+  drawBack(canvas, spec);
+  drawWagon(canvas, spec);
+  drawFront(canvas, spec);
+}
+
+// The living scene. The one orchestrated moment: the wagon rolls in when the visit opens, then only the wagon keeps
+// moving (walking on the road, otherwise an idle nod and the lantern). With `still` (reduced motion) nothing moves.
+export function createSceneAnimator(canvas, { still = () => false, layer = () => document.createElement('canvas') } = {}) {
+  const back = layer(), front = layer();
+  let spec = null, raf = 0, entered = -1, running = false, last = '';
+
+  function paint(now) {
+    if (entered < 0) entered = now; // the clock of the roll-in starts at the first painted frame
+    const t = still() ? 1 : Math.min(1, (now - entered) / ART.ENTER_MS);
+    const left = Math.round(canvas.width * 0.5) + 40; // far enough to start off the canvas
+    const dx = -Math.round(left * (1 - t) ** 3);
+    const walking = !still() && (t < 0.9 || spec.mode === 'road');
+    const tick = still() ? 0 : Math.floor(now / ART.TICK_MS);
+    const key = `${tick}:${dx}:${walking}`;
+    if (key === last) return;
+    last = key;
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.drawImage(back, 0, 0);
+    drawWagon(canvas, spec, { tick, dx, walking });
+    c.drawImage(front, 0, 0);
+  }
+
+  function frame(now) {
+    paint(now);
+    raf = running && !still() ? requestAnimationFrame(frame) : 0;
+  }
+  const request = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  return {
+    // A new moment to show (or a new size): repaints the still layers.
+    set(next) {
+      spec = next;
+      for (const l of [back, front]) { l.width = canvas.width; l.height = canvas.height; }
+      drawBack(back, spec);
+      drawFront(front, spec);
+      last = '';
+      request();
+    },
+    enter() { entered = -1; running = true; if (spec) request(); },
+    stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
+  };
 }
 
 // Matches the canvas pixel grid to its box: SCENE_PX screen pixels per scene pixel. Returns true when the size changed.

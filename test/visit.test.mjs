@@ -6,7 +6,7 @@ import { newGame, advanceTo, choose, forkOptions, townDo, townLeave, roll } from
 import { parse, serialize, MIGRATIONS } from '../js/state.js';
 import { VISIT, PHASES, LOOK, TACT_TEXT, LINE_TEXT, KIND, LINE_ICONS, VISIT_TEXT } from '../js/data/visit-data.js';
 import { hourAt, phaseAt, shouldOpen, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay } from '../js/visit.js';
-import { drawScene, sizeScene } from '../js/scene.js';
+import { drawScene, sizeScene, createSceneAnimator } from '../js/scene.js';
 
 const w = generateWorld('long-road');
 const g = buildGraph(w);
@@ -185,7 +185,7 @@ function artCanvas(w = 120, h = 60) {
   cv.calls = calls;
   return cv;
 }
-const SKY = { name: 'sky', width: 128, height: 31 * 6 }, BIO = { name: 'biomes', width: 128, height: 22 * 9 }, WAG = { name: 'wagon', width: 96, height: 24 };
+const SKY = { name: 'sky', width: 128, height: 31 * 6 }, BIO = { name: 'biomes', width: 128, height: 22 * 9 }, WAG = { name: 'wagon', width: 360, height: 58 };
 const spec = (o) => ({ biome: 4, hour: 12, phase: 'noon', night: false, weather: 'clear', mode: 'road', size: 'town', seed: 5, step: 1, ...o });
 
 test('art: sky strip follows the phase, the biome strip follows the biome, both bottom-aligned on the horizon', () => {
@@ -219,7 +219,7 @@ test('art: wagon frame shows the lit lantern at dusk and night only; every drawI
       drawScene(cv, spec({ phase, night: phase === 'night', mode, size: 'city' }));
       const wag = cv.calls.find((x) => x.img === WAG);
       assert.ok(wag, 'wagon drawn');
-      assert.equal(wag.a[0], ART.LANTERN_PHASES.includes(phase) ? 48 : 0, phase);
+      assert.equal(wag.a[1], ART.LANTERN_PHASES.includes(phase) ? 29 : 0, phase);
       for (const call of cv.calls.filter((x) => x.img)) for (const v of call.a) assert.ok(Number.isFinite(v) && v >= 0, JSON.stringify(call.a));
     }
   } finally { setSceneAssets({ sky: null, biomes: null, wagon: null }); }
@@ -274,4 +274,35 @@ test('art: the painted town replaces the code-drawn houses in town and end scene
     drawScene(road, spec({ mode: 'road' }));
     assert.equal(road.calls.filter((x) => x.img === TOWN).length, 0, 'no town on the open road');
   } finally { setSceneAssets({ town: null }); }
+});
+
+test('animation: the wagon rolls in, then walks on the road and only idles elsewhere; reduced motion holds it still', () => {
+  setSceneAssets({ sky: SKY, biomes: BIO, wagon: WAG });
+  const frames = [], saved = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  globalThis.requestAnimationFrame = (f) => frames.push(f);
+  globalThis.cancelAnimationFrame = () => frames.splice(0);
+  try {
+    const run = (mode, still) => {
+      const cv = artCanvas(130, 80), a = createSceneAnimator(cv, { still: () => still, layer: () => artCanvas(130, 80) });
+      a.enter(); a.set(spec({ mode }));
+      const seen = [];
+      for (let now = 1000; now < 6000 && frames.length; now += ART.TICK_MS) {
+        cv.calls.length = 0;
+        frames.shift()(now);
+        const w = cv.calls.find((x) => x.img === WAG);
+        if (w) seen.push({ col: Math.floor(w.a[0] / 60), x: w.a[4] });
+      }
+      a.stop();
+      return seen;
+    };
+    const road = run('road', false), fork = run('fork', false), calm = run('road', true);
+    assert.equal(road[0].x, 0, 'starts at the left edge');
+    assert.ok(road.at(-1).x > 20 && road.slice(-8).every((f) => f.col >= 2), 'keeps walking');
+    assert.ok(fork.slice(-8).every((f) => f.col < 2), 'idles at the crossroads');
+    assert.equal(calm.length, 1);
+    assert.equal(frames.length, 0, 'stopped');
+  } finally {
+    [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = saved;
+    setSceneAssets({ sky: null, biomes: null, wagon: null });
+  }
 });

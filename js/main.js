@@ -22,7 +22,7 @@ import { addTrophy, loadShelf, journeyKey } from './legacy.js';
 import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
 import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
-import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
+import { createSceneAnimator, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { TIP_OK } from './data/onboarding-data.js';
@@ -853,6 +853,8 @@ $('remind-later').addEventListener('click', () => { noteBackup(game.s); renderRe
 let visiting = false;
 let visitTip = null; // the onboarding card of this visit: picked on opening, so dismissing it does not bring up the next one
 const sceneFx = createFx($('scene-fx'), $('scene'));
+const sceneArt = createSceneAnimator($('scene-cv'), { still: () => calm.matches });
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 new ResizeObserver(() => { if (visiting && game) renderVisit(); }).observe($('scene')); // rotation changes the scene's size
 loadSceneAssets().then(() => { if (visiting) renderVisit(); }); // the painted art; until it arrives (or if it fails) the scene is drawn from code
 const DECISION_PANELS = ['fork', 'event', 'town'];
@@ -889,7 +891,7 @@ function renderVisit() {
   const here = (spec.mode === 'town' || spec.mode === 'end') && s.pos.k === 'node' ? townName(s.pos.node) : '';
   const cv = $('scene-cv');
   sizeScene(cv, box.clientWidth, box.clientHeight);
-  drawScene(cv, spec);
+  sceneArt.set(spec);
   cv.setAttribute('aria-label', sceneLabel(spec, w.cs, here));
   $('scene-cap').textContent = sceneCaption(spec, here);
   $('scene-wx-ico').innerHTML = iconSvg(w.icon);
@@ -1078,6 +1080,7 @@ function openVisit() {
   $('visit').scrollTop = 0;
   visitTip = nextTip(game.s);
   renderCoach();
+  sceneArt.enter();
   renderVisit();
   $('map-btn').focus({ preventScroll: true });
 }
@@ -1095,6 +1098,7 @@ function closeVisit(markSeen = true) {
   $('map-btn').hidden = true;
   moveDecisionPanels(false);
   sceneFx.set('clear');
+  sceneArt.stop();
   if (game) { state.follow = true; refreshGame({ follow: true }); }
   invalidate();
 }

@@ -22,7 +22,7 @@ OUT = os.path.join(HERE, '..', 'assets', 'scene')
 W = 128          # scene pixels across for sky and biome strips (the source is 1024 px wide: 8 source px per game pixel)
 SKY_ROWS = 31
 BIOME_ROWS = 22
-WAGON_W = 48
+WAGON_W = 60
 TOWN_W = 64
 COLORS = {'sky': 32, 'biomes': 28, 'wagon': 24, 'town': 28}
 # Vibrance applied before the palette is reduced: (colour saturation, brightness, contrast). 1.0 = the original art.
@@ -91,7 +91,22 @@ def biomes():
         part.paste(src.crop((0, y0, 1024, top)), (0, tall - (top - y0)))   # bottom-aligned on the band's top edge
         sheet.paste(shrink(part, (W, BIOME_ROWS)), (0, i * BIOME_ROWS))
         prev = bottom
-    return finish(sheet, COLORS['biomes'], LOOK['biomes'])
+    return cattails(finish(sheet, COLORS['biomes'], LOOK['biomes']))
+
+
+def cattails(img):
+    """The generated marsh reeds read as cacti: cut everything above the shore and plant cattails instead."""
+    top = 6 * BIOME_ROWS                     # biome id 7 is the seventh strip
+    img.paste((0, 0, 0, 0), (0, top, W, top + 15))
+    px = img.load()
+    stem, leaf, head = (138, 160, 84, 255), (104, 132, 66, 255), (128, 76, 40, 255)
+    for x0 in (6, 38, 80, 115):
+        for dx, tip, brown in ((0, 12, True), (2, 8, True), (4, 13, False), (6, 10, True), (8, 14, False)):
+            for y in range(tip, 19):
+                px[x0 + dx, top + y] = stem if dx % 4 else leaf
+            if brown:
+                for y in range(tip + 1, tip + 4): px[x0 + dx, top + y] = head
+    return img
 
 
 def wagon():
@@ -111,7 +126,48 @@ def wagon():
         frames.append(shrink(cell, (WAGON_W, th)))
     sheet = Image.new('RGBA', (WAGON_W * 2, th))
     for k, f in enumerate(frames): sheet.paste(f, (k * WAGON_W, 0))
-    return finish(sheet, COLORS['wagon'], LOOK['wagon'])
+    lit = finish(sheet, COLORS['wagon'], LOOK['wagon'])                       # one palette for both lanterns
+    out = Image.new('RGBA', (WAGON_W * len(POSES), th * 2))
+    for row in range(2):
+        base = lit.crop((row * WAGON_W, 0, (row + 1) * WAGON_W, th))
+        for col, (turn, step, nod) in enumerate(POSES):
+            out.paste(pose(base, turn, step, nod), (col * WAGON_W, row * th))
+    return out
+
+
+# The animation frames, made from the still picture. Columns of wagon.png: two idle poses, then four of a walk cycle.
+# (wheel turn in degrees, leg swing in pixels, head lowered by)
+POSES = [(0, 0, 0), (0, 0, 1), (0, 0, 0), (22.5, 1, 1), (45, 0, 0), (67.5, -1, 1)]
+# Where the parts are at WAGON_W = 60; check them after changing the source picture or the width.
+WHEELS = [(10, 23), (24, 23)]      # centre pixel of each wheel
+HEAD = (46, 0, 60, 17)             # the donkey's head
+BACK_LEGS = (35, 23, 45, 29)
+FRONT_LEGS = (45, 23, 56, 29)
+
+
+def pose(base, turn, step, nod):
+    img = base.copy()
+    for box, dx in ((BACK_LEGS, step), (FRONT_LEGS, -step)):
+        if dx:
+            legs = base.crop(box)
+            img.paste((0, 0, 0, 0), box)
+            img.alpha_composite(legs, (box[0] + dx, box[1]))
+    if nod:
+        head = base.crop(HEAD)
+        img.paste((0, 0, 0, 0), HEAD)
+        img.alpha_composite(head, (HEAD[0], HEAD[1] + nod))
+    px = img.load()
+    dark, spoke, hub = (48, 28, 22, 255), (176, 112, 58, 255), (222, 170, 100, 255)
+    for cx, cy in WHEELS:                   # the inside of the wheel is redrawn: four spokes at the given angle
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                if dx * dx + dy * dy <= 10: px[cx + dx, cy + dy] = dark
+        for k in range(4):
+            a = np.radians(turn + 90 * k)
+            for r in (1, 2, 3):
+                px[cx + int(round(r * np.cos(a))), cy + int(round(r * np.sin(a)))] = spoke
+        px[cx, cy] = hub
+    return img
 
 
 def ground():
