@@ -24,8 +24,17 @@ export async function makeCode(state, shelf = [], gzip = typeof CompressionStrea
 }
 
 // Returns { ok: true, state, shelf } or { ok: false, error: 'corrupt' | 'newer' | 'world' | 'invalid' | 'unsupported' }.
+// The code as it comes back from notes and messengers: whitespace, invisible characters, quotes or words around it, or pasted twice.
+export function cleanCode(text) {
+  const t = String(text || '').replace(/[^A-Za-z0-9+/=:]/g, ''), at = t.search(/CT[01]:/i);
+  if (at < 0) return '';
+  const rest = t.slice(at + 4), next = rest.search(/CT[01]:/i);
+  return t.slice(at, at + 4).toUpperCase() + (next < 0 ? rest : rest.slice(0, next));
+}
+
 export async function readCode(code) {
-  const text = String(code || '').replace(/\s+/g, ''); // messengers like to wrap long lines
+  const text = cleanCode(code);
+  if (!text) return { ok: false, error: 'nocode' };
   let data;
   try {
     let json;

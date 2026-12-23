@@ -16,12 +16,20 @@ test('a backup code round-trips, compressed or plain, even when wrapped', async 
   }
 });
 
+test('a code survives invisible characters, surrounding text and a double paste', async () => {
+  const code = await makeCode(state(), []);
+  for (const text of ['Záloha: "' + code + '"', code.slice(0, 30) + '\u200b\u00ad' + code.slice(30), code + '\n' + code]) {
+    assert.equal((await readCode(text)).ok, true, text.slice(0, 20));
+  }
+  assert.equal((await readCode('')).error, 'nocode');
+});
+
 test('damaged codes are refused', async () => {
   for (const gzip of [true, false]) {
     const code = await makeCode(state(), [], gzip);
     assert.equal((await readCode(code.slice(0, -12))).ok, false);
   }
-  assert.equal((await readCode('nonsense')).error, 'corrupt');
+  assert.equal((await readCode('nonsense')).error, 'nocode');
 });
 
 test('a corrupt or missing save falls back to the last good copy', () => {

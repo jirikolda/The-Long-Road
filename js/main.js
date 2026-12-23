@@ -7,7 +7,7 @@ import { buildGraph, legTile } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
-import { makeCode, readCode, mergeShelf, needsBackup, noteBackup } from './backup.js';
+import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
 import { TRAIT_BY_ID, active } from './crew.js';
 import { ITEMS } from './data/items-data.js';
 import { mountIcons, iconSvg } from './icons.js';
@@ -1099,14 +1099,14 @@ function showBackup(mode, msg, code = '') {
 async function exportSave() {
   if (!game) return;
   const code = await makeCode(game.s, loadShelf());
-  showBackup('save', 'Tohle je záložní kód. Zkopíruj ho a ulož třeba do poznámek.', code);
+  showBackup('save', `Tohle je záložní kód (${code.length} znaků). Zkopíruj ho a ulož třeba do poznámek.`, code);
 }
 $('save-btn').addEventListener('click', exportSave);
 $('load-btn').addEventListener('click', () => showBackup('load', 'Vlož sem záložní kód.'));
 $('backup-close').addEventListener('click', () => { $('backup').hidden = true; });
 $('backup-code').addEventListener('input', () => { loadArmed = false; if (backupMode === 'load') $('backup-go').textContent = 'Načíst'; });
 const BACKUP_ERROR = {
-  corrupt: 'Kód je poškozený nebo neúplný.', invalid: 'Kód je poškozený nebo neúplný.',
+  nocode: 'V poli není záložní kód. Ten začíná „CT1:“.', corrupt: 'Kód je poškozený nebo neúplný.', invalid: 'Kód jde přečíst, ale uložená cesta v něm není v pořádku.',
   newer: 'Kód je z novější verze hry.', world: 'Kód patří ke starší podobě mapy a nejde načíst.', unsupported: 'Tento prohlížeč tento kód neumí otevřít.',
 };
 $('backup-go').addEventListener('click', async () => {
@@ -1124,7 +1124,8 @@ $('backup-go').addEventListener('click', async () => {
   box.blur(); // close the phone keyboard so the answer and the button can be seen
   const r = await readCode(box.value);
   const say = (text) => { $('backup-msg').textContent = text; $('backup-go').scrollIntoView({ block: 'nearest' }); };
-  if (!r.ok) { say(BACKUP_ERROR[r.error] || BACKUP_ERROR.corrupt); return; }
+  if (!r.ok) { const n = cleanCode(box.value).length;
+    say((BACKUP_ERROR[r.error] || BACKUP_ERROR.corrupt) + (n ? ` Vložený kód má ${n} znaků.` : '')); return; }
   if (!loadArmed) { // overwriting is permanent: ask once
     loadArmed = true;
     $('backup-go').textContent = 'Potvrdit a načíst';
