@@ -104,6 +104,7 @@ function sky(c, W, H, hor, spec) {
   const h = spec.hour, day = h >= 6 && h < 20;
   const t = day ? (h - 6) / 14 : ((h - 20 + 24) % 24) / 10;
   const x = Math.round(W * (0.08 + 0.84 * t)), y = Math.round(hor - Math.sin(Math.PI * t) * hor * 0.78) + 2;
+  for (const r of [11, 8]) disc(c, x, y, r, day ? 'rgba(255,233,160,0.13)' : 'rgba(200,215,255,0.09)');
   if (day) { disc(c, x, y, 5, '#ffe9a0'); disc(c, x, y, 3, '#fff6cf'); }
   else { disc(c, x, y, 4, '#e8ecf6'); disc(c, x + 2, y - 1, 3, lerpHex(phase.sky[0], phase.sky[1], 0.2)); }
 }
@@ -148,28 +149,100 @@ function far(c, W, hor, look, spec) {
   }
 }
 
+// A hazy ridge far behind the painted horizon gives the picture depth; its colour sinks into the sky of the hour.
+function haze(c, W, hor, look, spec) {
+  if (look.shape === 'sea') return;
+  const phase = PHASES.find((p) => p.id === spec.phase), seed = spec.seed + spec.biome;
+  const tall = look.shape === 'dunes' ? 14 : 20;
+  for (const [mix, lift, len] of [[0.25, tall, 23], [0.5, tall - 6, 15]]) {
+    c.fillStyle = lerpHex(phase.sky[1], look.far, mix);
+    const at = hash2(lift, 71, seed) * 6;
+    for (let x = 0; x < W; x++) {
+      const h = Math.round(lift + 4 * Math.sin(x / len + at) + 2 * Math.sin(x / 6 + at * 3));
+      c.fillRect(x, hor - h, 1, h);
+    }
+  }
+}
+
 function ground(c, W, H, hor, look, spec) {
-  const [a, b] = look.ground;
-  c.fillStyle = a; c.fillRect(0, hor, W, H - hor);
-  c.fillStyle = b;
-  for (let y = hor + 3; y < H; y += 4) c.fillRect(0, y, W, 1);
+  const [a, b] = look.ground, deep = lerpHex(b, '#0e1220', 0.28), light = lerpHex(a, '#ffffff', 0.18);
+  // Soft bands that darken towards the viewer, each joined to the next by a dithered row.
+  const tones = [a, lerpHex(a, b, 0.5), b, lerpHex(b, deep, 0.5), deep], n = H - hor;
+  tones.forEach((tone, i) => {
+    const y0 = hor + Math.floor((n * i) / tones.length), y1 = hor + Math.floor((n * (i + 1)) / tones.length);
+    c.fillStyle = tone; c.fillRect(0, y0, W, y1 - y0);
+    if (i) for (let x = (i % 2) * 2; x < W; x += 4) c.fillRect(x, y0 - 1, 2, 1);
+  });
   // Speckles: tufts, pebbles, snow glints.
   for (let i = 0; i < W; i++) {
-    const x = Math.floor(hash2(i, 21, spec.seed) * W), y = hor + 2 + Math.floor(hash2(i, 22, spec.seed) * (H - hor - 3));
-    c.fillStyle = hash2(i, 23, spec.seed) > 0.5 ? b : lerpHex(a, '#ffffff', 0.18);
+    const x = Math.floor(hash2(i, 21, spec.seed) * W), y = hor + 2 + Math.floor(hash2(i, 22, spec.seed) * (n - 3));
+    c.fillStyle = hash2(i, 23, spec.seed) > 0.5 ? deep : light;
     c.fillRect(x, y, 2, 1);
   }
-  if (look.pools) { c.fillStyle = '#3d5d6a'; for (let i = 0; i < 4; i++) { const x = Math.floor(hash2(i, 31, spec.seed) * (W - 14)), y = hor + 4 + Math.floor(hash2(i, 32, spec.seed) * (H - hor - 8)); c.fillRect(x, y, 10, 2); c.fillRect(x + 2, y + 2, 7, 1); } }
+  if (look.pools) {
+    for (let i = 0; i < 5; i++) {
+      const x = Math.floor(hash2(i, 31, spec.seed) * (W - 18)), y = hor + 3 + Math.floor(hash2(i, 32, spec.seed) * (n - 8));
+      c.fillStyle = '#3d5d6a'; c.fillRect(x + 2, y, 12, 1); c.fillRect(x, y + 1, 16, 2); c.fillRect(x + 3, y + 3, 9, 1);
+      c.fillStyle = '#7fa8b4'; c.fillRect(x + 4, y + 1, 5, 1);
+    }
+  }
 }
 
 // The road runs across the ground; at a ford a river crosses it first, and the road goes over planks.
 function road(c, W, H, hor, look, spec) {
-  const y0 = hor + Math.round((H - hor) * 0.42), y1 = y0 + 8;
-  if (look.river) { c.fillStyle = '#4f86c2'; c.fillRect(Math.round(W * 0.62), hor, 14, H - hor); c.fillStyle = '#7fb0e0'; for (let y = hor + 2; y < H; y += 5) c.fillRect(Math.round(W * 0.62) + 3, y, 6, 1); }
-  c.fillStyle = ROAD_COLOR[0]; c.fillRect(0, y0, W, 8);
-  c.fillStyle = ROAD_COLOR[1]; c.fillRect(0, y0 + 7, W, 1);
-  for (let x = 0; x < W; x += 6) c.fillRect(x + Math.floor(hash2(x, 41, spec.seed) * 4), y0 + 2 + (x % 12 ? 1 : 3), 2, 1);
+  const y0 = hor + Math.round((H - hor) * 0.36), y1 = y0 + 10, rx = Math.round(W * 0.74);
+  if (look.river) {
+    // The river widens towards the viewer, so it reads as running water rather than a lake.
+    for (let y = hor; y < H; y++) {
+      const d = y - hor, w = 6 + Math.round(d * 0.5), x = rx + Math.round(3 * Math.sin(d / 7)) - (w >> 1);
+      c.fillStyle = '#4f86c2'; c.fillRect(x, y, w, 1);
+      c.fillStyle = '#c9d8a0'; c.fillRect(x - 1, y, 1, 1); c.fillRect(x + w, y, 1, 1);
+      if (d % 4 === 2) { c.fillStyle = '#a8d0f0'; c.fillRect(x + 1 + Math.floor(hash2(d, 43, spec.seed) * (w - 4)), y, 3, 1); }
+    }
+  }
+  c.fillStyle = ROAD_COLOR[0]; c.fillRect(0, y0, W, 10);
+  c.fillStyle = ROAD_COLOR[1]; c.fillRect(0, y0 + 9, W, 1);
+  for (let x = 0; x < W; x += 3) { // ragged verges
+    if (hash2(x, 42, spec.seed) > 0.5) c.fillRect(x, y0 - 1, 2, 1);
+    if (hash2(x, 44, spec.seed) > 0.5) c.fillRect(x, y1, 2, 1);
+  }
+  for (let x = 0; x < W; x += 6) c.fillRect(x + Math.floor(hash2(x, 41, spec.seed) * 4), y0 + 2 + (x % 12 ? 1 : 5), 2, 1);
+  if (look.river) { // a plank bridge
+    c.fillStyle = '#8a6238'; c.fillRect(rx - 14, y0 - 1, 28, 12);
+    c.fillStyle = '#5a3d24'; for (let x = rx - 14; x <= rx + 14; x += 4) c.fillRect(x, y0 - 1, 1, 12);
+    c.fillRect(rx - 14, y0 - 2, 28, 1); c.fillRect(rx - 14, y0 + 11, 28, 1);
+  }
   return { y0, y1 };
+}
+
+// Light of the hour laid over the land (not the sky, not the wagon).
+const LIGHT = { dawn: 'rgba(255,140,110,0.16)', afternoon: 'rgba(255,190,80,0.08)', dusk: 'rgba(200,70,90,0.22)', night: 'rgba(12,18,70,0.46)' };
+function light(c, W, H, hor, spec) {
+  const col = LIGHT[spec.phase];
+  if (col) { c.fillStyle = col; c.fillRect(0, hor, W, H - hor); }
+}
+
+// Grass, stones or drifts along the bottom edge frame the picture; fireflies come out on warm nights.
+function foreground(c, W, H, hor, look, spec) {
+  const shade = lerpHex(look.ground[1], '#0e1220', spec.night ? 0.65 : 0.42), tip = lerpHex(look.ground[0], '#0e1220', spec.night ? 0.35 : 0);
+  const stony = spec.biome === 2 || spec.biome === 5 || spec.biome === 8 || spec.biome === 9;
+  for (let i = 0, x = -2; x < W; i++, x += 5 + Math.floor(hash2(i, 81, spec.seed) * 9)) {
+    const h = 2 + Math.floor(hash2(i, 82, spec.seed) * 4);
+    c.fillStyle = shade;
+    if (stony) { c.fillRect(x, H - 2, 6, 2); c.fillRect(x + 1, H - 3, 3, 1); c.fillStyle = tip; c.fillRect(x + 1, H - 3, 2, 1); continue; }
+    c.fillRect(x, H - h, 1, h); c.fillRect(x + 2, H - h - 2, 1, h + 2); c.fillRect(x + 4, H - h + 1, 1, h - 1);
+    c.fillStyle = tip; c.fillRect(x + 2, H - h - 2, 1, 1);
+    if ((spec.biome === 3 || spec.biome === 6) && !spec.night && hash2(i, 83, spec.seed) > 0.6) {
+      c.fillStyle = hash2(i, 84, spec.seed) > 0.5 ? '#ffd86a' : '#f4f1e6'; c.fillRect(x + 2, H - h - 3, 2, 2);
+    }
+  }
+  if (spec.night && [1, 3, 4, 7].includes(spec.biome)) {
+    for (let i = 0; i < 9; i++) {
+      const x = Math.floor(hash2(i, 85, spec.seed) * W), y = hor + Math.floor(hash2(i, 86, spec.seed) * (H - hor - 4));
+      c.fillStyle = 'rgba(210,255,120,0.22)'; c.fillRect(x - 1, y - 1, 3, 3);
+      c.fillStyle = '#eaff9a'; c.fillRect(x, y, 1, 1);
+    }
+  }
 }
 
 function props(c, W, H, hor, look, spec, rd) {
@@ -200,15 +273,25 @@ function townDraw(c, W, hor, spec) {
   if (spec.night) { c.fillStyle = '#ffd36a'; for (let i = 0; i < n; i++) c.fillRect(x0 + i * gap + 5, hor + 5 + (i % 2) * 2 - 6, 2, 2); }
 }
 
+// Lamplight in the painted town after dark.
+function windows(c, W, hor) {
+  if (!ready(A.town)) return;
+  const x = Math.max(0, W - A.town.width - 3), y = hor + 9;
+  for (const [dx, dy] of [[11, 10], [27, 20], [36, 20], [49, 9], [50, 14]]) {
+    c.fillStyle = 'rgba(255,200,80,0.25)'; c.fillRect(x + dx - 1, y - dy - 1, 4, 4);
+    c.fillStyle = '#ffd36a'; c.fillRect(x + dx, y - dy, 2, 2);
+  }
+}
+
 function wagon(c, W, rd, spec) {
   const parked = spec.mode === 'town' || spec.mode === 'end', base = rd.y0 + 8, lit = spec.night || ART.LANTERN_PHASES.includes(spec.phase);
   const art = ready(A.wagon), k = 2, spr = WAGON;
   const w = art ? Math.floor(A.wagon.width / ART.WAGON_FRAMES) : spr.rows[0].length * k, h = art ? A.wagon.height : spr.rows.length * k;
   const x = Math.max(0, Math.round(W * (parked ? 0.24 : 0.5) - w / 2));
   if (spec.night) { // a lantern glow around the wagon
-    for (let r = 14; r > 0; r -= 3) { c.fillStyle = `rgba(255, 200, 80, ${0.05 + (14 - r) * 0.012})`; c.fillRect(x - r, base - h - r + 4, w + 2 * r, h + r * 1.4); }
+    for (const r of [22, 17, 12]) disc(c, x + Math.round(w * 0.25), base - Math.round(h / 2), r, 'rgba(255,200,80,0.08)');
   }
-  c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, base, w - 2, 1);
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, base, w - 2, 1); c.fillRect(x + 4, base + 1, w - 8, 1);
   if (art) { c.drawImage(A.wagon, lit ? w : 0, 0, w, h, x, base - h, w, h); return; }
   blit(c, spr, x, base, k);
   if (spec.night) { c.fillStyle = '#ffd36a'; c.fillRect(x + w - 2, base - 8, 2, 2); }
@@ -264,14 +347,20 @@ export function drawScene(canvas, spec) {
   c.clearRect(0, 0, W, H);
   sky(c, W, H, hor, spec);
   clouds(c, W, hor, spec);
+  haze(c, W, hor, look, spec);
+  c.globalAlpha = spec.night ? 0.55 : spec.phase === 'dusk' ? 0.8 : 1; // the far row sinks into the dark
   far(c, W, hor, look, spec);
+  c.globalAlpha = 1;
   ground(c, W, H, hor, look, spec);
   const rd = road(c, W, H, hor, look, spec);
   if (spec.mode === 'town' || spec.mode === 'end') townDraw(c, W, hor, spec);
   else if (!ready(A.biomes)) props(c, W, H, hor, look, spec, rd);
+  light(c, W, H, hor, spec);
+  if (spec.night && (spec.mode === 'town' || spec.mode === 'end')) windows(c, W, hor);
   if (spec.mode === 'fork') signpost(c, W, rd);
   if (spec.mode === 'end') flag(c, W, rd);
   wagon(c, W, rd, spec);
+  foreground(c, W, H, hor, look, spec);
   if (spec.mode === 'end') arrival(c, W, H, rd, spec);
 }
 
