@@ -22,6 +22,19 @@ export const ENDING_TEXT = {
   shelfEmpty: 'Polička je zatím prázdná. Dovez karavanu do cíle.',
   shelfDays: 'dní: {days}',
   veteran: 'Zkušenost z minulé cesty.',
+  trophy: 'Trofej',
+  close: 'Zavřít',
+  route: 'Cesta: {from} → {to}',
+};
+
+// Rows of the trophy popup, by key of the ending's stats. Label first, so no plural forms are needed.
+export const STAT_LABELS = {
+  marks: 'Milníky',
+  towns: 'Navštívená města',
+  own: 'Vaše rozhodnutí',
+  crew: 'Rozhodnutí posádky',
+  morale: 'Nálada v cíli',
+  coin: 'Mince v cíli',
 };
 
 // What each keepsake means on arrival.

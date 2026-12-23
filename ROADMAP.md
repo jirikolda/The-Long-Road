@@ -31,11 +31,10 @@ Slow web caravan game, mostly phones, 1-2 short visits a day. A caravan crosses 
 - Append rumours at the end (picked by index).
 
 ## State
-Phases 1-5 done except tasks 15, 24-26.
+Phases 1-5 done except tasks 15, 25, 26.
 
 Open:
 - [ ] 15. Pixel scenes and ambient animation: one orchestrated moment, not scattered effects. Art: originals in `assets/scene/source/`, rebuild with `tools/convert-scene-assets.py`, then sync `LOOK[..].ground` (`visit-data.js`). Weak: ford looks like a lake, marsh reeds like cacti, wagon detail small.
-- [ ] 24. Graphical trophies (generated from seed) with stats popup from the ending.
 - [ ] 25. Random story for world beginnings.
 - [ ] 26. Splash screen for loading and new journey.
 - [ ] Native Czech proofread of all newer text. `proofread/texty-cs.md` lacks some; re-extract with `tools/proofread-cs.mjs` (`apply <file>` writes back; apply before editing sources, else re-extract).

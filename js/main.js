@@ -19,8 +19,9 @@ import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
 import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { endingOf, heirOptions } from './ending.js';
-import { addTrophy, loadShelf } from './legacy.js';
-import { ENDING_TEXT } from './data/ending-data.js';
+import { addTrophy, loadShelf, journeyKey } from './legacy.js';
+import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
+import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
 import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
@@ -1002,7 +1003,7 @@ $('menu').addEventListener('click', () => setSheet(true));
 $('journal-btn').addEventListener('click', () => openJournal());
 $('crew-btn').addEventListener('click', () => setCrew(true));
 $('scrim').addEventListener('click', closeSheets);
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('trophy-pop').open) closeSheets(); });
 
 // Crew screen: opened by the crew button or by tapping the caravan on the map. For now it only lists who is travelling and their traits.
 function renderCrew() {
@@ -1214,6 +1215,9 @@ function renderEnding() {
   panel.hidden = !end;
   if (!end) { endingKey = ''; return; }
   addTrophy(s, end);
+  const trophy = { key: journeyKey(s), ...end };
+  $('ending-trophy').replaceChildren(trophyCanvas(trophy));
+  $('ending-trophy').onclick = () => openTrophy(trophy);
   const key = s.seed + ':' + s.createdAt;
   if (key === endingKey) return; // keep the pick while the screen refreshes
   endingKey = key;
@@ -1249,18 +1253,45 @@ $('heir-go').addEventListener('click', () => {
   generate(`${word()}-${word()}-${(Math.random() * 90 + 10) | 0}`, null);
 });
 
+// A trophy's picture. Old shelf entries have no ending id, so it is found by the title.
+function trophyCanvas(t) {
+  const cv = mk('canvas', 'trophy');
+  cv.width = cv.height = SIZE;
+  cv.setAttribute('aria-hidden', 'true');
+  const ctx = cv.getContext('2d');
+  if (ctx) paintTrophy(ctx, trophySpec(t.key, t.id || TITLES.find((x) => x.cs === t.title)?.id));
+  return cv;
+}
+
+function openTrophy(t) {
+  const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+  $('trophy-title').textContent = t.title;
+  $('trophy-art').replaceChildren(trophyCanvas(t));
+  const lines = [fill(ENDING_TEXT.route, t), ENDING_TEXT.shelfDays.replace('{days}', t.day), fill(ENDING_TEXT.here, { names: t.here.join(', ') })];
+  if (t.missing.length) lines.push(fill(ENDING_TEXT.missing, { names: t.missing.join(', ') }));
+  const items = t.items.filter((i) => ITEMS[i]).map((i) => ITEMS[i].cs);
+  if (items.length) lines.push(items.join(', '));
+  $('trophy-lines').replaceChildren(...lines.map((x) => mk('p', '', x)));
+  $('trophy-stats').replaceChildren(...Object.entries(STAT_LABELS).filter(([k]) => Number.isFinite(t.stats?.[k]))
+    .flatMap(([k, label]) => [mk('dt', '', label), mk('dd', '', String(t.stats[k]))]));
+  $('trophy-close').textContent = ENDING_TEXT.close;
+  $('trophy-pop').showModal();
+}
+$('trophy-close').addEventListener('click', () => $('trophy-pop').close());
+$('trophy-pop').addEventListener('click', (e) => { if (e.target === $('trophy-pop')) $('trophy-pop').close(); }); // a tap outside
+
 function renderShelf() {
   $('shelf-title').textContent = ENDING_TEXT.shelfTitle;
   const list = loadShelf(), ul = $('shelf');
   ul.textContent = '';
-  if (!list.length) { ul.append(mk('li', '', ENDING_TEXT.shelfEmpty)); return; }
+  if (!list.length) { ul.append(mk('li', 'shelf-empty', ENDING_TEXT.shelfEmpty)); return; }
   for (const t of list) {
-    const li = mk('li'), head = mk('div', 'crew-name');
-    head.append(mk('strong', '', t.title), mk('span', '', ENDING_TEXT.shelfDays.replace('{days}', t.day)));
-    li.append(head, mk('p', '', `${t.from} → ${t.to}`), mk('p', '', ENDING_TEXT.here.replace('{names}', t.here.join(', '))));
-    if (t.missing.length) li.append(mk('p', '', ENDING_TEXT.missing.replace('{names}', t.missing.join(', '))));
-    const items = t.items.filter((i) => ITEMS[i]).map((i) => ITEMS[i].cs);
-    if (items.length) li.append(mk('p', '', items.join(', ')));
+    const li = mk('li'), b = mk('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `${ENDING_TEXT.trophy}: ${t.title}, ${t.to}`);
+    b.append(trophyCanvas(t), mk('span', '', t.to));
+    b.addEventListener('click', () => openTrophy(t));
+    li.append(b);
     ul.append(li);
   }
 }

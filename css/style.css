@@ -326,7 +326,21 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
 .vcard#ending h3 { margin: 10px 0 8px; font-size: 24px; font-weight: 400; color: var(--lantern); }
 .vcard#ending .fork-note { margin: 6px 0 0; color: var(--muted); }
 #heir-go:disabled { opacity: 0.45; }
-#shelf p { margin: 4px 0 0; font-size: 22px; line-height: 1.2; color: var(--muted); }
+#shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+#shelf button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 6px 4px; overflow: hidden; }
+#shelf .shelf-empty { grid-column: 1 / -1; font-size: 22px; color: var(--muted); }
+.trophy { display: block; width: 64px; height: 64px; image-rendering: pixelated; }
+#ending-trophy { display: block; margin: 0 auto 8px; padding: 6px; }
+#ending-trophy .trophy { width: 96px; height: 96px; }
+#trophy-pop { width: min(340px, calc(100% - 24px)); max-height: 90%; padding: 0; color: var(--text); background: var(--panel); border: 2px solid var(--lantern); }
+#trophy-pop::backdrop { background: rgba(5, 8, 16, 0.75); }
+.trophy-box { padding: 12px 16px; font-size: 22px; line-height: 1.2; }
+.trophy-box h2 { margin: 0 0 8px; font-size: 30px; text-align: center; color: var(--lantern); }
+.trophy-box p { margin: 0 0 4px; }
+#trophy-art .trophy { width: 128px; height: 128px; margin: 0 auto 8px; }
+#trophy-stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 12px; }
+#trophy-stats dt { color: var(--muted); }
+#trophy-stats dd { margin: 0; text-align: right; }
 
 /* Save safety (item 22). */
 .backup-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }

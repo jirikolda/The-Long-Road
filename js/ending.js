@@ -12,7 +12,7 @@ export function arrivalDay(s) {
   return Math.floor((end ? end.s : s.step) / 144) + 1;
 }
 
-// { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text] } or null before arrival.
+// { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text], stats } or null before arrival.
 export function endingOf(s, townName) {
   if (!s.arrived) return null;
   const here = active(s.crew).map((m) => m.name), missing = s.crew.filter((m) => m.gone !== undefined).map((m) => m.name);
@@ -26,7 +26,15 @@ export function endingOf(s, townName) {
   lines.push(fill(ENDING_TEXT.days, { from, to, days: day }));
   const marks = Object.keys(s.marks).length;
   if (marks) lines.push(fill(ENDING_TEXT.marks, { n: marks }));
-  return { id: t.id, title: t.cs, day, from, to, here, missing, items, lines };
+  const stats = {
+    marks,
+    towns: Object.keys(s.towns).length,
+    own: s.decisions.filter((d) => d.by === 'p').length,
+    crew: s.decisions.filter((d) => d.by === 'c').length,
+    morale: Math.round(s.res.morale),
+    coin: Math.round(s.res.coin),
+  };
+  return { id: t.id, title: t.cs, day, from, to, here, missing, items, lines, stats };
 }
 
 // What can be taken into the next journey: one of the people who arrived, one keepsake, or a purse.
