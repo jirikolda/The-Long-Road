@@ -26,6 +26,10 @@ function visit(g, s) {
     const n = findEvent(deckOf(g), s.event.id).choices.length;
     return chooseEvent(g, s, Math.floor(r(901) * n));
   }
+  if (s.town && s.town.depart) {
+    for (const i of ['food', 'water', 'food', 'water']) s = townDo(g, s, { a: 'buy', i }) || s;
+    return townLeave(g, s);
+  }
   if (s.town) {
     for (const act of [{ a: 'trade' }, { a: 'buy', i: 'food' }, { a: 'buy', i: 'water' }, { a: 'buy', i: 'cart' }, { a: 'camp' }]) s = townDo(g, s, act) || s;
     return townLeave(g, s);
@@ -40,7 +44,7 @@ function visit(g, s) {
 }
 
 function journey(g, every) {
-  let s = newGame(g, 0);
+  let s = newGame(g, 0, null, true);
   const n = { ev: 0, evr: 0, fork: 0, town: 0, left: 0, hurt: 0 };
   let last = -1;
   const count = () => {

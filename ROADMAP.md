@@ -25,7 +25,7 @@ Slow web caravan game, mostly phones, 1-2 short visits a day. A caravan crosses 
 - No multiplayer.
 
 ## Code invariants
-- Save changes: bump `SAVE_VERSION` (now 9), add a migration (`state.js`). Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
+- Save changes: bump `SAVE_VERSION` (now 10), add a migration (`state.js`). Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
 - Player and crew decisions go to `decisions` and must replay exactly. Crew picks read traits and hash only, never `res`.
 - For crew actions or costs use `active()`/`fit()` (`crew.js`), not `s.crew` (keeps departed members). Minimum crew 3, max 8.
 - Append rumours at the end (picked by index).

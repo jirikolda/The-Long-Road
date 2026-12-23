@@ -16,7 +16,7 @@ import { ROLES, SKILLS } from './data/crew-data.js';
 import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
 import { makeFog, revealTrail, revealHeard, revealDest, fogImage, isSeen, FOG_RADIUS } from './fog.js';
 import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
-import { TOWN, ITEM, ACTIONS, TOWN_TEXT } from './data/town-data.js';
+import { TOWN, ITEM, ACTIONS, TOWN_TEXT, DEPART } from './data/town-data.js';
 import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { endingOf, heirOptions } from './ending.js';
 import { addTrophy, loadShelf, journeyKey } from './legacy.js';
@@ -26,6 +26,7 @@ import { roadHint } from './land.js';
 import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
+import { CREW_SIZE } from './crew.js';
 import { TIP_OK } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
 import { STORY_TITLE } from './data/story-data.js';
@@ -673,7 +674,7 @@ const roleOf = (m) => (ROLES[m.role] || { cs: ['', ''] }).cs[m.g === 'f' ? 1 : 0
 
 function townTimerText(since) {
   const left = msLeft(since, TUNING.TOWN_DELAY_STEPS);
-  return left <= 0 ? TOWN_TEXT.soon : `${TOWN_TEXT.waiting} ${spanText(left)}.`;
+  return left <= 0 ? TOWN_TEXT.soon : `${game.s.town.depart ? DEPART.waiting : TOWN_TEXT.waiting} ${spanText(left)}.`;
 }
 
 // A list row: main line, optional sub line, a click handler; disabled rows show why in the sub line.
@@ -692,7 +693,7 @@ function townAct(act, msg, home = false) {
   if (!game || !game.s.town) return;
   const n = townDo(game.g, game.s, act);
   if (!n) return;
-  markTip(n, 'town');
+  if (!n.town.depart) markTip(n, 'town');
   game.s = n;
   persistGame();
   if (home) state.townView = 'menu';
@@ -708,12 +709,14 @@ function marketRows(g, s, info, t) {
     rows.push(townRow(`${label} +${TOWN.BUNDLE}`, c.ok ? coins(p) : c.why === 'full' && k === 'cart' ? TOWN_TEXT.cartOk : WHY[c.why] || coins(p),
       () => townAct(act, `${ITEM[k].cs} +${TOWN.BUNDLE} za ${coins(p)}.`), !c.ok));
   };
-  buy('food', ITEM.food.buy); buy('water', ITEM.water.buy); buy('cart', ITEM.cart.buy);
+  buy('food', ITEM.food.buy); buy('water', ITEM.water.buy);
+  if (!t.depart) buy('cart', ITEM.cart.buy); // the wagon sets out whole
   for (const k of ['food', 'water']) {
     const act = { a: 'sell', i: k }, c = canTown(g, s, act), p = info.sell[k];
     rows.push(townRow(`${ITEM[k].sell} −${TOWN.BUNDLE}`, c.ok ? `+${coins(p)}` : WHY[c.why] || '',
       () => townAct(act, `${ITEM[k].cs} −${TOWN.BUNDLE}, utrženo ${coins(p)}.`), !c.ok));
   }
+  if (t.depart) return rows;
   const tr = canTown(g, s, { a: 'trade' }), gain = tradeGain(g, s, t.node);
   rows.push(townRow(TOWN_TEXT.trade, tr.ok ? `asi +${coins(gain)}` : TOWN_TEXT.tradeDone,
     () => townAct({ a: 'trade' }, `Zboží z vozu se prodalo: +${coins(gain)}.`), !tr.ok));
@@ -772,25 +775,53 @@ function townMenuRows(g, s, info, t) {
   return rows;
 }
 
+// Departure day: everyone who could come along; a tap puts them on the wagon or takes them off.
+function pickRows(g, s) {
+  return s.pool.map((m) => {
+    const on = s.crew.some((c) => c.id === m.id), f = m.g === 'f' ? 1 : 0;
+    const traits = m.traits.map((id) => TRAIT_BY_ID.get(id)).filter(Boolean).map((t) => t.cs[f]).join(', ');
+    const top = Object.entries(m.skills).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]).map((x) => `${SKILLS[x[0]]} ${x[1]}`).join(', ');
+    const act = { a: 'pick', i: m.id };
+    const li = townRow(`${m.name} · ${roleOf(m)}`, m.veteran ? DEPART.veteran : [traits, top].filter(Boolean).join(' · '), () => townAct(act), !m.veteran && !canTown(g, s, act).ok);
+    li.firstChild.setAttribute('aria-pressed', String(on));
+    return li;
+  });
+}
+
+function departRows(s, t) {
+  const open = (view) => () => { state.townView = view; renderTown(); };
+  return [
+    townRow(`${DEPART.crew} ${s.crew.length}/${CREW_SIZE}`, DEPART.crewSub, open('crew')),
+    townRow(ACTIONS.find((a) => a.id === 'market').cs, `Jídlo ${Math.round(s.res.food)} · Voda ${Math.round(s.res.water)}`, open('market')),
+    townRow(ACTIONS.find((a) => a.id === 'rumour').cs, t.done.includes('rumour') ? TOWN_TEXT.rumourDone : ACTIONS.find((a) => a.id === 'rumour').sub,
+      () => townAct({ a: 'rumour' }, '', true), t.done.includes('rumour')),
+  ];
+}
+
 function renderTown() {
   const { g, s } = game, t = s.town, info = townInfo(g, t.node, s.crew), body = $('town-body'), view = state.townView || 'menu';
   $('town-title').textContent = townName(t.node);
-  $('town-meta').textContent = info.size.cs;
+  $('town-meta').textContent = t.depart ? DEPART.meta : info.size.cs;
+  const ready = !t.depart || s.crew.length === CREW_SIZE, go = $('town-go');
+  go.disabled = !ready;
+  go.textContent = !t.depart ? TOWN_TEXT.leave : ready ? DEPART.go : `${DEPART.more}: ${CREW_SIZE - s.crew.length}`;
+  if (t.depart) { $('town-hint').textContent = DEPART.hint; $('town-hint').hidden = view !== 'menu'; }
   $('town-timer').textContent = townTimerText(t.since);
   body.textContent = '';
   const ul = mk('ul', 'fork-opts');
   if (view === 'menu') {
     if (t.rum) body.append(mk('p', 'town-note', rumourText(g, t.rum, t.node, townName)));
-    body.append(mk('p', 'town-sub', TOWN_TEXT.prompt));
-    for (const r of townMenuRows(g, s, info, t)) ul.append(r);
+    body.append(mk('p', 'town-sub', t.depart ? DEPART.prompt : TOWN_TEXT.prompt));
+    for (const r of t.depart ? departRows(s, t) : townMenuRows(g, s, info, t)) ul.append(r);
     body.append(ul);
   } else {
     const back = mk('div', 'town-back'), bb = mk('button', '', TOWN_TEXT.back);
     bb.type = 'button';
     bb.addEventListener('click', () => { state.townView = 'menu'; renderTown(); });
-    back.append(mk('strong', '', (ACTIONS.find((a) => a.id === view) || { cs: '' }).cs), bb);
+    back.append(mk('strong', '', view === 'crew' ? `${DEPART.crew} ${s.crew.length}/${CREW_SIZE}` : (ACTIONS.find((a) => a.id === view) || { cs: '' }).cs), bb);
     body.append(back);
-    if (view === 'market') { for (const r of marketRows(g, s, info, t)) ul.append(r); body.append(ul); }
+    if (view === 'crew' && t.depart) { for (const r of pickRows(g, s)) ul.append(r); body.append(ul); }
+    else if (view === 'market') { for (const r of marketRows(g, s, info, t)) ul.append(r); body.append(ul); }
     else if (view === 'rest') { for (const r of restRows(g, s, info)) ul.append(r); body.append(ul); }
     else if (view === 'recruit') { if (candidate(g, s, t.node)) body.append(...recruitCard(g, s, info, t)); else { state.townView = 'menu'; renderTown(); return; } }
   }
@@ -818,7 +849,7 @@ $('town-go').addEventListener('click', () => {
   if (!game || !game.s.town) return;
   const n = townLeave(game.g, game.s);
   if (!n) return;
-  markTip(n, 'town');
+  if (!game.s.town.depart) markTip(n, 'town');
   game.s = n;
   persistGame();
   state.follow = true;
@@ -944,7 +975,7 @@ function build(seed, s0) {
       try { localStorage.setItem(BAD_KEY, JSON.stringify(s0)); } catch (e) { /* ignore */ }
       pendingNotice = 'Uložená cesta nesedí k této mapě. Začíná nová, stará zůstává stranou.';
     }
-    s = newGame(g, Date.now(), pendingHeir);
+    s = newGame(g, Date.now(), pendingHeir, true);
     pendingHeir = null;
     if (game) s.tips = [...game.s.tips]; // a new world does not teach the same things again
     if (canSave) saveState(s);

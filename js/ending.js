@@ -29,7 +29,7 @@ export function endingOf(s, townName) {
   const stats = {
     marks,
     towns: Object.keys(s.towns).length,
-    own: s.decisions.filter((d) => d.by === 'p').length,
+    own: s.decisions.filter((d) => d.by === 'p' && d.a !== 'pick').length,
     crew: s.decisions.filter((d) => d.by === 'c').length,
     morale: Math.round(s.res.morale),
     coin: Math.round(s.res.coin),

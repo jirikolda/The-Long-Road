@@ -2,7 +2,7 @@
 
 import { generateCrew } from './crew.js';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -32,7 +32,8 @@ export function blankState(seed, nowMs) {
     marks: {}, // milestones reached: { [id]: step } (js/data/land-data.js)
     flags: {}, // choices events remember: { [id]: { s: step, w, w2 } }
     evs: {}, // events seen: { [id]: [lastStep, count] }, drives cooldowns and once-per-run
-    town: null, // { node, since, back, done, rum } while the caravan stands in a town and waits for what to do there (see town.js)
+    // pool: [member] only on departure day (town.depart), the people to pick the crew from
+    town: null, // { node, since, back, done, rum, depart } while the caravan stands in a town and waits for what to do there (see town.js)
     towns: {}, // towns visited: { [townId]: { v: visits, rec: true once someone was hired there } }
     heard: [], // tiles of towns the caravan heard of in rumours; the fog is lifted around them
     seen: 0, // step at which the player last closed the visit screen; the journal digest shows what happened after it
@@ -58,6 +59,8 @@ export const MIGRATIONS = {
   7: (r) => ({ ...r, v: 8, ground: {}, marks: {} }),
   // 8 -> 9: inheritance. Journeys already under way brought nothing.
   8: (r) => ({ ...r, v: 9, heir: null }),
+  // 9 -> 10: departure day (`town.depart`, `pool`). Journeys already under way have set out.
+  9: (r) => ({ ...r, v: 10 }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -73,7 +76,7 @@ export function validate(s) {
     (s.wait === null || (s.wait && isNum(s.wait.node) && isNum(s.wait.since))) &&
     typeof s.arrived === 'boolean' &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
-    (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done))) &&
+    (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done) && (!s.town.depart || (Array.isArray(s.pool) && s.pool.every(validMember))))) &&
     !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' && typeof s.heir === 'object' &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));

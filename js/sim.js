@@ -5,7 +5,7 @@
 import { hash2 } from './rng.js';
 import { legTile } from './roadgraph.js';
 import { blankState } from './state.js';
-import { generateCrew, crewChoice, addVeteran } from './crew.js';
+import { generateCrew, crewChoice, addVeteran, CREW_SIZE } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
 import { weatherAt } from './weather.js';
@@ -55,19 +55,39 @@ function log(s, k, t, n, extra) {
 }
 
 // `heir` (ending.js `heirOptions`) is the one thing brought from the last journey; it is stored so replays agree.
-export function newGame(g, nowMs, heir = null) {
+// With `depart` the journey opens on departure day: the caravan stands in the home town while the player picks the crew
+// (from `s.pool`) and loads the wagon. Without it (tests, tools) the default crew is already on the road.
+export function newGame(g, nowMs, heir = null, depart = false) {
   const s = blankState(g.seed, nowMs);
   s.start = g.startNode;
   s.dest = g.destNode;
-  s.crew = generateCrew(s.seed);
+  const people = generateCrew(s.seed, depart ? TOWN.POOL : CREW_SIZE);
+  s.crew = people;
   if (heir) {
     s.heir = structuredClone(heir);
-    if (heir.type === 'crew') addVeteran(s.crew, heir.member, s.seed);
+    if (heir.type === 'crew') addVeteran(people, heir.member, s.seed);
     else if (heir.type === 'item') s.items.push(heir.id);
     else if (heir.type === 'coin') s.res.coin += heir.n;
   }
-  enterNode(g, s, g.startNode, null, 0);
+  if (!depart) {
+    enterNode(g, s, g.startNode, null, 0);
+    return s;
+  }
+  s.pool = people;
+  s.crew = [];
+  fillCrew(s);
+  s.res.food = TOWN.START_FOOD;
+  s.res.water = TOWN.START_WATER;
+  s.pos = { k: 'node', node: g.startNode };
+  mark(s, g.nodes[g.startNode].tile);
+  s.town = { node: g.startNode, since: 0, back: null, done: [], rum: null, depart: true };
   return s;
+}
+
+// Fills the empty seats from the pool: a veteran first, then in pool order.
+function fillCrew(s) {
+  const free = s.pool.filter((m) => !s.crew.some((c) => c.id === m.id)).sort((a, b) => !!b.veteran - !!a.veteran);
+  s.crew = [...s.crew, ...structuredClone(free.slice(0, CREW_SIZE - s.crew.length))].sort((a, b) => a.id - b.id);
 }
 
 // Roads the caravan may take from the fork it is waiting at (never straight back, unless it is a dead end).
@@ -119,17 +139,24 @@ function departNode(g, s, nodeId, back, k) {
 // ---- Towns: the caravan stands until the player leaves or the crew has done its errands ----
 
 // A town action as a compact record for the journal and the decision list (no undefined fields: saves go through JSON).
-const actRec = (act, by) => ({ a: act.a, ...(act.i ? { i: act.i } : {}), by });
+const actRec = (act, by) => ({ a: act.a, ...(act.i !== undefined ? { i: act.i } : {}), by });
 
 function leaveTown(g, s, k, by) {
   const t = s.town;
   s.town = null;
+  if (t.depart) { // those left behind are forgotten
+    s.crew.sort((a, b) => a.id - b.id);
+    const ids = new Set(s.crew.map((c) => c.id));
+    for (const c of s.crew) for (const id of Object.keys(c.rel)) if (!ids.has(Number(id))) delete c.rel[id];
+    delete s.pool;
+  }
   log(s, k, 'tgo', t.node, { by });
   departNode(g, s, t.node, t.back, k);
 }
 
 // The crew's visit: a speaker picks a shopping list from their traits (see town.js), the affordable part is done, the caravan moves on.
 function crewTown(g, s, k) {
+  if (s.town.depart) fillCrew(s);
   const { who, plan } = crewPlan(s.crew, roll(g.seedInt, s.town.since, SALT.town));
   const node = s.town.node;
   for (const act of plan) if (applyTown(g, s, act).ok) log(s, k, 'tact', node, actRec(act, 'c'));
@@ -238,14 +265,14 @@ export function townDo(g, s, act) {
   if (!s.town) return null;
   const n = structuredClone(s);
   if (!applyTown(g, n, act).ok) return null;
-  log(n, n.step, 'tact', n.town.node, actRec(act, 'p'));
+  if (act.a !== 'pick') log(n, n.step, 'tact', n.town.node, actRec(act, 'p'));
   n.decisions.push({ s: n.step, tw: n.town.node, ...actRec(act, 'p') });
   return n;
 }
 
 // The player moves the caravan on from a town. Returns a new state, or null if the caravan is not in a town.
 export function townLeave(g, s) {
-  if (!s.town) return null;
+  if (!s.town || (s.town.depart && s.crew.length < CREW_SIZE)) return null;
   const n = structuredClone(s);
   n.decisions.push({ s: n.step, tw: n.town.node, a: 'go', by: 'p' });
   leaveTown(g, n, n.step, 'p');
@@ -280,8 +307,8 @@ export function tick(g, s, nowMs) {
 }
 
 // Rebuild a journey from nothing: only the player's decisions are needed (crew picks re-derive themselves).
-export function replay(g, decisions, toStep, heir = null) {
-  let s = newGame(g, 0, heir);
+export function replay(g, decisions, toStep, heir = null, depart = false) {
+  let s = newGame(g, 0, heir, depart);
   for (const d of decisions) {
     if (d.by !== 'p') continue;
     s = advanceTo(g, s, d.s);

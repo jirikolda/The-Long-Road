@@ -11,7 +11,7 @@
 //          { a: 'recruit' } { a: 'rumour' }
 
 import { hash2 } from './rng.js';
-import { pickSpeaker, generateRecruit, active, bestSkill as best } from './crew.js';
+import { pickSpeaker, generateRecruit, active, bestSkill as best, CREW_SIZE } from './crew.js';
 import { BIOME_LABEL, B } from './worldgen.js';
 import { TOWN, SIZES, PRICE_BIOME, RUMOURS, COMPASS } from './data/town-data.js';
 
@@ -63,6 +63,8 @@ export function canTown(g, s, act) {
   if (!t) return { ok: false, why: 'none' };
   const info = townInfo(g, t.node, s.crew), res = s.res, coin = res.coin;
   const no = (why) => ({ ok: false, why });
+  // Departure day: the wagon is only being loaded, so there is nothing to trade, rest at or hire.
+  if (t.depart && !['buy', 'sell', 'rumour', 'pick'].includes(act && act.a)) return no('bad');
   switch (act && act.a) {
     case 'buy':
       if (!(act.i in TOWN.PRICE)) return no('bad');
@@ -81,6 +83,12 @@ export function canTown(g, s, act) {
       if (!candidate(g, s, t.node)) return no('nobody');
       return coin >= info.hirePrice ? { ok: true } : no('coin');
     case 'rumour': return t.done.includes('rumour') ? no('done') : { ok: true };
+    case 'pick': { // put someone on the wagon, or take them off; a veteran stays
+      const m = t.depart && (s.pool || []).find((x) => x.id === act.i);
+      if (!m) return no('bad');
+      if (s.crew.some((c) => c.id === m.id)) return m.veteran ? no('bad') : { ok: true };
+      return s.crew.length < CREW_SIZE ? { ok: true } : no('crowded');
+    }
     default: return no('bad');
   }
 }
@@ -91,6 +99,11 @@ export function applyTown(g, s, act) {
   if (!c.ok) return c;
   const t = s.town, info = townInfo(g, t.node, s.crew), res = s.res;
   switch (act.a) {
+    case 'pick': {
+      const on = s.crew.some((c) => c.id === act.i);
+      s.crew = on ? s.crew.filter((c) => c.id !== act.i) : [...s.crew, structuredClone(s.pool.find((m) => m.id === act.i))];
+      break;
+    }
     case 'buy':
       res.coin -= info.price[act.i];
       res[act.i] = Math.min(100, res[act.i] + TOWN.BUNDLE);

@@ -390,3 +390,4 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
   .visit > .scene { grid-column: 1; grid-row: 1 / span 8; position: sticky; top: 0; align-self: start; height: calc(100dvh - 170px); min-height: 130px; border-bottom: 0; border-right: 2px solid var(--line); }
   .scene .wx-text small { display: none; }
 }
+#town-go:disabled { opacity: 0.45; cursor: default; }

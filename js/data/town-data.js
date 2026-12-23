@@ -18,6 +18,9 @@ export const TOWN = {
   TRADE_PER_SKILL: 0.2,   // +20 % per point of the best trade skill
   RECRUIT_BASE: 25,       // coins a recruit asks in an average town
   HEARD_RADIUS: 4,        // tiles revealed around a town the caravan has heard of
+  POOL: 8,                // people offered on departure day; CREW_SIZE (crew.js) of them set out
+  START_FOOD: 35,         // stores before departure: the purse has to fill the wagon
+  START_WATER: 35,
 };
 
 // How big a town is: decides wealth (trade income, prices) and how likely someone wants to join.
@@ -81,7 +84,20 @@ export const TOWN_TEXT = {
   crewDid: 'Posádka obstarala nákupy a vyrazila dál.',
 };
 
-// Rumours. {town} {dir} {km} {terrain} {dest} are filled in by js/town.js; town names stay in the nominative.
+// Departure day in the home town.
+export const DEPART = {
+  meta: 'Před cestou',
+  prompt: 'Sestavte posádku, naložte vůz a vyrazte.',
+  hint: 'Co nenaložíte teď, budete shánět cestou. Když se neozvete, posádka asi za půl dne vyrazí sama.',
+  crew: 'Posádka',
+  crewSub: 'Kdo pojede',
+  veteran: 'Z minulé cesty. Jede s vámi.',
+  go: 'Vyrazit na cestu',
+  more: 'Chybí lidé',
+  waiting: 'Posádka vyrazí sama za',
+};
+
+// Rumours. {town} {dir} {dir} {km} {terrain} {dest} are filled in by js/town.js; town names stay in the nominative.
 // town: about a neighbouring town (lifts the fog there). dest: about the destination. tale: flavour, by the biome of the town
 // (2 beach, 3 plains, 4 forest, 5 desert, 6 hills, 7 marsh, 8 mountain, 9 snow) plus `default`, which every town can tell.
 // Tales are chosen by index, so appending is safe; reordering changes which tale a given seed hears.
