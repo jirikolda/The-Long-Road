@@ -5,7 +5,7 @@ import { buildMapImage, TILE } from './mapimage.js';
 import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
-import { findEvent, describeEvent, describeOutcome } from './events.js';
+import { findEvent, describeEvent, describeOutcome, renderText } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
 import { TRAIT_BY_ID, active } from './crew.js';
@@ -29,6 +29,8 @@ import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { CREW_SIZE } from './crew.js';
 import { TIP_OK } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
+import { MOMENTS } from './data/moments-data.js';
+import { pickMoment } from './moments.js';
 import { STORY_TITLE } from './data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -911,6 +913,28 @@ $('fork-go').addEventListener('click', () => {
   refreshGame({ follow: true });
 });
 
+// ---- Moments: a small event with no choice, on opening the game, at most once an hour ----
+
+const MOMENT_KEY = 'longroad.moments';
+let momentMemo = null; // kept here too, in case storage is unavailable
+
+function showMoment() {
+  if (!game || game.s.arrived || (game.s.town && game.s.town.depart)) return; // no crew on the road
+  const pop = $('moment-pop');
+  if (pop.open || $('trophy-pop').open) return;
+  try { momentMemo = JSON.parse(localStorage.getItem(MOMENT_KEY)) || momentMemo; } catch (e) { /* storage unavailable */ }
+  const { g, s } = game;
+  const tile = s.pos.k === 'node' ? g.nodes[s.pos.node].tile : legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
+  const ctx = { step: s.step, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherNow(g, s).id, crew: s.crew, items: s.items, flags: s.flags, moving: !(s.town || s.wait || s.event) };
+  const r = pickMoment(MOMENTS, ctx, momentMemo, Date.now(), Math.random(), Math.random());
+  momentMemo = r.memo;
+  try { localStorage.setItem(MOMENT_KEY, JSON.stringify(momentMemo)); } catch (e) { /* storage unavailable */ }
+  if (!r.pick) return;
+  $('moment-text').textContent = renderText(findEvent(MOMENTS, r.pick.id).cs, s.crew, r.pick);
+  pop.showModal();
+}
+$('moment-close').addEventListener('click', () => $('moment-pop').close());
+
 // ---- World lifecycle --------------------------------------------------------------------
 
 let pendingHeir = null; // chosen on the ending card, used by the next new journey
@@ -961,7 +985,7 @@ function build(seed, s0) {
   refreshGame({ follow: true });
 }
 
-function generate(seed, s0 = null) {
+function generate(seed, s0 = null, opening = false) {
   const clean = (seed || '').trim() || 'long-road';
   $('busy').hidden = false;
   requestAnimationFrame(() => setTimeout(() => {
@@ -971,6 +995,7 @@ function generate(seed, s0 = null) {
     $('busy').hidden = true;
     if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && nextTip(game.s)))) openVisit(); // a brand new journey starts in the visit
     if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
+    if (opening) showMoment();
   }, 30));
 }
 
@@ -1438,15 +1463,15 @@ function start(saved) {
   const redraw = invalidate;
   if (document.fonts && document.fonts.load) document.fonts.load(`400 19px ${FONT}`, CZECH_GLYPHS).then(redraw, redraw);
   noticeTimer = setTimeout(dismissHint, 7000);
-  generate(seed, s0);
+  generate(seed, s0, true);
 
   setInterval(() => {
     const was = !!(game && game.s.arrived);
     doTick();
     if (!was && game && game.s.arrived) openVisit(); // arriving while the page is open shows the ending
   }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tickAndVisit(); });
-  window.addEventListener('focus', () => tickAndVisit());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickAndVisit(); showMoment(); } });
+  window.addEventListener('focus', () => { tickAndVisit(); showMoment(); });
 }
 
 if (hot && hot.ready) hot.ready((d) => start(d || {}));
