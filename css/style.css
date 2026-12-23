@@ -185,7 +185,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 #go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 .wide { width: 100%; }
 
-.placeholder { margin: 8px 0 0; color: var(--muted); }
+.placeholder { margin: 8px 0 0; color: var(--hint); }
 .crew-route { margin: 0 0 12px; color: var(--muted); }
 .crew-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .crew-list > li { padding: 10px 12px; background: var(--panel-2); border: 2px solid var(--line); }
