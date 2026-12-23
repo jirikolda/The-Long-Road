@@ -12,7 +12,7 @@
 
 import { hash2 } from './rng.js';
 import { pickSpeaker, generateRecruit, active, bestSkill as best, CREW_SIZE } from './crew.js';
-import { BIOME_LABEL, B } from './worldgen.js';
+import { terrainName } from './worldgen.js';
 import { TOWN, SIZES, PRICE_BIOME, RUMOURS, COMPASS } from './data/town-data.js';
 
 const SALT = { size: 41001, price: 41002, trade: 41003, recruit: 41004, kind: 41005, pick: 41006, tale: 41007 };
@@ -213,7 +213,7 @@ export function rumourText(g, r, townId, townName) {
   if (!r) return '';
   const pickOf = (list) => list[(r.i !== undefined ? r.i : r.n) % list.length];
   if (r.k === 'town') {
-    const ter = r.ter.map((b) => (b === B.WATER ? 'Brod' : BIOME_LABEL[b])).join(', ');
+    const ter = r.ter.map(terrainName).join(', ');
     return fill(pickOf(RUMOURS.town), { town: townName(r.to), dir: COMPASS[r.d], km: `${r.n} km`, terrain: ter });
   }
   if (r.k === 'dest') return fill(pickOf(RUMOURS.dest), { dest: townName(g.destNode), dir: COMPASS[r.d], km: `${r.n} km` });

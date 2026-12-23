@@ -1,9 +1,11 @@
 // Game state shape and versioned local save. No DOM, no clock reads: callers pass storage and time in.
 
 import { generateCrew } from './crew.js';
+import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
+export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
 export const PREV_KEY = 'dlouha-cesta.save.prev'; // the last save that loaded fine
@@ -61,6 +63,8 @@ export const MIGRATIONS = {
   8: (r) => ({ ...r, v: 9, heir: null }),
   // 9 -> 10: departure day (`town.depart`, `pool`). Journeys already under way have set out.
   9: (r) => ({ ...r, v: 10 }),
+  // 10 -> 11: the stored form is packed (pack.js). The state itself did not change.
+  10: (r) => ({ ...r, v: 11 }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -82,7 +86,7 @@ export function validate(s) {
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }
 
-export const serialize = (state) => JSON.stringify(state);
+export const serialize = (state) => JSON.stringify(pack(state));
 
 // Returns { ok: true, state, migrated } or { ok: false, error: 'corrupt' | 'newer' | 'world' | 'invalid' }.
 export function parse(text, migrations = MIGRATIONS) {
@@ -91,6 +95,7 @@ export function parse(text, migrations = MIGRATIONS) {
   if (!raw || typeof raw !== 'object' || !isNum(raw.v)) return { ok: false, error: 'corrupt' };
   if (raw.v > SAVE_VERSION) return { ok: false, error: 'newer' };
   let migrated = false;
+  try { raw = unpack(raw); } catch { return { ok: false, error: 'invalid' }; }
   while (raw.v < SAVE_VERSION) {
     const f = migrations[raw.v];
     if (!f) return { ok: false, error: 'invalid' };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
-import { newGame, advanceTo, choose, tick, replay, forkOptions, roll, caravanXY, progress, TUNING } from '../js/sim.js';
+import { newGame, advanceTo, choose, tick, replay, forkOptions, townDo, logMoment, roll, caravanXY, progress, TUNING } from '../js/sim.js';
 import { makeFog, revealTrail, revealDest, isSeen, fogImage, FOG_RADIUS } from '../js/fog.js';
 import { serialize, parse, loadState, saveState, SAVE_KEY, BAD_KEY, SAVE_VERSION } from '../js/state.js';
 
@@ -320,4 +320,30 @@ test('fog: the destination is visible from the start', () => {
   assert.equal(isSeen(fog, tile), false);
   revealDest(fog, tile);
   assert.equal(isSeen(fog, tile), true);
+});
+
+test('save: the packed form is smaller and loses nothing', () => {
+  for (const seed of SEEDS) {
+    const [, g] = world(seed);
+    const s = play(g, 200, 8000);
+    const text = serialize(s);
+    assert.deepEqual(parse(text).state, s);
+    assert.ok(text.length < 0.8 * JSON.stringify(s).length);
+  }
+});
+
+test('save: departure-day and town decisions survive packing', () => {
+  const [, g] = world('long-road');
+  let s = newGame(g, 0, null, true);
+  s = townDo(g, s, { a: 'pick', i: s.crew[0].id });
+  s = townDo(g, s, { a: 'buy', i: 'food' });
+  assert.deepEqual(parse(serialize(s)).state, s);
+  const crew = advanceTo(g, s, 3000);
+  assert.deepEqual(parse(serialize(crew)).state, crew);
+});
+
+test('save: a logged opening event keeps its fields', () => {
+  const [, g] = world('long-road');
+  const s = logMoment(newGame(g, 0), { id: 'x', who: 1, who2: -1 });
+  assert.deepEqual(parse(serialize(s)).state, s);
 });

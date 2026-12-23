@@ -1,15 +1,15 @@
 // Endings (item 19). Pure: no DOM, no clock, no random. Everything is read from the finished game state.
 
-import { active } from './crew.js';
+import { active, roleName } from './crew.js';
+import { STEPS_PER_DAY } from './state.js';
 import { ITEMS } from './data/items-data.js';
-import { ROLES } from './data/crew-data.js';
 import { TITLES, ENDING_TEXT, ITEM_EPILOGUE, FLAG_EPILOGUE, HEIR_TEXT, HEIR_COIN } from './data/ending-data.js';
 
 const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
 export function arrivalDay(s) {
   const end = s.journal.find((j) => j.t === 'end');
-  return Math.floor((end ? end.s : s.step) / 144) + 1;
+  return Math.floor((end ? end.s : s.step) / STEPS_PER_DAY) + 1;
 }
 
 // { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text], stats } or null before arrival.
@@ -42,8 +42,7 @@ export function heirOptions(s) {
   if (!s.arrived) return [];
   const out = active(s.crew).map((m) => {
     const { id, hurt, gone, rel, ...member } = m;
-    const role = (ROLES[m.role] || { cs: ['', ''] }).cs[m.g === 'f' ? 1 : 0];
-    return { heir: { type: 'crew', member: structuredClone(member) }, label: fill(HEIR_TEXT.crew, { name: m.name }), sub: fill(HEIR_TEXT.crewSub, { role }) };
+    return { heir: { type: 'crew', member: structuredClone(member) }, label: fill(HEIR_TEXT.crew, { name: m.name }), sub: fill(HEIR_TEXT.crewSub, { role: roleName(m) }) };
   });
   for (const i of s.items) if (ITEMS[i]) out.push({ heir: { type: 'item', id: i }, label: fill(HEIR_TEXT.item, { item: ITEMS[i].cs }), sub: ITEMS[i].desc });
   const coin = Math.max(HEIR_COIN.MIN, Math.min(HEIR_COIN.MAX, Math.round(s.res.coin / 2)));

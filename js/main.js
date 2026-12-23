@@ -1,21 +1,20 @@
 // Browser side: draws the pre-rendered world to a canvas, handles pan/zoom/tap, and fills the HUD.
 
-import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
+import { generateWorld, BIOME_LABEL, terrainName } from './worldgen.js';
 import { buildMapImage, TILE } from './mapimage.js';
-import { SPR } from './sprites.js';
-import { buildGraph, legTile } from './roadgraph.js';
+import { createMapView, LEVELS, DEFAULT_LEVEL, FONT } from './mapview.js';
+import { buildGraph, legTile, aheadMix } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
-import { loadState, saveState, BAD_KEY } from './state.js';
+import { loadState, saveState, BAD_KEY, STEPS_PER_DAY } from './state.js';
 import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
-import { TRAIT_BY_ID, active } from './crew.js';
+import { TRAIT_BY_ID, active, roleName, topSkills, CREW_SIZE } from './crew.js';
 import { ITEMS } from './data/items-data.js';
 import { mountIcons, iconSvg } from './icons.js';
 import { createFx } from './weatherfx.js';
-import { ROLES, SKILLS } from './data/crew-data.js';
 import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
-import { makeFog, revealTrail, revealHeard, revealDest, fogImage, isSeen, FOG_RADIUS } from './fog.js';
-import { townInfo, canTown, candidate, tradeGain, rumourText } from './town.js';
+import { makeFog, revealTrail, revealHeard, revealDest, isSeen, FOG_RADIUS } from './fog.js';
+import { townInfo, canTown, candidate, tradeGain, rumourText, compassIndex } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT, DEPART } from './data/town-data.js';
 import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { endingOf, heirOptions } from './ending.js';
@@ -26,7 +25,6 @@ import { roadHint } from './land.js';
 import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
-import { CREW_SIZE } from './crew.js';
 import { TIP_OK } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
 import { MOMENTS } from './data/moments-data.js';
@@ -35,15 +33,15 @@ import { STORY_TITLE } from './data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
-const stage = $('stage'), canvas = $('map'), ctx = canvas.getContext('2d');
+const stage = $('stage'), canvas = $('map');
 const T = TILE;
 const wxFx = createFx($('wx-fx'), stage);
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)'); // no momentum scrolling then
-const LEVELS = [0.35, 0.7, 1, 2, 3, 4]; // CSS pixels per map pixel
-const DEFAULT_LEVEL = 3;
 const WORDS = ['jantar', 'udoli', 'lucerna', 'vres', 'oblak', 'kamen', 'reka', 'brod', 'sokol', 'mlha', 'cesta', 'vitr', 'havran', 'pramen', 'stezka', 'jitro'];
-const FONT = '"Jersey 10", "Courier New", monospace';
+const randomSeed = () => {
+  const word = () => WORDS[(Math.random() * WORDS.length) | 0];
+  return `${word()}-${word()}-${(Math.random() * 90 + 10) | 0}`;
+};
 const CZECH_GLYPHS = 'ĚŠČŘŽÝÁÍÉÚŮĎŤŇěščřžýáíéúůďťň'; // forces the Latin Extended subset to load
 
 // Czech plural forms: 1, 2-4, 5+ (and 0).
@@ -62,10 +60,8 @@ const state = {
   follow: true, forkSel: -1, forkOpen: true, eventSel: -1,
   selected: -1,
 };
-let dpr = 1, cw = 1, ch = 1, frameId = 0;
 let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
-let fogCanvas = null, canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
-const STEPS_PER_DAY = Math.round(864e5 / TUNING.STEP_MS);
+let canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
 const known = (idx) => !game || isSeen(game.fog, idx);
 
 const hot = window.claude && window.claude.hot;
@@ -78,316 +74,15 @@ function saveSeed(seed) {
   try { localStorage.setItem('longroad.seed', seed); } catch (e) { /* storage unavailable */ }
 }
 
-// ---- Canvas sizing and camera ---------------------------------------------------------
-
-const zdev = () => state.zoom * dpr;
-const mapSize = () => state.world.size * T;
-
-function resize() {
-  dpr = Math.min(2, window.devicePixelRatio || 1); // 3x screens would paint over twice the pixels for no visible gain
-  const r = stage.getBoundingClientRect();
-  cw = Math.max(1, Math.round(r.width * dpr));
-  ch = Math.max(1, Math.round(r.height * dpr));
-  canvas.width = cw; canvas.height = ch;
-  if (state.world) clampCam();
-  invalidate();
-}
-
-function clampCam() {
-  const z = zdev(), W = mapSize();
-  const vw = cw / z, vh = ch / z;
-  state.camX = vw >= W ? (W - vw) / 2 : Math.min(Math.max(state.camX, 0), W - vw);
-  state.camY = vh >= W ? (W - vh) / 2 : Math.min(Math.max(state.camY, 0), W - vh);
-}
-
-function zoomAt(fxCss, fyCss, newZoom) {
-  const z0 = zdev();
-  const mx = state.camX + (fxCss * dpr) / z0, my = state.camY + (fyCss * dpr) / z0;
-  state.zoom = Math.min(LEVELS[LEVELS.length - 1], Math.max(LEVELS[0], newZoom));
-  const z1 = zdev();
-  state.camX = mx - (fxCss * dpr) / z1;
-  state.camY = my - (fyCss * dpr) / z1;
-  clampCam();
-  invalidate();
-}
-
-function nearestLevelIndex(z) {
-  let best = 0;
-  for (let i = 1; i < LEVELS.length; i++) if (Math.abs(Math.log(LEVELS[i] / z)) < Math.abs(Math.log(LEVELS[best] / z))) best = i;
-  return best;
-}
-function stepZoom(dir, fx, fy) {
-  const i = Math.min(LEVELS.length - 1, Math.max(0, nearestLevelIndex(state.zoom) + dir));
-  const r = canvas.getBoundingClientRect();
-  zoomAt(fx ?? r.width / 2, fy ?? r.height / 2, LEVELS[i]);
-  if (state.follow && game) focusCaravan();
-}
-
-function centerOn(tx, ty, fy = 0.5) {
-  const z = zdev();
-  state.camX = tx * T + 3 - cw / z / 2;
-  state.camY = ty * T + 3 - (ch / z) * fy;
-  clampCam();
-  invalidate();
-}
-
-// ---- Drawing ----------------------------------------------------------------------------
-
-function drawSprite(spr, mx, my, flip = false) {
-  const z = zdev(), rows = spr.rows, size = Math.ceil(z);
-  for (let y = 0; y < rows.length; y++) {
-    const row = rows[y];
-    for (let x = 0; x < row.length; x++) {
-      const c = flip ? row[row.length - 1 - x] : row[x];
-      if (c === '.') continue;
-      ctx.fillStyle = spr.pal[c];
-      ctx.fillRect(Math.round((mx + x - state.camX) * z), Math.round((my + y - state.camY) * z), size, size);
-    }
-  }
-}
-
-function draw() {
-  const w = state.world;
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#0f1d33';
-  ctx.fillRect(0, 0, cw, ch);
-  if (!w) return;
-
-  const z = zdev(), W = mapSize();
-  const camX = Math.round(state.camX * z) / z, camY = Math.round(state.camY * z) / z;
-  const vw = cw / z, vh = ch / z;
-  const sx = Math.max(0, camX), sy = Math.max(0, camY);
-  const sw = Math.min(W, camX + vw) - sx, sh = Math.min(W, camY + vh) - sy;
-  if (sw > 0 && sh > 0) ctx.drawImage(state.mapCanvas, sx, sy, sw, sh, (sx - camX) * z, (sy - camY) * z, sw * z, sh * z);
-
-  const scr = (mx, my) => [(mx - camX) * z, (my - camY) * z];
-  const visible = (mx, my, pad = 20) => mx > camX - pad && my > camY - pad && mx < camX + vw + pad && my < camY + vh + pad;
-
-  const G = game;
-
-  // Where the caravan has been.
-  if (G) {
-    const tr = G.s.trail, d = Math.max(2, Math.ceil(1.5 * z));
-    ctx.fillStyle = 'rgba(255,200,61,0.55)';
-    for (let i = 0; i < tr.length; i++) {
-      const mx = (tr[i] % w.size) * T + 3, my = ((tr[i] / w.size) | 0) * T + 3;
-      if (!visible(mx, my, 4)) continue;
-      const [x, y] = scr(mx, my);
-      ctx.fillRect(Math.round(x - d / 2), Math.round(y - d / 2), d, d);
-    }
-  }
-
-  // Fog of war: one pixel per tile, only the visible part, scaled up without smoothing.
-  if (G && fogCanvas) {
-    const x0 = Math.max(0, Math.floor(camX / T)), y0 = Math.max(0, Math.floor(camY / T));
-    const x1 = Math.min(w.size, Math.ceil((camX + vw) / T)), y1 = Math.min(w.size, Math.ceil((camY + vh) / T));
-    if (x1 > x0 && y1 > y0) ctx.drawImage(fogCanvas, x0, y0, x1 - x0, y1 - y0, (x0 * T - camX) * z, (y0 * T - camY) * z, (x1 - x0) * T * z, (y1 - y0) * T * z);
-  }
-
-  // Flags at both ends of the journey (the destination is known even though the land is not).
-  const st = w.towns[w.start], de = w.towns[w.dest];
-  drawSprite(SPR.startFlag, st.x * T + 5, st.y * T - 8);
-  drawSprite(SPR.destFlag, de.x * T + 5, de.y * T - 8);
-
-  if (G) {
-    // Roads out of the crossroads, as far as the caravan can see; the chosen one is gold.
-    if (G.s.wait && G.opts) {
-      const dd = Math.max(3, Math.ceil(3 * z));
-      const px = Math.round((cw / dpr < 600 ? 19 : 17) * dpr);
-      ctx.font = `400 ${px}px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.round(3 * dpr);
-      G.opts.forEach((o, i) => {
-        const e = G.g.edges[o.edge], sel = i === state.forkSel;
-        const last = Math.min(FOG_RADIUS, e.length);
-        for (let k = 1; k <= last; k++) {
-          const tl = legTile(e, o.dir, k);
-          const [x, y] = scr((tl % w.size) * T + 3, ((tl / w.size) | 0) * T + 3);
-          ctx.fillStyle = '#1a1a22';
-          ctx.fillRect(Math.round(x - dd / 2) - 1, Math.round(y - dd / 2) - 1, dd + 2, dd + 2);
-          ctx.fillStyle = sel ? '#ffc83d' : '#cfe3ff';
-          ctx.fillRect(Math.round(x - dd / 2), Math.round(y - dd / 2), dd, dd);
-        }
-        const tl = legTile(e, o.dir, Math.min(last + 1, e.length));
-        const [lx, ly] = scr((tl % w.size) * T + 3, ((tl / w.size) | 0) * T + 3 - 7);
-        ctx.strokeStyle = '#0e1220';
-        ctx.strokeText(String(i + 1), lx, ly);
-        ctx.fillStyle = sel ? '#ffc83d' : '#f3ecd6';
-        ctx.fillText(String(i + 1), lx, ly);
-      });
-    }
-    // The caravan itself.
-    const c = caravanXY(G.g, G.s);
-    drawSprite(SPR.caravan, c.x * T + 3 - 5, c.y * T + 3 - 6);
-    if (G.s.wait) {
-      const [x0, y0] = scr(c.x * T - 4, c.y * T - 5), [x1, y1] = scr(c.x * T + 10, c.y * T + 5);
-      ctx.lineWidth = Math.max(2, Math.round(1.5 * dpr));
-      ctx.strokeStyle = '#ffc83d';
-      ctx.strokeRect(Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
-    }
-  }
-
-  // Selection brackets.
-  if (state.selected >= 0) {
-    const t = w.towns[state.selected];
-    const [x0, y0] = scr(t.x * T - 4, t.y * T - 4), [x1, y1] = scr(t.x * T + 10, t.y * T + 6);
-    ctx.lineWidth = Math.max(2, Math.round(1.5 * dpr));
-    ctx.strokeStyle = '#ffc83d';
-    ctx.strokeRect(Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0));
-  }
-
-  // Town names, busiest towns first, skipping any that would collide.
-  if (state.zoom >= 1) {
-    const px = Math.round((cw / dpr < 600 ? 19 : 17) * dpr);
-    ctx.font = `400 ${px}px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.round(3 * dpr);
-    const placed = [];
-    const order = w.towns.map((t, i) => i).sort((a, b) => w.adj[b].length - w.adj[a].length);
-    for (const i of order) {
-      const t = w.towns[i];
-      if (i !== w.dest && !known(t.idx)) continue;
-      const mx = t.x * T + 3, my = t.y * T;
-      if (!visible(mx, my, 60)) continue;
-      const flagged = i === w.start || i === w.dest;
-      const [x0, y0] = scr(mx, my - 7 - (flagged ? 8 : 0));
-      let y = y0 - 3 * dpr;
-      const tw = ctx.measureText(t.name).width;
-      // Keep the label on screen: a town at the map's edge sits at the screen's edge (the camera is clamped to the map).
-      const edge = 4 * dpr, half = tw / 2 + 3;
-      const x = cw < 2 * (half + edge) ? cw / 2 : Math.min(Math.max(x0, half + edge), cw - half - edge);
-      if (y - px < edge) y = scr(mx, my + 9)[1] + px; // no room above the town: put the name below it
-      const box = [x - tw / 2 - 3, y - px, x + tw / 2 + 3, y + 3];
-      if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
-      placed.push(box);
-      ctx.strokeStyle = '#0e1220';
-      ctx.strokeText(t.name, x, y);
-      ctx.fillStyle = i === state.selected ? '#ffc83d' : '#f3ecd6';
-      ctx.fillText(t.name, x, y);
-    }
-  }
-}
-
-// Nothing is painted unless something changed: one frame is requested per change, and momentum keeps asking until it stops.
-function invalidate() { if (!frameId) frameId = requestAnimationFrame(frame); }
-function frame(now) {
-  frameId = 0;
-  stepFling(now);
-  if (stage.classList.contains('visiting')) return; // the map is hidden; closing the visit invalidates again
-  draw();
-  if (fling) invalidate();
-}
-
-// ---- Input ------------------------------------------------------------------------------
-
-const pointers = new Map();
-let drag = null, pinch = null, moved = 0;
-let fling = null; // momentum after a drag: velocity in CSS px per ms
-const dist2 = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+const { invalidate, resize, zoomAt, stepZoom, centerOn, repaintFog } = createMapView({
+  canvas, stage, state,
+  getGame: () => game,
+  onTap: (x, y) => tap(x, y),
+  onDrag: () => dismissHint(),
+  onRecenter: () => focusCaravan(),
+});
 
 function dismissHint() { clearTimeout(noticeTimer); $('hint').classList.add('gone'); }
-
-canvas.addEventListener('pointerdown', (e) => {
-  canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  fling = null;
-  if (pointers.size === 1) {
-    drag = { x: e.clientX, y: e.clientY, camX: state.camX, camY: state.camY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0 };
-    moved = 0;
-  } else if (pointers.size === 2) {
-    pinch = { d: dist2(), zoom: state.zoom, mx: 0, my: 0 };
-    drag = null;
-  }
-});
-
-canvas.addEventListener('pointermove', (e) => {
-  if (!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pinch && pointers.size >= 2) {
-    const [a, b] = [...pointers.values()];
-    const r = canvas.getBoundingClientRect();
-    pinch.mx = (a.x + b.x) / 2 - r.left; pinch.my = (a.y + b.y) / 2 - r.top;
-    zoomAt(pinch.mx, pinch.my, pinch.zoom * (dist2() / pinch.d));
-    dismissHint();
-  } else if (drag) {
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    moved = Math.max(moved, Math.hypot(dx, dy));
-    if (moved >= 6) { dismissHint(); state.follow = false; }
-    const now = performance.now(), dt = now - drag.lt;
-    if (dt > 0) {
-      // Smoothed finger velocity feeds the momentum on release.
-      drag.vx = 0.6 * ((e.clientX - drag.lx) / dt) + 0.4 * drag.vx;
-      drag.vy = 0.6 * ((e.clientY - drag.ly) / dt) + 0.4 * drag.vy;
-      drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now;
-    }
-    const z = zdev();
-    state.camX = drag.camX - (dx * dpr) / z;
-    state.camY = drag.camY - (dy * dpr) / z;
-    clampCam();
-    invalidate();
-  }
-});
-
-function endPointer(e, cancelled) {
-  if (!pointers.has(e.pointerId)) return;
-  pointers.delete(e.pointerId);
-  if (pinch) {
-    if (pointers.size < 2) {
-      zoomAt(pinch.mx, pinch.my, LEVELS[nearestLevelIndex(state.zoom)]); // snap to a crisp level
-      pinch = null;
-    }
-    drag = null;
-    return;
-  }
-  if (drag && !cancelled) {
-    if (moved < 8) tap(e.clientX, e.clientY);
-    else if (!calm.matches && performance.now() - drag.lt < 80 && Math.hypot(drag.vx, drag.vy) > 0.15) { fling = { vx: drag.vx, vy: drag.vy, t: performance.now() }; invalidate(); }
-  }
-  drag = null;
-}
-
-function stepFling(now) {
-  if (!fling) return;
-  const dt = Math.min(48, now - fling.t);
-  fling.t = now;
-  const z = zdev();
-  state.camX -= (fling.vx * dt * dpr) / z;
-  state.camY -= (fling.vy * dt * dpr) / z;
-  const bx = state.camX, by = state.camY;
-  clampCam();
-  if (bx !== state.camX) fling.vx = 0;
-  if (by !== state.camY) fling.vy = 0;
-  const decay = Math.pow(0.94, dt / 16);
-  fling.vx *= decay; fling.vy *= decay;
-  invalidate();
-  if (Math.hypot(fling.vx, fling.vy) < 0.02) fling = null;
-}
-canvas.addEventListener('pointerup', (e) => endPointer(e, false));
-canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
-
-canvas.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  const r = canvas.getBoundingClientRect();
-  stepZoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
-}, { passive: false });
-
-window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.key === '+' || e.key === '=') stepZoom(1);
-  else if (e.key === '-') stepZoom(-1);
-  else if (e.key.startsWith('Arrow')) {
-    const s = 60 * dpr / zdev();
-    if (e.key === 'ArrowLeft') state.camX -= s;
-    if (e.key === 'ArrowRight') state.camX += s;
-    if (e.key === 'ArrowUp') state.camY -= s;
-    if (e.key === 'ArrowDown') state.camY += s;
-    clampCam(); invalidate();
-  }
-});
 
 function tap(clientX, clientY) {
   const w = state.world;
@@ -403,7 +98,7 @@ function tap(clientX, clientY) {
   }
   w.towns.forEach((t, i) => {
     if (i !== w.dest && !known(t.idx)) return;
-    const sx = ((t.x * T + 3) - state.camX) * z * dpr / dpr, sy = ((t.y * T + 1) - state.camY) * z * dpr / dpr;
+    const sx = ((t.x * T + 3) - state.camX) * z, sy = ((t.y * T + 1) - state.camY) * z;
     const d = Math.hypot(sx - px, sy - py);
     if (d < bestD) { bestD = d; best = i; }
   });
@@ -446,7 +141,7 @@ $('home').addEventListener('click', () => {
 // ---- The live game: clock, caravan, fog, crossroads -----------------------------------
 
 const COMPASS = ['východ', 'severovýchod', 'sever', 'severozápad', 'západ', 'jihozápad', 'jih', 'jihovýchod'];
-const compass = (dx, dy) => COMPASS[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8];
+const compass = (dx, dy) => COMPASS[compassIndex(dx, dy)];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function showNotice(text, ms = 6000) {
@@ -460,15 +155,6 @@ function showNotice(text, ms = 6000) {
 function persistGame() {
   if (!canSave || !game) return;
   if (!saveState(game.s) && !saveWarned) { saveWarned = true; showNotice('Ukládání se nezdařilo, postup zůstane jen v této relaci.', 9000); }
-}
-
-function repaintFog() {
-  if (!game) return;
-  const size = game.g.size;
-  if (!fogCanvas || fogCanvas.width !== size) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = size; }
-  const img = new ImageData(size, size);
-  fogImage(game.fog, img.data);
-  fogCanvas.getContext('2d').putImageData(img, 0, 0);
 }
 
 function focusCaravan() {
@@ -536,11 +222,12 @@ function crewTimerText(since) {
   return left <= 0 ? 'Posádka se rozhodne každou chvíli.' : `Karavana čeká. Posádka se rozhodne sama za ${spanText(left)}.`;
 }
 
+// Radio-like lists (crossroads, event, heirloom): marks button `i` as the picked one.
+const press = (ul, i) => ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+
 function terrainOf(g, o) {
-  const e = g.edges[o.edge], cnt = new Array(10).fill(0);
-  for (let k = 1; k <= Math.min(FOG_RADIUS, e.length); k++) cnt[g.biome[legTile(e, o.dir, k)]]++;
-  return cnt.map((c, b) => [c, b]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 2)
-    .map((x) => (x[1] === B.WATER ? 'Brod' : BIOME_LABEL[x[1]])).join(', ');
+  return aheadMix(g, g.edges[o.edge], o.dir, FOG_RADIUS).map((c, b) => [c, b]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 2)
+    .map((x) => terrainName(x[1])).join(', ');
 }
 
 function buildForkOptions() {
@@ -567,7 +254,7 @@ function buildForkOptions() {
     if (hint) b.append(mk('span', 'opt-sub', hint));
     b.addEventListener('click', () => {
       state.forkSel = i;
-      ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+      press(ul, i);
       $('fork-go').disabled = false;
       invalidate();
     });
@@ -618,7 +305,7 @@ function updateEvent() {
       b.append(a);
       b.addEventListener('click', () => {
         state.eventSel = i;
-        ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+        press(ul, i);
         $('event-go').disabled = false;
         invalidate();
       });
@@ -637,7 +324,6 @@ function updateEvent() {
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const coins = (n) => `${n} ${plural(n, 'mince', 'mince', 'mincí')}`;
 const townName = (id) => state.world.towns[id].name;
-const roleOf = (m) => (ROLES[m.role] || { cs: ['', ''] }).cs[m.g === 'f' ? 1 : 0];
 
 function townTimerText(since) {
   const left = msLeft(since, TUNING.TOWN_DELAY_STEPS);
@@ -703,7 +389,7 @@ function restRows(g, s, info) {
 function recruitCard(g, s, info, t) {
   const m = candidate(g, s, t.node), f = m.g === 'f' ? 1 : 0, box = mk('div', 'town-card');
   const head = mk('div', 'crew-name');
-  head.append(mk('strong', '', m.name), mk('span', '', roleOf(m)));
+  head.append(mk('strong', '', m.name), mk('span', '', roleName(m)));
   const list = mk('ul', 'crew-traits');
   for (const id of m.traits) {
     const tr = TRAIT_BY_ID.get(id);
@@ -712,7 +398,7 @@ function recruitCard(g, s, info, t) {
     row.append(b, mk('span', '', ' – ' + tr.desc));
     list.append(row);
   }
-  const top = Object.entries(m.skills).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]).map((x) => `${SKILLS[x[0]]} ${x[1]}`).join(', ');
+  const top = topSkills(m);
   box.append(head, list);
   if (top) box.append(mk('p', 'town-sub', top));
   const c = canTown(g, s, { a: 'recruit' }), ul = mk('ul', 'fork-opts');
@@ -728,7 +414,7 @@ function townMenuRows(g, s, info, t) {
     if (a.id === 'recruit') {
       if (full) { sub = TOWN_TEXT.recruitFull; off = true; }
       else if (!rec) { sub = s.towns[t.node] && s.towns[t.node].rec ? TOWN_TEXT.recruitDone : TOWN_TEXT.recruitNone; off = true; }
-      else sub = `${roleOf(rec)} hledá práci.`;
+      else sub = `${roleName(rec)} hledá práci.`;
     }
     if (a.id === 'rumour') {
       if (t.done.includes('rumour')) { sub = TOWN_TEXT.rumourDone; off = true; }
@@ -747,9 +433,9 @@ function pickRows(g, s) {
   return s.pool.map((m) => {
     const on = s.crew.some((c) => c.id === m.id), f = m.g === 'f' ? 1 : 0;
     const traits = m.traits.map((id) => TRAIT_BY_ID.get(id)).filter(Boolean).map((t) => t.cs[f]).join(', ');
-    const top = Object.entries(m.skills).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]).map((x) => `${SKILLS[x[0]]} ${x[1]}`).join(', ');
+    const top = topSkills(m);
     const act = { a: 'pick', i: m.id };
-    const li = townRow(`${m.name} · ${roleOf(m)}`, m.veteran ? DEPART.veteran : [traits, top].filter(Boolean).join(' · '), () => townAct(act), !m.veteran && !canTown(g, s, act).ok);
+    const li = townRow(`${m.name} · ${roleName(m)}`, m.veteran ? DEPART.veteran : [traits, top].filter(Boolean).join(' · '), () => townAct(act), !m.veteran && !canTown(g, s, act).ok);
     li.firstChild.setAttribute('aria-pressed', String(on));
     return li;
   });
@@ -1044,7 +730,7 @@ function renderCrew() {
     head.className = 'crew-name';
     const name = document.createElement('strong'), role = document.createElement('span');
     name.textContent = m.name;
-    role.textContent = (ROLES[m.role] || { cs: ['', ''] }).cs[f];
+    role.textContent = roleName(m);
     head.append(name, role);
     const traits = document.createElement('ul');
     traits.className = 'crew-traits';
@@ -1094,8 +780,7 @@ $('seed-form').addEventListener('submit', (e) => {
   requestWorld($('seed').value);
 });
 $('dice').addEventListener('click', () => {
-  const pick = () => WORDS[(Math.random() * WORDS.length) | 0];
-  requestWorld(`${pick()}-${pick()}-${(Math.random() * 90 + 10) | 0}`);
+  requestWorld(randomSeed());
 });
 $('confirm-yes').addEventListener('click', () => { const s = pendingSeed; setSheet(false); generate(s, null); });
 $('confirm-no').addEventListener('click', () => { $('confirm').hidden = true; $('seed').value = game ? game.s.seed : 'long-road'; });
@@ -1265,7 +950,7 @@ function renderEnding() {
     b.append(mk('span', 'opt-main', o.label), mk('span', 'opt-sub', o.sub));
     b.addEventListener('click', () => {
       heirSel = i;
-      ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+      press(ul, i);
       $('heir-go').disabled = false;
     });
     li.append(b);
@@ -1277,8 +962,7 @@ $('heir-go').addEventListener('click', () => {
   if (!o) return;
   $('heir-go').disabled = true;
   pendingHeir = o.heir;
-  const word = () => WORDS[(Math.random() * WORDS.length) | 0];
-  generate(`${word()}-${word()}-${(Math.random() * 90 + 10) | 0}`, null);
+  generate(randomSeed(), null);
 });
 
 // A trophy's picture. Old shelf entries have no ending id, so it is found by the title.
@@ -1469,6 +1153,7 @@ function start(saved) {
   generate(seed, s0, true);
 
   setInterval(() => {
+    if (document.hidden) return; // coming back ticks, and can open the visit for what turned up
     const was = !!(game && game.s.arrived);
     doTick();
     if (!was && game && game.s.arrived) openVisit(); // arriving while the page is open shows the ending

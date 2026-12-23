@@ -30,6 +30,7 @@
 // Names never decline, so write them only in the nominative.
 
 import { TRAIT_BY_ID, pickSpeaker, active, MIN_CREW } from './crew.js';
+import { STEPS_PER_DAY } from './state.js';
 import { ITEMS } from './data/items-data.js';
 import { ROLES, SKILLS } from './data/crew-data.js';
 
@@ -95,7 +96,7 @@ function remembered(w, ctx) {
   if (w.has && !items.includes(w.has)) return false;
   if (w.lacks && items.includes(w.lacks)) return false;
   if (w.unflag && flags[w.unflag]) return false;
-  if (w.flag && !(flags[w.flag] && ctx.step - flags[w.flag].s >= (w.after || 0) * 144)) return false;
+  if (w.flag && !(flags[w.flag] && ctx.step - flags[w.flag].s >= (w.after || 0) * STEPS_PER_DAY)) return false;
   return true;
 }
 
@@ -180,7 +181,7 @@ export function applyEffect(s, eff, bind) {
   }
   for (const [name, days] of Object.entries(eff.hurt || {})) {
     const m = memberOf(s.crew, who(name));
-    if (m && m.gone === undefined) { m.hurt = s.step + days * 144; marks.push(['hurt', m.id]); }
+    if (m && m.gone === undefined) { m.hurt = s.step + days * STEPS_PER_DAY; marks.push(['hurt', m.id]); }
   }
   if (eff.leave) {
     const m = memberOf(s.crew, who(eff.leave));

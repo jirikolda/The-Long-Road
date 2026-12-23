@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCode, readCode, packTrail, unpackTrail, mergeShelf, needsBackup, noteBackup } from '../js/backup.js';
+import { makeCode, readCode, mergeShelf, needsBackup, noteBackup } from '../js/backup.js';
+import { packTrail, unpackTrail } from '../js/pack.js';
 import { blankState, loadState, saveState, SAVE_KEY, BAD_KEY } from '../js/state.js';
 import { loadShelf } from '../js/legacy.js';
 

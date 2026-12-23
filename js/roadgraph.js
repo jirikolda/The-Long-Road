@@ -94,6 +94,13 @@ export function buildGraph(world, destTown = world.dest, startTown = world.start
   };
 }
 
+// Tiles per biome among the first `radius` tiles of an edge walked in direction `dir`.
+export function aheadMix(g, edge, dir, radius) {
+  const cnt = new Array(10).fill(0);
+  for (let k = 1; k <= Math.min(radius, edge.length); k++) cnt[g.biome[legTile(edge, dir, k)]]++;
+  return cnt;
+}
+
 // Tile reached after travelling t tiles along an edge in direction dir (1 = a to b, -1 = b to a).
 export function legTile(edge, dir, t) {
   const i = Math.min(edge.length, Math.max(0, Math.floor(t)));

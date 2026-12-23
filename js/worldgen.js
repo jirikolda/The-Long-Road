@@ -6,6 +6,9 @@ import { hashString, mulberry32, hash2, fbm } from './rng.js';
 export const B = { DEEP: 0, WATER: 1, SAND: 2, PLAINS: 3, FOREST: 4, DESERT: 5, HILLS: 6, MARSH: 7, MOUNTAIN: 8, SNOW: 9 };
 export const BIOME_LABEL = ['Moře', 'Jezero', 'Pláž', 'Pláně', 'Les', 'Poušť', 'Kopce', 'Bažina', 'Hory', 'Sněhové pole'];
 
+// The biome as something a road leads through: shallow water on a road is a ford.
+export const terrainName = (b) => (b === B.WATER ? 'Brod' : BIOME_LABEL[b]);
+
 // Cost of walking onto a tile. Shallow water is a ford or bridge; deep water is impassable.
 const STEP_COST = [Infinity, 14, 1.2, 1, 1.7, 1.5, 2.4, 3.2, 8, 12];
 const TOWN_BIOMES = new Set([B.SAND, B.PLAINS, B.FOREST, B.DESERT, B.HILLS, B.MARSH]);

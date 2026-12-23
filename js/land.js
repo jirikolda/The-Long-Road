@@ -1,6 +1,6 @@
 // Land variety (item 20): what a road ahead is like, and the journey's milestones. Pure: no DOM, no clock, no random.
 
-import { legTile } from './roadgraph.js';
+import { aheadMix } from './roadgraph.js';
 import { MILESTONES, ROAD_HINTS } from './data/land-data.js';
 
 export const MILESTONE_BY_ID = new Map(MILESTONES.map((m) => [m.id, m]));
@@ -8,8 +8,7 @@ export const MILESTONE_BY_ID = new Map(MILESTONES.map((m) => [m.id, m]));
 // One line about the hardest (or most generous) land among the first `radius` tiles of road option `o`, or ''.
 // Looks no further than the fog lets the player see.
 export function roadHint(g, o, radius) {
-  const e = g.edges[o.edge], cnt = new Array(10).fill(0);
-  for (let k = 1; k <= Math.min(radius, e.length); k++) cnt[g.biome[legTile(e, o.dir, k)]]++;
+  const cnt = aheadMix(g, g.edges[o.edge], o.dir, radius);
   const b = ROAD_HINTS.order.find((x) => cnt[x] >= ROAD_HINTS.MIN_TILES);
   return b === undefined ? '' : ROAD_HINTS.cs[b];
 }

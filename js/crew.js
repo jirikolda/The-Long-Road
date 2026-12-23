@@ -3,7 +3,7 @@
 // so crew picks stay a pure function of (crew, fork, hash(seed, step)) and replays always agree.
 
 import { hashString, mulberry32 } from './rng.js';
-import { NAMES, ROLES, TRAITS } from './data/crew-data.js';
+import { NAMES, ROLES, TRAITS, SKILLS } from './data/crew-data.js';
 
 export const CREW_SIZE = 5;
 export const MIN_CREW = 3; // nobody leaves once the caravan is down to this many
@@ -13,6 +13,9 @@ export const active = (crew) => crew.filter((m) => m.gone === undefined);
 export const fit = (crew) => crew.filter((m) => m.gone === undefined && !m.hurt);
 export const bestSkill = (crew, k) => fit(crew).reduce((a, m) => Math.max(a, (m.skills && m.skills[k]) || 0), 0);
 export const TRAIT_BY_ID = new Map(TRAITS.map((t) => [t.id, t]));
+export const roleName = (m) => (ROLES[m.role] || { cs: ['', ''] }).cs[m.g === 'f' ? 1 : 0];
+// The skills worth mentioning (3 and up), best first: "Vaření 5, Oprava 3".
+export const topSkills = (m) => Object.entries(m.skills).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]).map((x) => `${SKILLS[x[0]]} ${x[1]}`).join(', ');
 const HARD_BIOMES = [5, 6, 7, 8, 9]; // desert, hills, marsh, mountain, snow
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 

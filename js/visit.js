@@ -1,5 +1,6 @@
 // Visit screen logic (item 14). Pure functions, no DOM, no clock: everything derives from the game state and the step count.
 
+import { STEPS_PER_DAY } from './state.js';
 import { legTile } from './roadgraph.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { townInfo } from './town.js';
@@ -11,10 +12,10 @@ import { BIOME_LABEL } from './worldgen.js';
 import { VISIT, PHASES, VISIT_TEXT, TACT_TEXT, LINE_TEXT, KIND, ICON_OF } from './data/visit-data.js';
 
 export const STEPS_PER_HOUR = 6;
-export const STEPS_PER_DAY = 144;
 
 // In-game hour (0-24, fractional) at a step. The journey starts at VISIT.START_HOUR.
 export const hourAt = (step) => (VISIT.START_HOUR + step / STEPS_PER_HOUR) % 24;
+export { STEPS_PER_DAY };
 export const dayAt = (step) => Math.floor(step / STEPS_PER_DAY) + 1;
 
 // The phase of the day an hour falls in (the last phase whose `from` is not after the hour; before the first, the night wraps around).

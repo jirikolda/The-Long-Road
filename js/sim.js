@@ -4,7 +4,7 @@
 
 import { hash2 } from './rng.js';
 import { legTile } from './roadgraph.js';
-import { blankState } from './state.js';
+import { blankState, STEPS_PER_DAY } from './state.js';
 import { generateCrew, crewChoice, addVeteran, CREW_SIZE } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
@@ -17,8 +17,8 @@ import { landStep } from './land.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
-  CATCHUP_CAP_STEPS: 3 * 144,     // at most 3 days are simulated on one open; the rest is dropped
-  CREW_DELAY_STEPS: 144,          // the crew picks a road after 24 h of waiting
+  CATCHUP_CAP_STEPS: 3 * STEPS_PER_DAY, // at most 3 days are simulated on one open; the rest is dropped
+  CREW_DELAY_STEPS: STEPS_PER_DAY, // the crew picks a road after 24 h of waiting
   TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
   BASE_SPEED: 0.15,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, items 18 and 20)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
@@ -249,7 +249,7 @@ function stepOnce(g, s) {
     const tile = legTile(e, s.pos.dir, s.pos.t);
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
     const wx = weatherAt(g.seedInt, k, g.biome[tile]);
-    s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / 144));
+    s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / STEPS_PER_DAY));
     const sup = supplyStep(s, g.biome[tile], wx); // eating, drinking, foraging, cart wear and repair; slows but never stops
     for (const [kind, what] of sup.marks) log(s, k, kind, what);
     const before = progress(g, s);
@@ -312,7 +312,7 @@ export function tick(g, s, nowMs) {
   } else if (!Number.isFinite(nowMs)) {
     return { state: s, steps: 0, capped: false };
   }
-  const n = advanceTo(g, s, s.step + steps);
+  const n = steps ? advanceTo(g, s, s.step + steps) : { ...s }; // most calls find no step due: skip the deep copy
   n.clock = { lastMs: nowMs, carryMs: carry };
   return { state: n, steps, capped };
 }

@@ -1,24 +1,12 @@
 // Save safety (item 22): the copyable backup code and the reminder to make one. No DOM, no clock reads.
 // A code is "CT1:" + base64 of the gzipped JSON, or "CT0:<checksum>:" + base64 of the plain JSON where gzip is missing.
 
-import { parse, getStorage } from './state.js';
+import { parse, serialize, getStorage } from './state.js';
 import { hashString } from './rng.js';
 import { MILESTONES } from './data/land-data.js';
 import { journeyKey, loadShelf, LEGACY_KEY, SHELF_MAX } from './legacy.js';
 
 export const BACKUP_KEY = 'dlouha-cesta.backup'; // { key: journey, step: last backup or "not now" }
-
-// The trail is the bulkiest repetitive part, so inside a code it is written as directions: "2315:rrd(5)l".
-// r, l, d, u = one tile (the map is 192 tiles wide); any other jump is the difference in parentheses.
-const STEP = { r: 1, l: -1, d: 192, u: -192 };
-const LETTER = new Map(Object.entries(STEP).map(([k, v]) => [v, k]));
-export const packTrail = (t) => (t.length ? t[0] + ':' + t.slice(1).map((x, i) => LETTER.get(x - t[i]) || `(${x - t[i]})`).join('') : '');
-export function unpackTrail(text) {
-  if (!text) return [];
-  const [first, path] = text.split(':'), out = [Number(first)];
-  for (const m of path.match(/[rldu]|\(-?\d+\)/g) || []) out.push(out[out.length - 1] + (STEP[m] ?? Number(m.slice(1, -1))));
-  return out;
-}
 
 const toB64 = (bytes) => {
   let bin = '';
@@ -29,7 +17,7 @@ const fromB64 = (text) => Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
 export async function makeCode(state, shelf = [], gzip = typeof CompressionStream === 'function') {
-  const json = JSON.stringify({ save: { ...state, trail: packTrail(state.trail) }, shelf });
+  const json = JSON.stringify({ save: JSON.parse(serialize(state)), shelf });
   const bytes = new TextEncoder().encode(json);
   if (gzip) return 'CT1:' + toB64(await pipe(bytes, new CompressionStream('gzip')));
   return `CT0:${hashString(json).toString(36)}:${toB64(bytes)}`;
@@ -62,8 +50,7 @@ export async function readCode(code) {
     data = JSON.parse(json);
   } catch { return { ok: false, error: 'corrupt' }; }
   if (!data || !data.save) return { ok: false, error: 'corrupt' };
-  const { trail } = data.save; // codes made before the packing hold a plain array
-  const r = parse(JSON.stringify(typeof trail === 'string' ? { ...data.save, trail: unpackTrail(trail) } : data.save));
+  const r = parse(JSON.stringify(data.save)); // older codes hold some or all of the save unpacked
   return r.ok ? { ok: true, state: r.state, shelf: Array.isArray(data.shelf) ? data.shelf : [] } : r;
 }
 
