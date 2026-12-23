@@ -10,6 +10,7 @@
   --text: #f0ead8;
   --muted: #a3a9c4;
   --lantern: #ffc83d;
+  --hint: #5fd3c6; /* onboarding hints, so they don't read as a choice or a warning */
   --lantern-ink: #2a1d05;
   --ui: 'Jersey 10', 'Courier New', monospace;
   --tap: 46px;
@@ -322,7 +323,10 @@ button:active { transform: translateY(1px); background: var(--line); }
 .coach { border-color: var(--lantern); }
 .coach[hidden], .coach-line[hidden] { display: none; }
 .vcard.coach p { color: var(--text); }
-.coach-line { margin: 0 0 8px; padding: 2px 8px; font-size: 21px; line-height: 1.15; border-left: 4px solid var(--lantern); background: var(--ink); }
+.coach-line { margin: 0 0 8px; padding: 2px 8px; font-size: 21px; line-height: 1.15; border-left: 4px solid var(--hint); background: var(--ink); }
+#coach { border-color: var(--hint); }
+#coach h2, #coach .vlink { color: var(--hint); }
+#coach .vlink { border-color: var(--hint); }
 .vbtn { flex: 1; margin-right: 4px; }
 .bar .vbtn#visit-btn { flex: none; margin-right: auto; }
 #map-btn { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
