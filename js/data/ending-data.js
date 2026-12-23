@@ -25,6 +25,10 @@ export const ENDING_TEXT = {
   trophy: 'Trofej',
   close: 'Zavřít',
   route: 'Cesta: {from} → {to}',
+  seed: 'Klíč světa',
+  crew: 'V cíli',
+  gone: 'Chybí',
+  items: 'Suvenýry',
 };
 
 // Rows of the trophy popup, by key of the ending's stats. Label first, so no plural forms are needed.

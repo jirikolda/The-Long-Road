@@ -227,8 +227,8 @@ function flag(c, W, rd) {
 
 // ---- Arrival (item 19): the people who made it stand by the wagon, with what they carried at their feet ----
 
-const COAT = { scout: '#4f8a4a', cook: '#e8e0cc', wright: '#8a5a3a', healer: '#8a5fb0', trader: '#3f78b8', guard: '#b0402f' };
-const PERSON = ['.kk.', '.ss.', 'cccc', 'cccc', 'sccs', '.cc.', '.ll.', '.ll.', 'l..l'];
+export const COAT = { scout: '#4f8a4a', cook: '#e8e0cc', wright: '#8a5a3a', healer: '#8a5fb0', trader: '#3f78b8', guard: '#b0402f' };
+export const PERSON = ['.kk.', '.ss.', 'cccc', 'cccc', 'sccs', '.cc.', '.ll.', '.ll.', 'l..l'];
 export const KEEPSAKE = {
   dog:    { rows: ['....b.', 'b...bb', 'bbbbb.', '.bbbb.', '.b..b.'], pal: { b: '#9a6a3c' } },
   letter: { rows: ['wwwww', 'wwrww', 'wwwww'], pal: { w: '#f1e8d0', r: '#c24b32' } },
@@ -237,11 +237,13 @@ export const KEEPSAKE = {
   key:    { rows: ['yy...', 'y.yyy', 'yy..y'], pal: { y: '#f4c24e' } },
 };
 
+export const personSprite = (role) => ({ rows: PERSON, pal: { k: '#4a3320', s: '#e8b88a', c: COAT[role] || '#7b86a0', l: '#2a1d17' } });
+
 function arrival(c, W, H, rd, spec) {
   // Just past the wagon team and high enough to stay clear of the caption in the bottom right corner.
   const party = spec.party || [], base = rd.y0 + 3, x0 = Math.round(W * 0.46);
   const gap = Math.max(5, Math.min(8, Math.floor((W * 0.5) / Math.max(1, party.length))));
-  party.forEach((role, i) => blit(c, { rows: PERSON, pal: { k: '#4a3320', s: '#e8b88a', c: COAT[role] || '#7b86a0', l: '#2a1d17' } }, x0 + i * gap, base - (i % 2)));
+  party.forEach((role, i) => blit(c, personSprite(role), x0 + i * gap, base - (i % 2)));
   let x = 4;
   for (const id of spec.items || []) {
     const spr = KEEPSAKE[id];

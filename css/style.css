@@ -338,7 +338,14 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
 .trophy-box h2 { margin: 0 0 8px; font-size: 30px; text-align: center; color: var(--lantern); }
 .trophy-box p { margin: 0 0 4px; }
 #trophy-art .trophy { width: 128px; height: 128px; margin: 0 auto 8px; }
-#trophy-stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 12px; }
+#trophy-people h3 { margin: 10px 0 4px; font-size: 22px; font-weight: 400; color: var(--lantern); }
+.tchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tchip { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--panel-2); border: 2px solid var(--line); }
+.tchip.gone { color: var(--muted); }
+.tchip.gone .tsprite { opacity: 0.4; filter: grayscale(1); }
+.tsprite { image-rendering: pixelated; }
+#trophy-stats dd { overflow-wrap: anywhere; }
+#trophy-stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 12px; }
 #trophy-stats dt { color: var(--muted); }
 #trophy-stats dd { margin: 0; text-align: right; }
 

@@ -12,10 +12,12 @@ export function arrivalDay(s) {
   return Math.floor((end ? end.s : s.step) / 144) + 1;
 }
 
-// { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text], stats } or null before arrival.
+// { id, title, day, from, to, here: [names], missing: [names], roles: { name: role }, items: [ids], lines: [text], stats } or null before arrival.
 export function endingOf(s, townName) {
   if (!s.arrived) return null;
-  const here = active(s.crew).map((m) => m.name), missing = s.crew.filter((m) => m.gone !== undefined).map((m) => m.name);
+  const stayed = active(s.crew), left = s.crew.filter((m) => m.gone !== undefined);
+  const here = stayed.map((m) => m.name), missing = left.map((m) => m.name);
+  const roles = Object.fromEntries([...stayed, ...left].map((m) => [m.name, m.role]));
   const t = TITLES.find((x) => missing.length >= x.minLost && (x.maxLost === undefined || missing.length <= x.maxLost) && (x.minMorale === undefined || s.res.morale >= x.minMorale));
   const day = arrivalDay(s), from = townName(s.start), to = townName(s.dest), items = s.items.filter((i) => ITEMS[i]);
   const lines = [t.text, fill(ENDING_TEXT.here, { names: here.join(', ') })];
@@ -34,7 +36,7 @@ export function endingOf(s, townName) {
     morale: Math.round(s.res.morale),
     coin: Math.round(s.res.coin),
   };
-  return { id: t.id, title: t.cs, day, from, to, here, missing, items, lines, stats };
+  return { id: t.id, title: t.cs, day, from, to, here, missing, roles, items, lines, stats };
 }
 
 // What can be taken into the next journey: one of the people who arrived, one keepsake, or a purse.

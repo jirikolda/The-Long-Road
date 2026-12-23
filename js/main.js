@@ -23,7 +23,7 @@ import { addTrophy, loadShelf, journeyKey } from './legacy.js';
 import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
 import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
-import { drawScene, sizeScene, loadSceneAssets } from './scene.js';
+import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE, personSprite } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { TIP_OK } from './data/onboarding-data.js';
@@ -1263,19 +1263,51 @@ function trophyCanvas(t) {
   return cv;
 }
 
+// A text-row sprite (see scene.js) painted one pixel per cell; CSS scales it up.
+function spriteCanvas({ rows, pal }) {
+  const cv = mk('canvas', 'tsprite');
+  cv.width = rows[0].length;
+  cv.height = rows.length;
+  cv.style.width = `${cv.width * 4}px`;
+  cv.setAttribute('aria-hidden', 'true');
+  const ctx = cv.getContext('2d');
+  if (ctx) rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (!pal[ch]) return;
+    ctx.fillStyle = pal[ch];
+    ctx.fillRect(x, y, 1, 1);
+  }));
+  return cv;
+}
+
 function openTrophy(t) {
   const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   $('trophy-title').textContent = t.title;
   $('trophy-art').replaceChildren(trophyCanvas(t));
-  const lines = [fill(ENDING_TEXT.route, t), ENDING_TEXT.shelfDays.replace('{days}', t.day), fill(ENDING_TEXT.here, { names: t.here.join(', ') })];
-  if (t.missing.length) lines.push(fill(ENDING_TEXT.missing, { names: t.missing.join(', ') }));
-  const items = t.items.filter((i) => ITEMS[i]).map((i) => ITEMS[i].cs);
-  if (items.length) lines.push(items.join(', '));
-  $('trophy-lines').replaceChildren(...lines.map((x) => mk('p', '', x)));
-  $('trophy-stats').replaceChildren(...Object.entries(STAT_LABELS).filter(([k]) => Number.isFinite(t.stats?.[k]))
-    .flatMap(([k, label]) => [mk('dt', '', label), mk('dd', '', String(t.stats[k]))]));
+  $('trophy-lines').replaceChildren(mk('p', '', fill(ENDING_TEXT.route, t)), mk('p', '', ENDING_TEXT.shelfDays.replace('{days}', t.day)));
+  const group = (title, chips) => (chips.length ? [mk('h3', '', title), ...chips] : []);
+  const chip = (sprite, name, cls) => {
+    const el = mk('span', cls ? `tchip ${cls}` : 'tchip');
+    if (sprite) el.append(spriteCanvas(sprite));
+    el.append(mk('span', '', name));
+    return el;
+  };
+  const person = (cls) => (name) => chip(personSprite(t.roles?.[name]), name, cls); // older trophies have no roles: a plain coat
+  const wrap = (chips) => {
+    const div = mk('div', 'tchips');
+    div.append(...chips);
+    return chips.length ? [div] : [];
+  };
+  $('trophy-people').replaceChildren(
+    ...group(ENDING_TEXT.crew, wrap(t.here.map(person()))),
+    ...group(ENDING_TEXT.gone, wrap(t.missing.map(person('gone')))),
+    ...group(ENDING_TEXT.items, wrap(t.items.filter((i) => ITEMS[i]).map((i) => chip(KEEPSAKE[i], ITEMS[i].cs)))),
+  );
+  const rows = Object.entries(STAT_LABELS).filter(([k]) => Number.isFinite(t.stats?.[k])).map(([k, label]) => [label, t.stats[k]]);
+  rows.push([ENDING_TEXT.seed, t.key.slice(0, t.key.lastIndexOf(':'))]); // the key is "seed:createdAt"
+  $('trophy-stats').replaceChildren(...rows.flatMap(([label, v]) => [mk('dt', '', label), mk('dd', '', String(v))]));
   $('trophy-close').textContent = ENDING_TEXT.close;
   $('trophy-pop').showModal();
+  $('trophy-pop').scrollTop = 0; // focusing the close button would open it at the bottom
 }
 $('trophy-close').addEventListener('click', () => $('trophy-pop').close());
 $('trophy-pop').addEventListener('click', (e) => { if (e.target === $('trophy-pop')) $('trophy-pop').close(); }); // a tap outside
