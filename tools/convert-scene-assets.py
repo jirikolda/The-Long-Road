@@ -135,9 +135,9 @@ def wagon():
     return out
 
 
-# The animation frames, made from the still picture. Columns of wagon.png: two idle poses, then four of a walk cycle.
+# The animation frames, made from the still picture. Columns of wagon.png: standing, then four of a walk cycle.
 # (wheel turn in degrees, leg swing in pixels, head lowered by)
-POSES = [(0, 0, 0), (0, 0, 1), (0, 0, 0), (22.5, 1, 1), (45, 0, 0), (67.5, -1, 1)]
+POSES = [(0, 0, 0), (0, 0, 0), (22.5, 1, 1), (45, 0, 0), (67.5, -1, 1)]
 # Where the parts are at WAGON_W = 60; check them after changing the source picture or the width.
 WHEELS = [(10, 23), (24, 23)]      # centre pixel of each wheel
 HEAD = (46, 0, 60, 17)             # the donkey's head

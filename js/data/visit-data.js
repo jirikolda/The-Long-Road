@@ -40,11 +40,10 @@ export const ROAD_COLOR = ['#b48c58', '#8e6c44'];
 export const ART = {
   SKY_ORDER: ['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'night'], // strips in sky.png, top to bottom
   BIOME_COUNT: 9,                                                       // strips in biomes.png: biome ids 1..9, top to bottom
-  WAGON_COLS: 6,                                                        // wagon.png columns: 2 idle poses, 4 walk; rows: lantern off, lantern lit
-  WAGON_IDLE: [0, 0, 0, 0, 0, 1, 1, 0], // idle loop (column per tick): mostly still, a short nod now and then
-  WAGON_WALK: [2, 3, 4, 5],
-  TICK_MS: 140,                                                         // one animation frame
-  ENTER_MS: 1800,                                                       // the wagon rolls in when the visit opens
+  WAGON_COLS: 5,                                                        // wagon.png columns: standing, then 4 walking; rows: lantern off, lantern lit
+  WAGON_WALK: [1, 2, 3, 4],
+  STRIDE: 2,                                                            // scene pixels rolled per walk frame, so the steps slow down with the wagon
+  ENTER_MS: 6000,                                                       // the wagon rolls in when the visit opens, then everything holds still
   LANTERN_PHASES: ['dusk', 'night', 'dawn'],                            // phases that show the lit frame
 };
 

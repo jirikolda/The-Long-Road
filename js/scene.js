@@ -283,15 +283,14 @@ function windows(c, W, hor) {
   }
 }
 
-function wagon(c, W, rd, spec, { tick = 0, dx = 0, walking = false } = {}) {
+function wagon(c, W, rd, spec, { step = -1, dx = 0 } = {}) {
   const parked = spec.mode === 'town' || spec.mode === 'end', base = rd.y0 + 8, lit = spec.night || ART.LANTERN_PHASES.includes(spec.phase);
   const art = ready(A.wagon), k = 2, spr = WAGON;
   const w = art ? Math.floor(A.wagon.width / ART.WAGON_COLS) : spr.rows[0].length * k, h = art ? A.wagon.height / 2 : spr.rows.length * k;
   const x = Math.max(0, Math.round(W * (parked ? 0.24 : 0.5) - w / 2)) + dx;
-  const loop = walking ? ART.WAGON_WALK : ART.WAGON_IDLE, col = loop[tick % loop.length];
+  const col = step < 0 ? 0 : ART.WAGON_WALK[step % ART.WAGON_WALK.length]; // step < 0: standing
   if (spec.night) { // a lantern glow around the wagon
-    const flicker = [0, 0, 1, 0, -1, 0, 0, 1, -1, 0, 0][tick % 11];
-    for (const r of [20, 15, 10]) disc(c, x + 3, base - Math.round(h * 0.65), r + flicker, 'rgba(255,200,80,0.08)');
+    for (const r of [20, 15, 10]) disc(c, x + 3, base - Math.round(h * 0.65), r, 'rgba(255,200,80,0.08)');
   }
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, base, w - 2, 1); c.fillRect(x + 4, base + 1, w - 8, 1);
   if (art) { // cut to the canvas by hand: the wagon starts out left of it when it rolls in
@@ -391,34 +390,31 @@ export function drawScene(canvas, spec) {
   drawFront(canvas, spec);
 }
 
-// The living scene. The one orchestrated moment: the wagon rolls in when the visit opens, then only the wagon keeps
-// moving (walking on the road, otherwise an idle nod and the lantern). With `still` (reduced motion) nothing moves.
+// The one orchestrated moment: the wagon rolls in when the visit opens, comes to a stop, and the picture holds still.
+// With `still` (reduced motion) it is parked from the start.
 export function createSceneAnimator(canvas, { still = () => false, layer = () => document.createElement('canvas') } = {}) {
   const back = layer(), front = layer();
-  let spec = null, raf = 0, entered = -1, running = false, last = '';
-
-  function paint(now) {
-    if (entered < 0) entered = now; // the clock of the roll-in starts at the first painted frame
-    const t = still() ? 1 : Math.min(1, (now - entered) / ART.ENTER_MS);
-    const left = Math.round(canvas.width * 0.5) + 40; // far enough to start off the canvas
-    const dx = -Math.round(left * (1 - t) ** 3);
-    const walking = !still() && (t < 0.9 || spec.mode === 'road');
-    const tick = still() ? 0 : Math.floor(now / ART.TICK_MS);
-    const key = `${tick}:${dx}:${walking}`;
-    if (key === last) return;
-    last = key;
-    const c = canvas.getContext('2d');
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    c.drawImage(back, 0, 0);
-    drawWagon(canvas, spec, { tick, dx, walking });
-    c.drawImage(front, 0, 0);
-  }
+  let spec = null, raf = 0, entered = null, last = '';
 
   function frame(now) {
-    paint(now);
-    raf = running && !still() ? requestAnimationFrame(frame) : 0;
+    raf = 0;
+    if (entered === -1) entered = now; // the clock of the roll-in starts at the first painted frame
+    const t = entered === null || still() ? 1 : Math.min(1, (now - entered) / ART.ENTER_MS);
+    const from = Math.round(canvas.width * 0.5) + 40; // far enough to start off the canvas
+    const dx = -Math.round(from * (1 - t) ** 2); // slows down evenly to a stop
+    const step = t < 1 ? Math.floor((from + dx) / ART.STRIDE) : -1;
+    const key = `${step}:${dx}`;
+    if (key !== last) {
+      last = key;
+      const c = canvas.getContext('2d');
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(back, 0, 0);
+      drawWagon(canvas, spec, { step, dx });
+      c.drawImage(front, 0, 0);
+    }
+    if (t < 1) request(); else entered = null;
   }
-  const request = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const request = () => { if (!raf && spec) raf = requestAnimationFrame(frame); };
 
   return {
     // A new moment to show (or a new size): repaints the still layers.
@@ -430,8 +426,8 @@ export function createSceneAnimator(canvas, { still = () => false, layer = () =>
       last = '';
       request();
     },
-    enter() { entered = -1; running = true; if (spec) request(); },
-    stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
+    enter() { entered = -1; request(); },
+    stop() { if (raf) cancelAnimationFrame(raf); raf = 0; entered = null; spec = null; },
   };
 }
 
