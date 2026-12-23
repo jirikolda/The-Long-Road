@@ -341,11 +341,13 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
 #trophy-people h3 { margin: 10px 0 4px; font-size: 22px; font-weight: 400; color: var(--lantern); }
 .tchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tchip { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--panel-2); border: 2px solid var(--line); }
-.tchip.gone { color: var(--muted); }
-.tchip.gone .tsprite { opacity: 0.4; filter: grayscale(1); }
+.tcrew { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.tcrew img { flex: none; image-rendering: pixelated; }
+.trophy-box .tcrew p { margin: 0; }
+.tcrew .gone { color: #666d8c; }
 .tsprite { image-rendering: pixelated; }
-#trophy-stats dd { overflow-wrap: anywhere; }
-#trophy-stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 12px; }
+#trophy-stats .tseed { grid-column: 1 / -1; overflow-wrap: anywhere; }
+#trophy-stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 12px; }
 #trophy-stats dt { color: var(--muted); }
 #trophy-stats dd { margin: 0; text-align: right; }
 

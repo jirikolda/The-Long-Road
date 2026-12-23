@@ -26,8 +26,6 @@ export const ENDING_TEXT = {
   close: 'Zavřít',
   route: 'Cesta: {from} → {to}',
   seed: 'Klíč světa',
-  crew: 'V cíli',
-  gone: 'Chybí',
   items: 'Suvenýry',
 };
 

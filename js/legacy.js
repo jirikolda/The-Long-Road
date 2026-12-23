@@ -28,7 +28,7 @@ export const journeyKey = (s) => `${s.seed}:${s.createdAt}`;
 export function addTrophy(s, ending, storage = getStorage()) {
   const list = loadShelf(storage), key = journeyKey(s);
   if (!ending || list.some((t) => t.key === key)) return false;
-  const { id, title, day, from, to, here, missing, roles, items, stats } = ending;
-  list.unshift({ key, id, title, day, from, to, here, missing, roles, items, stats });
+  const { id, title, day, from, to, here, missing, items, stats } = ending;
+  list.unshift({ key, id, title, day, from, to, here, missing, items, stats });
   try { storage.setItem(LEGACY_KEY, JSON.stringify(list.slice(0, SHELF_MAX))); return true; } catch { return false; }
 }

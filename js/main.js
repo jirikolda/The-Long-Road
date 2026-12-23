@@ -23,7 +23,7 @@ import { addTrophy, loadShelf, journeyKey } from './legacy.js';
 import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
 import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
-import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE, personSprite } from './scene.js';
+import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { TIP_OK } from './data/onboarding-data.js';
@@ -1291,20 +1291,28 @@ function openTrophy(t) {
     el.append(mk('span', '', name));
     return el;
   };
-  const person = (cls) => (name) => chip(personSprite(t.roles?.[name]), name, cls); // older trophies have no roles: a plain coat
   const wrap = (chips) => {
     const div = mk('div', 'tchips');
     div.append(...chips);
     return chips.length ? [div] : [];
   };
+  // the whole crew on one line; those who did not finish are dimmed
+  const crew = mk('div', 'tcrew'), icon = mk('img', 'sprite'), names = mk('p');
+  icon.src = 'icons/ui/crew.png';
+  icon.width = icon.height = 40;
+  icon.alt = 'Posádka';
+  [...t.here, ...t.missing].forEach((name, i) => {
+    if (i) names.append(', ');
+    names.append(mk('span', i < t.here.length ? '' : 'gone', name));
+  });
+  crew.append(icon, names);
   $('trophy-people').replaceChildren(
-    ...group(ENDING_TEXT.crew, wrap(t.here.map(person()))),
-    ...group(ENDING_TEXT.gone, wrap(t.missing.map(person('gone')))),
+    crew,
     ...group(ENDING_TEXT.items, wrap(t.items.filter((i) => ITEMS[i]).map((i) => chip(KEEPSAKE[i], ITEMS[i].cs)))),
   );
   const rows = Object.entries(STAT_LABELS).filter(([k]) => Number.isFinite(t.stats?.[k])).map(([k, label]) => [label, t.stats[k]]);
-  rows.push([ENDING_TEXT.seed, t.key.slice(0, t.key.lastIndexOf(':'))]); // the key is "seed:createdAt"
-  $('trophy-stats').replaceChildren(...rows.flatMap(([label, v]) => [mk('dt', '', label), mk('dd', '', String(v))]));
+  $('trophy-stats').replaceChildren(...rows.flatMap(([label, v]) => [mk('dt', '', label), mk('dd', '', String(v))]),
+    mk('dt', 'tseed', `${ENDING_TEXT.seed}: ${t.key.slice(0, t.key.lastIndexOf(':'))}`)); // the key is "seed:createdAt"
   $('trophy-close').textContent = ENDING_TEXT.close;
   $('trophy-pop').showModal();
   $('trophy-pop').scrollTop = 0; // focusing the close button would open it at the bottom
