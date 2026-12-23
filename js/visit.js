@@ -5,7 +5,7 @@ import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { townInfo } from './town.js';
 import { active } from './crew.js';
 import { MILESTONE_BY_ID } from './land.js';
-import { deckOf, weatherNow } from './sim.js';
+import { deckOf, shownEvent, weatherNow } from './sim.js';
 import { SUPPLY_NOTE } from './data/supplies-data.js';
 import { BIOME_LABEL } from './worldgen.js';
 import { VISIT, PHASES, VISIT_TEXT, TACT_TEXT, LINE_TEXT, KIND, ICON_OF } from './data/visit-data.js';
@@ -74,7 +74,7 @@ function lineOf(rec, ctx) {
   switch (rec.t) {
     case 'ev': {
       if (s.event && s.event.id === rec.n && s.event.since === rec.s) return null; // still pending: the decision card shows it
-      const ev = findEvent(deckOf(g), rec.n);
+      const ev = shownEvent(g, rec.n);
       return ev ? mk('event', describeEvent(ev, s.crew, { who: rec.w, who2: rec.w2 }).text, eventIcon(ev)) : null;
     }
     case 'evr': {

@@ -1,5 +1,5 @@
-// Moments: short events with no choice and no effect, shown when the game is opened (js/moments.js).
-// They are not part of the event deck, so they never touch the simulation, the save or replays.
+// Moments: short events with no choice and no effect, logged to the journal when the game is opened (js/moments.js).
+// They are not part of the event deck, so they are never drawn by the simulation; a replay from decisions does not contain them.
 // Conditions and placeholders are the same as for events (header of js/events.js). `move: true` = only while the wagon rolls.
 // Ids are group + position: add new texts at the end of a group. Czech text, English names only in the nominative.
 

@@ -4,6 +4,10 @@ import { MOMENTS } from '../js/data/moments-data.js';
 import { pickMoment, MOMENT_GAP_MS } from '../js/moments.js';
 import { validateDeck } from '../js/events.js';
 import { generateCrew } from '../js/crew.js';
+import { generateWorld } from '../js/worldgen.js';
+import { buildGraph } from '../js/roadgraph.js';
+import { newGame, logMoment } from '../js/sim.js';
+import { journalLines } from '../js/visit.js';
 
 const ctx = (o = {}) => ({ step: 0, biome: 3, progress: 0.5, res: { food: 80, water: 80, morale: 70, cart: 100, coin: 50 }, weather: 'clear', crew: generateCrew('long-road'), items: [], flags: {}, moving: true, ...o });
 
@@ -30,4 +34,10 @@ test('standing still gets no rolling-wagon texts; a used-up pool starts over', (
     const r = pickMoment(MOMENTS, ctx({ moving: false }), { at: 0, seen }, 1e12, 0.3, i / 20);
     assert.ok(r.pick && !r.pick.id.startsWith('m-road-'));
   }
+});
+
+test('a logged moment reads as an ordinary journal line', () => {
+  const g = buildGraph(generateWorld('long-road'));
+  const s = logMoment(newGame(g, 0), { id: MOMENTS[0].id, who: -1, who2: -1 });
+  assert.ok(journalLines(g, s, () => 'X').some((l) => l.kind === 'event' && l.text === MOMENTS[0].cs));
 });

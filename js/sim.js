@@ -8,6 +8,7 @@ import { blankState } from './state.js';
 import { generateCrew, crewChoice, addVeteran, CREW_SIZE } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
+import { MOMENTS } from './data/moments-data.js';
 import { weatherAt } from './weather.js';
 import { supplyStep } from './supplies.js';
 import { applyTown, crewPlan } from './town.js';
@@ -40,6 +41,9 @@ const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice
 
 // The event deck in play. Tests may put their own on the road graph as `g.deck`.
 export const deckOf = (g) => g.deck || EVENTS;
+
+// An event by id, for showing it: from the deck, or one of the texts logged when the game is opened (moments.js).
+export const shownEvent = (g, id) => findEvent(deckOf(g), id) || findEvent(MOMENTS, id);
 
 // The weather the caravan is in at step s.step, from its seed, the step block and the biome under it (not stored in saves).
 export function weatherNow(g, s) {
@@ -134,6 +138,13 @@ function departNode(g, s, nodeId, back, k) {
   if (opts.length === 1) startLeg(s, opts[0]);
   else if (opts.length > 1) { s.wait = { node: nodeId, since: k, back }; log(s, k, 'fork', nodeId, { o: opts.length }); }
   else s.wait = null; // isolated node: nowhere to go
+}
+
+// Logs a picked moment as an ordinary event record. It has no effect; `open` keeps catch-up notices from repeating it.
+export function logMoment(s, pick) {
+  const n = structuredClone(s);
+  log(n, n.step, 'ev', pick.id, { w: pick.who, w2: pick.who2, open: true });
+  return n;
 }
 
 // ---- Towns: the caravan stands until the player leaves or the crew has done its errands ----

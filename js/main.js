@@ -4,8 +4,8 @@ import { generateWorld, BIOME_LABEL, B } from './worldgen.js';
 import { buildMapImage, TILE } from './mapimage.js';
 import { SPR } from './sprites.js';
 import { buildGraph, legTile } from './roadgraph.js';
-import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
-import { findEvent, describeEvent, describeOutcome, renderText } from './events.js';
+import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
+import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY } from './state.js';
 import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
 import { TRAIT_BY_ID, active } from './crew.js';
@@ -840,7 +840,7 @@ function refreshGame({ follow = false } = {}) {
 
 // One line about the latest event that happened while the game caught up (the journal screen is item 14).
 function eventNotice(prev, next) {
-  const recent = next.journal.filter((j) => j.s >= prev.step && (j.t === 'ev' || j.t === 'evr'));
+  const recent = next.journal.filter((j) => j.s >= prev.step && (j.t === 'ev' || j.t === 'evr') && !j.open);
   // Only report what the player did not see happen: skip decisions the player made (by 'p') and the events they answered.
   const mine = new Set(recent.filter((j) => j.t === 'evr' && j.by === 'p').map((j) => j.n));
   const last = recent.filter((j) => !mine.has(j.n) && (j.t === 'ev' || j.by === 'c')).pop();
@@ -882,6 +882,28 @@ function doTick(now = Date.now()) {
   else if (r.state.wait && !prev.wait) showNotice('Karavana dorazila na křižovatku.', 5000);
 }
 
+// ---- On opening the game: one more event without a choice, at most once an hour (moments.js) ----
+
+const MOMENT_KEY = 'longroad.moments';
+let momentMemo = null; // kept here too, in case storage is unavailable
+
+// Writes it to the journal and returns its text ('' when none is due).
+function openingEvent() {
+  if (!game || game.s.arrived || (game.s.town && game.s.town.depart)) return ''; // no crew on the road
+  try { momentMemo = JSON.parse(localStorage.getItem(MOMENT_KEY)) || momentMemo; } catch (e) { /* storage unavailable */ }
+  const { g, s } = game;
+  const tile = s.pos.k === 'node' ? g.nodes[s.pos.node].tile : legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
+  const ctx = { step: s.step, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherNow(g, s).id, crew: s.crew, items: s.items, flags: s.flags, moving: !(s.town || s.wait || s.event) };
+  const r = pickMoment(MOMENTS, ctx, momentMemo, Date.now(), Math.random(), Math.random());
+  momentMemo = r.memo;
+  try { localStorage.setItem(MOMENT_KEY, JSON.stringify(momentMemo)); } catch (e) { /* storage unavailable */ }
+  if (!r.pick) return '';
+  game.s = logMoment(game.s, r.pick);
+  persistGame();
+  refreshGame();
+  return describeEvent(findEvent(MOMENTS, r.pick.id), game.s.crew, r.pick).text;
+}
+
 $('fork-toggle').addEventListener('click', () => {
   state.forkOpen = !state.forkOpen;
   updateFork();
@@ -912,28 +934,6 @@ $('fork-go').addEventListener('click', () => {
   state.follow = true;
   refreshGame({ follow: true });
 });
-
-// ---- Moments: a small event with no choice, on opening the game, at most once an hour ----
-
-const MOMENT_KEY = 'longroad.moments';
-let momentMemo = null; // kept here too, in case storage is unavailable
-
-function showMoment() {
-  if (!game || game.s.arrived || (game.s.town && game.s.town.depart)) return; // no crew on the road
-  const pop = $('moment-pop');
-  if (pop.open || $('trophy-pop').open) return;
-  try { momentMemo = JSON.parse(localStorage.getItem(MOMENT_KEY)) || momentMemo; } catch (e) { /* storage unavailable */ }
-  const { g, s } = game;
-  const tile = s.pos.k === 'node' ? g.nodes[s.pos.node].tile : legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: s.step, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherNow(g, s).id, crew: s.crew, items: s.items, flags: s.flags, moving: !(s.town || s.wait || s.event) };
-  const r = pickMoment(MOMENTS, ctx, momentMemo, Date.now(), Math.random(), Math.random());
-  momentMemo = r.memo;
-  try { localStorage.setItem(MOMENT_KEY, JSON.stringify(momentMemo)); } catch (e) { /* storage unavailable */ }
-  if (!r.pick) return;
-  $('moment-text').textContent = renderText(findEvent(MOMENTS, r.pick.id).cs, s.crew, r.pick);
-  pop.showModal();
-}
-$('moment-close').addEventListener('click', () => $('moment-pop').close());
 
 // ---- World lifecycle --------------------------------------------------------------------
 
@@ -993,9 +993,10 @@ function generate(seed, s0 = null, opening = false) {
     const inherited = !!pendingHeir;
     build(clean, s0);
     $('busy').hidden = true;
+    const opened = opening ? openingEvent() : ''; // before the visit opens, so it is among its lines
     if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && nextTip(game.s)))) openVisit(); // a brand new journey starts in the visit
+    if (opened && !visiting) showNotice(opened, 9000);
     if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
-    if (opening) showMoment();
   }, 30));
 }
 
@@ -1439,7 +1440,9 @@ function tickAndVisit() {
   if (!game) return;
   const was = !!(game.s.wait || game.s.event || game.s.town), before = game.s.step;
   doTick();
+  const opened = openingEvent();
   if (!game || visiting) return;
+  if (opened) showNotice(opened, 9000); // opening the visit below replaces the notice with its own lines
   const s = game.s, pending = !!(s.wait || s.event || s.town);
   if (s.step - s.seen >= VISIT.AWAY_STEPS || (pending && !was && s.step > before)) openVisit();
 }
@@ -1470,8 +1473,8 @@ function start(saved) {
     doTick();
     if (!was && game && game.s.arrived) openVisit(); // arriving while the page is open shows the ending
   }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickAndVisit(); showMoment(); } });
-  window.addEventListener('focus', () => { tickAndVisit(); showMoment(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tickAndVisit(); });
+  window.addEventListener('focus', () => tickAndVisit());
 }
 
 if (hot && hot.ready) hot.ready((d) => start(d || {}));

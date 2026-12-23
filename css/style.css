@@ -340,9 +340,8 @@ body.visiting #visit-btn { display: none; }
 .trophy { display: block; width: 64px; height: 64px; image-rendering: pixelated; }
 #ending-trophy { display: block; margin: 0 auto 8px; padding: 6px; }
 #ending-trophy .trophy { width: 96px; height: 96px; }
-#trophy-pop, #moment-pop { width: min(340px, calc(100% - 24px)); max-height: 90%; padding: 0; color: var(--text); background: var(--panel); border: 2px solid var(--lantern); }
-#trophy-pop::backdrop, #moment-pop::backdrop { background: rgba(5, 8, 16, 0.75); }
-#moment-text { margin-bottom: 12px; }
+#trophy-pop { width: min(340px, calc(100% - 24px)); max-height: 90%; padding: 0; color: var(--text); background: var(--panel); border: 2px solid var(--lantern); }
+#trophy-pop::backdrop { background: rgba(5, 8, 16, 0.75); }
 .trophy-box { padding: 12px 16px; font-size: 22px; line-height: 1.2; }
 .trophy-box h2 { margin: 0 0 8px; font-size: 30px; text-align: center; color: var(--lantern); }
 .trophy-box p { margin: 0 0 4px; }

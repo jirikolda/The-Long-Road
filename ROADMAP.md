@@ -9,7 +9,7 @@ Slow web caravan game, mostly phones, 1-2 short visits a day. A caravan crosses 
 - Artifact sandbox: no service workers, downloads, push or outside fetch (hence deck as JS, not JSON); those need separate hosting (optional).
 - Font Jersey 10 (never bold; sizes run large). Default seed `long-road`.
 
-- Moments (`js/data/moments-data.js`, `js/moments.js`): 250 no-choice, no-effect texts shown on opening the game, at most one per 60 min. Outside the sim and save (localStorage `longroad.moments`).
+- Moments (`js/data/moments-data.js`, `js/moments.js`): 250 no-choice, no-effect events logged to the journal on opening the game (map notice or visit screen), at most one per 60 min. Not drawn by the sim; timer in localStorage `longroad.moments`.
 
 ## Design rules
 1. Time does the work. Missing a day is never a failure.
