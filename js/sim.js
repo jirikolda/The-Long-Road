@@ -19,7 +19,7 @@ export const TUNING = {
   CATCHUP_CAP_STEPS: 3 * 144,     // at most 3 days are simulated on one open; the rest is dropped
   CREW_DELAY_STEPS: 144,          // the crew picks a road after 24 h of waiting
   TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
-  BASE_SPEED: 0.12,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, items 18 and 20)
+  BASE_SPEED: 0.15,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, items 18 and 20)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
   EVENT_EVERY: 36,                // an event may happen every 36 steps (6 h) while the caravan is on the road

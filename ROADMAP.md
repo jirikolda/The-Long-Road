@@ -37,7 +37,7 @@ Open:
 - [ ] 15. Pixel scenes and ambient animation: one orchestrated moment, not scattered effects. Art: originals in `assets/scene/source/`, rebuild with `tools/convert-scene-assets.py`, then sync `LOOK[..].ground` (`visit-data.js`). Done: haze ridge, ground depth, light by hour, foreground, ford river and bridge, entrance fade. Weak: marsh reeds like cacti, wagon detail small, no looping ambient animation.
 - [ ] 26. Splash screen for loading and new journey.
 - [ ] Native Czech proofread of all newer text. `proofread/texty-cs.md` lacks some; re-extract with `tools/proofread-cs.mjs` (`apply <file>` writes back; apply before editing sources, else re-extract).
-- [ ] Balance rates, prices, effects, weather numbers, particle density. Journey spread is wide (daily player: median 85 days, 5-95 % about 64-161); check against real play (`node tools/tune-journey.mjs [seeds] [KEY=value]`).
+- [ ] Balance rates, prices, effects, weather numbers, particle density. Journey spread is wide (daily player: median 80 days, 5-95 % about 53-176); check against real play (`node tools/tune-journey.mjs [seeds] [KEY=value]`).
 - [ ] Remove dev time-skip buttons ("Svět" sheet) before release.
 - [ ] Test on a low-end phone and screen reader.
 

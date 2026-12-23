@@ -141,7 +141,7 @@ export function crewPlan(crew, rVoice) {
   const plan = [];
   if (has('thrifty', 'greedy', 'ambitious') || (m && m.skills.trade >= 4)) plan.push({ a: 'trade' });
   plan.push({ a: 'buy', i: 'food' }, { a: 'buy', i: 'water' });
-  if (has('handy', 'hardworking') || (m && m.skills.fix >= 4)) plan.push({ a: 'buy', i: 'cart' });
+  plan.push({ a: 'buy', i: 'cart' });
   plan.push({ a: has('cheerful', 'generous', 'lazy', 'talkative') ? 'inn' : 'camp' });
   if (has('curious', 'talkative', 'distrustful', 'wanderer')) plan.push({ a: 'rumour' });
   return { who: m ? m.id : -1, plan };

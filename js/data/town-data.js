@@ -6,15 +6,15 @@
 export const TOWN = {
   DELAY_STEPS: 72,        // the caravan stands in a town this long (12 h); then the crew does its own errands and moves on
   CREW_MAX: 8,            // the caravan never grows past this
-  BUNDLE: 20,             // units of food, water or cart condition per purchase or sale
-  PRICE: { food: 5, water: 3, cart: 8 },       // coins per bundle in an average town, before the trade discount
+  BUNDLE: 30,             // units of food, water or cart condition per purchase or sale
+  PRICE: { food: 8, water: 5, cart: 10 },       // coins per bundle in an average town, before the trade discount
   SELL_RATE: 0.5,         // what a bundle sells for, against the price (so buying and selling again never pays)
   TRADE_DISCOUNT: 0.04,   // price cut per point of the best trade skill (0-5), at most 20 %
   INN_PER_HEAD: 2,        // coins per person for a night at the inn
   CAMP_MORALE: 4,         // camping outside the walls: caravan morale and each person's
   INN_MORALE: 12,         // a night at the inn: caravan morale...
   INN_CREW_MORALE: 10,    // ...and each person's
-  TRADE_BASE: 6,          // coins earned by trading goods from the cart, before wealth and skill
+  TRADE_BASE: 8,          // coins earned by trading goods from the cart, before wealth and skill
   TRADE_PER_SKILL: 0.2,   // +20 % per point of the best trade skill
   RECRUIT_BASE: 25,       // coins a recruit asks in an average town
   HEARD_RADIUS: 4,        // tiles revealed around a town the caravan has heard of

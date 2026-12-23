@@ -27,7 +27,7 @@ function visit(g, s) {
     return chooseEvent(g, s, Math.floor(r(901) * n));
   }
   if (s.town) {
-    for (const act of [{ a: 'trade' }, { a: 'buy', i: 'food' }, { a: 'buy', i: 'water' }, { a: 'camp' }]) s = townDo(g, s, act) || s;
+    for (const act of [{ a: 'trade' }, { a: 'buy', i: 'food' }, { a: 'buy', i: 'water' }, { a: 'buy', i: 'cart' }, { a: 'camp' }]) s = townDo(g, s, act) || s;
     return townLeave(g, s);
   }
   if (s.wait) {

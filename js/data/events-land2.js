@@ -13,7 +13,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Přespat uvnitř mlýna',
         out: 'Mlýn vrzal celou noc, ale nad hlavou byla střecha a v koutě suché pytle. Spalo se neobvykle dobře.',
-        effect: { res: { food: -2, morale: 4 } },
+        effect: { res: { food: -3, morale: 3 } },
         pref: { lazy: 2.5, calm: 2, cautious: 1.5, plainsborn: 1.5, ambitious: 0.4 },
       },
       {
@@ -29,7 +29,7 @@ export const EVENTS_LAND2 = [
     cs: 'Uprostřed pole stojí strašák v kabátě, který patřil někomu mnohem většímu. {who} se mu {who|uklonil|uklonila} a celý vůz se rozesmál.',
     when: { biome: [3] },
     cooldown: 432,
-    effect: { res: { morale: 2 }, crew: { who: { morale: 1 } } },
+    effect: { res: { morale: 1 }, crew: { who: { morale: 1 } } },
   },
   {
     id: 'l2-plains-harvest',
@@ -40,7 +40,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Pomoct s žněmi půl dne',
         out: 'Do večera mělo každé záda stejnou barvu jako pole. Rodina vám dala za odměnu pytel obilí a hrnec polévky.',
-        effect: { res: { food: 9, morale: -2 } },
+        effect: { res: { food: 9, morale: -3 } },
         pref: { hardworking: 3, strong: 2, generous: 1.5, plainsborn: 2, lazy: 0.2 },
       },
       {
@@ -55,7 +55,7 @@ export const EVENTS_LAND2 = [
     cs: 'Cesta je suchá jako dlaň a každé kolo zvedá oblak jemného prachu. Zuby skřípou a v hrdle se drží pocit, že se člověk nikdy nenapije dosyta.',
     when: { biome: [3], weather: ['clear', 'wind', 'heat'] },
     cooldown: 288,
-    effect: { res: { water: -2, morale: -1 } },
+    effect: { res: { water: -3, morale: -1 } },
   },
   {
     id: 'l2-plains-milestone',
@@ -66,7 +66,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Vyrýt do kamene jména posádky',
         out: 'Do kamene přibylo několik nových znaků. Nikdo neví, kdo je jednou přečte, ale všem se ulevilo.',
-        effect: { res: { food: -1, morale: 5 } },
+        effect: { res: { food: -2, morale: 4 } },
         pref: { homesick: 2, cheerful: 2, talkative: 1.5, wanderer: 1.5, superstitious: 1.5, quiet: 0.5 },
       },
       {
@@ -84,7 +84,7 @@ export const EVENTS_LAND2 = [
     cs: 'Na pasece sedí liška a bez jediné známky strachu sleduje vůz. Jakmile {who} {who|zvedl|zvedla} ruku na pozdrav, zívla a zmizela v kapradí.',
     when: { biome: [4] },
     cooldown: 288,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 'l2-forest-honey',
@@ -95,7 +95,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Vykouřit včely a vybrat med',
         out: 'Kouř a trpělivost zabraly, ale pár žihadel si odneslo půl vozu. Med byl tmavý a těžký.',
-        effect: { res: { food: 9, morale: -2 } },
+        effect: { res: { food: 9, morale: -3 } },
         pref: { bold: 2, forestfriend: 2, greedy: 2, handy: 1.5, timid: 0.2, cautious: 0.5 },
       },
       {
@@ -134,7 +134,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Přisednout a vyměnit chléb za uhlí a teplo',
         out: 'Uhlíř mlčel, ale chlebem nepohrdl. U milíře bylo teplo a noc byla krátká.',
-        effect: { res: { food: -3, morale: 4 } },
+        effect: { res: { food: -5, morale: 3 } },
         pref: { calm: 2, quiet: 2, generous: 1.5, lazy: 1.5, forestfriend: 1.5, ambitious: 0.4 },
       },
       {
@@ -149,7 +149,7 @@ export const EVENTS_LAND2 = [
     cs: 'Koruny stromů se tu spojují tak hustě, že i v poledne je šero jako po soumraku. Nikdo nemluví hlasitěji než šeptem a koně nervózně stříhají ušima.',
     when: { biome: [4], weather: ['cloud', 'fog', 'rain'] },
     cooldown: 288,
-    effect: { res: { morale: -2 } },
+    effect: { res: { morale: -3 } },
   },
 
   // ---- Desert ----
@@ -162,7 +162,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Nabrat do pytlů sůl na prodej',
         out: 'Sůl je těžká a žíznivá. Voda ubývala rychleji, ale pytle se v ceně vyplatí.',
-        effect: { res: { coin: 8, water: -3 } },
+        effect: { res: { coin: 8, water: -5 } },
         pref: { greedy: 3, thrifty: 2, hardworking: 1.5, desertwise: 1.2, lazy: 0.3 },
       },
       {
@@ -177,7 +177,7 @@ export const EVENTS_LAND2 = [
     cs: 'Vítr přešel přes hřeben duny a písek se rozezněl nízkým, táhlým tónem. Zní to jako smyčec na prázdné lahvi. Všichni na chvíli zastavili.',
     when: { biome: [5], weather: ['clear', 'wind'] },
     cooldown: 432,
-    effect: { res: { morale: 3 } },
+    effect: { res: { morale: 2 } },
   },
   {
     id: 'l2-desert-overhang',
@@ -188,7 +188,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Odpočinout si ve stínu',
         out: 'Půl dne se leželo na studeném kameni. Žízeň povolila a hlavy se vyjasnily.',
-        effect: { res: { water: -2, morale: 5 } },
+        effect: { res: { water: -3, morale: 4 } },
         pref: { lazy: 3, cautious: 2, calm: 2, desertwise: 1.2, ambitious: 0.3 },
       },
       {
@@ -204,7 +204,7 @@ export const EVENTS_LAND2 = [
     cs: 'Mezi kameny se vyhřívají ještěrky, nehybné jako vyřezané. Jakmile {who} {who|vkročil|vkročila} do stínu vozu, rozprchly se jako kapky vody na pánvi. Večer se u ohně chvíli vyprávělo.',
     when: { biome: [5] },
     cooldown: 288,
-    effect: { res: { morale: 2, food: 1 } },
+    effect: { res: { morale: 1, food: 1 } },
   },
   {
     id: 'l2-desert-serai',
@@ -216,7 +216,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Sestoupit do sklepa a prohledat ho',
         out: 'Sklep byl chladný a plný pavučin. Našla se špatně uzavřená truhla s drobnými mincemi a džbán plný starého octa.',
-        effect: { res: { coin: 8, morale: 1, water: -2 } },
+        effect: { res: { coin: 8, morale: 1, water: -3 } },
         pref: { curious: 3, greedy: 2.5, bold: 2, desertwise: 1.2, superstitious: 0.2, timid: 0.3 },
       },
       {
@@ -238,7 +238,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Zastavit se uvnitř kruhu',
         out: 'Ticho v kruhu bylo zvláštní, husté. Spalo se hluboko a nikdo se neprobudil mrzutý.',
-        effect: { res: { food: -2, morale: 6 } },
+        effect: { res: { food: -3, morale: 4 } },
         pref: { superstitious: 2, calm: 2, curious: 2, highlander: 1.5, lazy: 1.5, cautious: 0.8 },
       },
       {
@@ -254,7 +254,7 @@ export const EVENTS_LAND2 = [
     cs: 'Svahy jsou prořezány schody starých teras. Dávno už se tu nic nepěstuje, ale kamenné zídky drží dodnes a vítr v nich hraje zvláštní, trpělivou melodii.',
     when: { biome: [6], progress: [0.1, 1] },
     cooldown: 432,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 'l2-hills-goat-path',
@@ -265,13 +265,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Vést vůz po kozí stezce',
         out: 'Kola se na několika místech zachytila o kámen a bylo třeba je ručně vytáhnout. Ušetřil se ale kus dne.',
-        effect: { res: { cart: -4, food: 2, morale: -1 } },
+        effect: { res: { cart: -6, food: 2, morale: -1 } },
         pref: { bold: 2.5, ambitious: 2.5, highlander: 2, handy: 1.5, cautious: 0.3 },
       },
       {
         cs: 'Zůstat na hlavní cestě',
         out: 'Cesta byla dlouhá a pomalá, ale kola se otáčela hladce.',
-        effect: { res: { food: -3 } },
+        effect: { res: { food: -5 } },
         pref: { cautious: 3, lazy: 2, calm: 1.5, timid: 2 },
       },
     ],
@@ -285,7 +285,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Nasbírat vřes na lože',
         out: 'Z vřesu se udělalo měkké lože pod plachtou. Ráno bylo v kostech teplo a v nose zbyla sladkost.',
-        effect: { res: { morale: 4, food: -1 } },
+        effect: { res: { morale: 3, food: -2 } },
         pref: { lazy: 2, calm: 2, compassionate: 1.5, highlander: 1.5, cheerful: 1.2 },
       },
       {
@@ -304,7 +304,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Přečkat noc v peci',
         out: 'V peci bylo teplo, kamenné stěny dlouho držely žár. Ráno všichni voněli po kouři, ale spali.',
-        effect: { res: { food: -2, morale: 5 } },
+        effect: { res: { food: -3, morale: 4 } },
         pref: { lazy: 2.5, cautious: 2.5, calm: 2, timid: 1.5, ambitious: 0.4 },
       },
       {
@@ -322,7 +322,7 @@ export const EVENTS_LAND2 = [
     cs: 'V mělké vodě stojí volavka a trpělivě čeká. Vůz projel kolem sotva na délku biče a ona se ani nehnula, jen otočila hlavu.',
     when: { biome: [7] },
     cooldown: 288,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 'l2-marsh-peat',
@@ -333,13 +333,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Vzít si pár cihel na oheň',
         out: 'Rašelina pomalu a vytrvale hořela. U ohně bylo teplo a vlhký vzduch vonět zahřátou zemí.',
-        effect: { res: { morale: 3, food: -1 } },
+        effect: { res: { morale: 2, food: -2 } },
         pref: { thrifty: 2, handy: 1.5, marshwise: 2, hardworking: 1.5, honest: 0.7 },
       },
       {
         cs: 'Nechat je těm, kdo je nařezali',
         out: 'Cihly zůstaly, kde byly. Za zády vyšel z boudy starý muž a mlčky se uklonil.',
-        effect: { res: { morale: 2 } },
+        effect: { res: { morale: 1 } },
         pref: { honest: 3, generous: 2, compassionate: 2, modest: 1.5, greedy: 0.2 },
       },
     ],
@@ -353,13 +353,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Rozdělat doutnající oheň a jet v kouři',
         out: 'Kouř štípal do očí, ale komáři se odvrátili. Při každé zastávce se kašlalo, ale kůže zůstala klidná.',
-        effect: { res: { food: -2, morale: -1 } },
+        effect: { res: { food: -3, morale: -1 } },
         pref: { handy: 2, marshwise: 2.5, calm: 1.5, hardworking: 1.5 },
       },
       {
         cs: 'Zabalit se do plachet a vydržet',
         out: 'Hodiny trvaly věčnost. Večer měl každý na krku a rukou rudé tečky, ale kouř se nešířil.',
-        effect: { res: { morale: -4 } },
+        effect: { res: { morale: -6 } },
         pref: { stubborn: 2.5, modest: 2, lazy: 1.5, cautious: 1.5 },
       },
     ],
@@ -374,7 +374,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Vzít loďku a vyslat průzkum',
         out: 'Průzkum se vrátil za tři hodiny s hlášením pevné cesty a rukou plnou rybích šupin. Podél kanálu prý stojí suchá půda.',
-        effect: { res: { food: 4, morale: 2, cart: -1 } },
+        effect: { res: { food: 4, morale: 1, cart: -2 } },
         pref: { curious: 3, bold: 2, marshwise: 2.5, sharpeyed: 1.5, timid: 0.4 },
       },
       {
@@ -393,7 +393,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Přijmout pozvání na večeři',
         out: 'Žena podala hrnec rybí polévky a malý koláč z vodních kořenů. Mluvila sotva slovo, ale jejímu úsměvu se rozumělo.',
-        effect: { res: { food: 6, morale: 5 } },
+        effect: { res: { food: 6, morale: 4 } },
         pref: { talkative: 2.5, cheerful: 2, compassionate: 2, curious: 1.5, distrustful: 0.3 },
       },
       {
@@ -410,7 +410,7 @@ export const EVENTS_LAND2 = [
     cs: 'Cesta se zvedá nad hranici stromů. Pod koly zbývá jen holý kámen a poslední drobné květy. Za zády zůstává les jako tmavý příliv.',
     when: { biome: [8], progress: [0.15, 1] },
     cooldown: 432,
-    effect: { res: { morale: 1, cart: -1 } },
+    effect: { res: { morale: 1, cart: -2 } },
   },
   {
     id: 'l2-mountain-mule-track',
@@ -421,13 +421,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Uhnout jim a nechat je projít',
         out: 'Muly šly kolem po jedné, s hlavami u země. Vedoucí na rozloučenou povzbudivě zvedl ruku.',
-        effect: { res: { morale: 1, food: -2 } },
+        effect: { res: { morale: 1, food: -3 } },
         pref: { compassionate: 2, calm: 2, cautious: 2, generous: 1.5, hothead: 0.3 },
       },
       {
         cs: 'Trvat na tom, že máte přednost',
         out: 'Chvíli se hádalo, vůz couvl o pár kroků a stejně se muly protáhly. Cestou se vyjádřila nejedna ostrá slova.',
-        effect: { res: { morale: -3, food: -2 } },
+        effect: { res: { morale: -4, food: -3 } },
         pref: { stubborn: 3, hothead: 2.5, bold: 1.5, ambitious: 1.5, calm: 0.3 },
       },
     ],
@@ -441,13 +441,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Zastavit a doplnit zásoby vody',
         out: 'Voda byla ledová a chutnala po kameni. Měchy se naplnily a hlavy se na chvíli zahřály pohledem na duhu.',
-        effect: { res: { water: 12, morale: 3, food: -1 } },
+        effect: { res: { water: 12, morale: 2, food: -2 } },
         pref: { hardworking: 2, cautious: 2, calm: 1.5, cheerful: 1.5, ambitious: 0.5 },
       },
       {
         cs: 'Dívat se z dálky a jít dál',
         out: 'Vodopád šuměl ještě dlouho za zády. Nikdo nezastavil, ale nikdo na něj nezapomněl.',
-        effect: { res: { morale: 2 } },
+        effect: { res: { morale: 1 } },
         pref: { ambitious: 2, stubborn: 2, wanderer: 1.5, quiet: 1.2 },
       },
     ],
@@ -461,7 +461,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Použít jeskyni jako úkryt na noc',
         out: 'V jeskyni bylo sucho a ticho. Spalo se u malého ohně a ráno se vyšlo s lehčí hlavou.',
-        effect: { res: { food: -2, morale: 5 } },
+        effect: { res: { food: -3, morale: 4 } },
         pref: { cautious: 2.5, calm: 2, lazy: 2, highlander: 2, timid: 1.2 },
       },
       {
@@ -482,7 +482,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Koupit pytlík drobných kamínků za 8 mincí',
         out: 'Kámen se třpytil v pozdním světle. Nikdo nevěděl, jestli je cenný, ale horníci odcházeli s úlevou.',
-        effect: { res: { coin: -8, morale: 3 } },
+        effect: { res: { coin: -8, morale: 2 } },
         pref: { generous: 2.5, curious: 2, greedy: 1.5, compassionate: 1.5, thrifty: 0.3, distrustful: 0.3 },
       },
       {
@@ -503,7 +503,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Zastavit a rybařit s dětmi',
         out: 'Děti vám ukázaly, jak se musí mlčet, aby ryba přišla. Za hodinu bylo ulovenou rybou plné vědro.',
-        effect: { res: { food: 8, morale: 3 } },
+        effect: { res: { food: 8, morale: 2 } },
         pref: { calm: 2.5, quiet: 2, compassionate: 2, lazy: 1.5, ambitious: 0.4 },
       },
       {
@@ -518,7 +518,7 @@ export const EVENTS_LAND2 = [
     cs: 'Vítr vyřezal ze závějí zvláštní tvary: věže, vlny, jednu podivně podobnou spícímu zvířeti. Hodinu se šlo mezi nimi a každý v nich viděl něco jiného.',
     when: { biome: [9] },
     cooldown: 432,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 'l2-snow-sled-tracks',
@@ -529,13 +529,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Sledovat stopu do údolí',
         out: 'Údolí bylo chráněné před větrem a na jeho dně stála opuštěná sýpka s pytlem tvrdé mouky.',
-        effect: { res: { food: 6, cart: -1 } },
+        effect: { res: { food: 6, cart: -2 } },
         pref: { cautious: 2.5, curious: 1.5, calm: 1.5, forestfriend: 1, bold: 0.7 },
       },
       {
         cs: 'Zamířit k sedlu',
         out: 'Sedlo bylo studené a větrné. Stopa se ztratila ve vánici, ale vyhlídka stála za tu námahu.',
-        effect: { res: { morale: 3, food: -3 } },
+        effect: { res: { morale: 2, food: -5 } },
         pref: { bold: 3, ambitious: 2, highlander: 2, wanderer: 1.5, cautious: 0.3 },
       },
     ],
@@ -551,13 +551,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Přebrodit hned, dokud je světlo',
         out: 'Voda sahala až do poloviny kol. Vůz se zakymácel, ale koně táhli a vydrželo to.',
-        effect: { res: { cart: -4, morale: 1 } },
+        effect: { res: { cart: -6, morale: 1 } },
         pref: { bold: 3, ambitious: 2, hothead: 2, strong: 1.5, cautious: 0.3 },
       },
       {
         cs: 'Počkat, až hladina klesne',
         out: 'Čekání trvalo do večera. Když voda poklesla, přešlo se bez námahy a postava na břehu zmizela.',
-        effect: { res: { food: -3, morale: -1 } },
+        effect: { res: { food: -5, morale: -1 } },
         pref: { cautious: 3, timid: 2.5, lazy: 2, calm: 1.5, ambitious: 0.3 },
       },
     ],
@@ -577,7 +577,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Pověsit pytel na větev, ať ho majitel najde',
         out: 'Pytel se houpal na ohybu větve a voda z něj kapala. Doufat, že se majitel vrátí, bylo všechno, co se dalo udělat.',
-        effect: { res: { morale: 3 } },
+        effect: { res: { morale: 2 } },
         pref: { honest: 3, compassionate: 2, generous: 2, calm: 1.2, greedy: 0.2 },
       },
     ],
@@ -593,13 +593,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Využít odlivu a jet po tvrdém písku',
         out: 'Kola šla po písku jako po dlaždicích. Kdo se otočil, viděl, jak se za vozem pomalu vracejí vlny.',
-        effect: { res: { food: 2, morale: 3, cart: -2 } },
+        effect: { res: { food: 2, morale: 2, cart: -3 } },
         pref: { bold: 2.5, ambitious: 2, curious: 1.5, lucky: 2, cautious: 0.3 },
       },
       {
         cs: 'Držet se bezpečné cesty nad vodou',
         out: 'Cesta se klikatila mezi dunami. Moře se za vámi pomalu přeléval a nikdo mu nedůvěřoval.',
-        effect: { res: { food: -2 } },
+        effect: { res: { food: -3 } },
         pref: { cautious: 3, timid: 2.5, calm: 1.5, distrustful: 1.2 },
       },
     ],
@@ -609,7 +609,7 @@ export const EVENTS_LAND2 = [
     cs: 'Vlny vyplavily na písek hromadu bílého dřeva, vyhlazeného jako kost. Z kmenů by se dalo postavit celé ohniště a večer by plameny zářily zeleně a modře od soli.',
     when: { biome: [2] },
     cooldown: 288,
-    effect: { res: { morale: 3, cart: 1 } },
+    effect: { res: { morale: 2, cart: 1 } },
   },
 
   // ---- Roads, ruins, animals, traces (several biomes) ----
@@ -622,7 +622,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Opravit rozcestník pro další pocestné',
         out: 'Ze dřeva a hřebíků se vyrobila nová ruka. {who} {who|vyřezal|vyřezala} do ní šipku a jedno slovo.',
-        effect: { res: { cart: -1, morale: 4 } },
+        effect: { res: { cart: -2, morale: 3 } },
         pref: { handy: 3, generous: 2, honest: 1.5, hardworking: 1.5, lazy: 0.3 },
       },
       {
@@ -637,14 +637,14 @@ export const EVENTS_LAND2 = [
     cs: 'Vedle cesty je prohlubeň se začernalými kameny od ohniště. Kdosi tu před vámi tábořil, a ne dávno: zůstala hromádka nasekaného dříví, připravená pro příštího.',
     when: { biome: [3, 4, 6, 8] },
     cooldown: 288,
-    effect: { res: { morale: 3, food: 1 } },
+    effect: { res: { morale: 2, food: 1 } },
   },
   {
     id: 'l2-road-ruts',
     cs: 'Cesta je tu zaříznuta hlubokými vyjetými kolejemi, ve kterých se drží voda i stín. Znamená to, že po ní jezdily generace a každá po ní nechala stopu. Vůz jede v nich, jako by vždycky patřil.',
     when: { biome: [3, 4, 6, 7] },
     cooldown: 432,
-    effect: { res: { morale: 2, cart: -1 } },
+    effect: { res: { morale: 1, cart: -2 } },
   },
   {
     id: 'l2-ruins-well',
@@ -656,13 +656,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Napít se a naplnit měchy',
         out: 'Voda chutnala po kameni a po dávném dešti. Měchy jsou plné.',
-        effect: { res: { water: 12, morale: 2 } },
+        effect: { res: { water: 12, morale: 1 } },
         pref: { cautious: 1.5, hardworking: 2, calm: 1.5, desertwise: 1.5, distrustful: 0.5 },
       },
       {
         cs: 'Jen se napít a nechat studnu v klidu',
         out: 'Každý se napil a studna zůstala, jaká byla. Zdi kolem vypadaly, že se jim ulevilo.',
-        effect: { res: { water: 4, morale: 3 } },
+        effect: { res: { water: 4, morale: 2 } },
         pref: { superstitious: 2.5, modest: 2, honest: 1.5, compassionate: 1.5, greedy: 0.3 },
       },
     ],
@@ -683,7 +683,7 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Nechat sponu v kamenné ruce',
         out: 'Spona zůstala, kde byla. Vozka se na chvíli sklonil, jako by se loučil se starým známým.',
-        effect: { res: { morale: 5 } },
+        effect: { res: { morale: 4 } },
         pref: { superstitious: 3, honest: 2.5, compassionate: 1.5, modest: 1.5, greedy: 0.2 },
       },
     ],
@@ -693,7 +693,7 @@ export const EVENTS_LAND2 = [
     cs: 'U cesty zbylo po jiné karavaně ohniště, ještě slabě teplé. Mezi popelem leží zbytek upečeného chleba a vedle něj prázdný džbánek, do kterého někdo vyryl srdce.',
     when: { biome: [3, 4, 6, 7, 8] },
     cooldown: 288,
-    effect: { res: { morale: 2, food: 2 } },
+    effect: { res: { morale: 1, food: 2 } },
   },
   {
     id: 'l2-animal-crows',
@@ -712,13 +712,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Stát klidně a nechat stádo projít',
         out: 'Hřebec zafrkal a pomalu odešel. Koně u vozu se ještě dlouho třásli, ale vydrželi.',
-        effect: { res: { morale: 4 } },
+        effect: { res: { morale: 3 } },
         pref: { calm: 3, cautious: 2, timid: 1.5, plainsborn: 2, quiet: 1.5, hothead: 0.3 },
       },
       {
         cs: 'Zkusit hřebce přilákat jídlem',
         out: 'Hřebec si vzal pár dlaní obilí, hrdě se otočil a nechal vás s prázdnou náručí. Ale ten pohled stál za to.',
-        effect: { res: { food: -3, morale: 5 } },
+        effect: { res: { food: -5, morale: 4 } },
         pref: { bold: 2.5, curious: 2.5, generous: 2, cheerful: 1.5, thrifty: 0.3 },
       },
     ],
@@ -728,7 +728,7 @@ export const EVENTS_LAND2 = [
     cs: 'Nad cestou se táhne dlouhý klín čápů. Křičí jako vzdálená vrata a mizí za obzorem tam, kam míříte i vy.',
     when: { biome: [3, 7, 1, 2] },
     cooldown: 432,
-    effect: { res: { morale: 3 } },
+    effect: { res: { morale: 2 } },
   },
   {
     id: 'l2-road-graves',
@@ -739,13 +739,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Zastavit a každý položí kámen',
         out: 'Kameny cinkly o sebe a chvíli bylo ticho. Pak vozka mlaskl a vůz se rozjel o něco lehčeji.',
-        effect: { res: { morale: 4 }, crew: { all: { morale: 1 } } },
+        effect: { res: { morale: 3 }, crew: { all: { morale: 1 } } },
         pref: { compassionate: 3, superstitious: 2.5, honest: 1.5, homesick: 1.5, ambitious: 0.4 },
       },
       {
         cs: 'Projet bez zastavení a mlčet',
         out: 'Křížky zůstaly po obou stranách. Dlouho se nikdo neodvážil promluvit.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { quiet: 2, ambitious: 2, stubborn: 1.5, gloomy: 1.5, cheerful: 0.5 },
       },
     ],
@@ -759,13 +759,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Nasbírat, co se dá odvézt',
         out: 'Do pytlů se naskládalo plodů, kolik se vešlo. Večer to vonělo a sladkost šla cítit po celém voze.',
-        effect: { res: { food: 9, morale: 3 } },
+        effect: { res: { food: 9, morale: 2 } },
         pref: { hardworking: 2.5, thrifty: 2, cheerful: 1.5, greedy: 1.2, lazy: 0.3 },
       },
       {
         cs: 'Dát si jen pár kousků a jít dál',
         out: 'Každý si pochutnal na jednom jablku a zamyšleně si ohlodal jadřinec. Sad zůstal ve větru, jako by se nic nestalo.',
-        effect: { res: { food: 2, morale: 2 } },
+        effect: { res: { food: 2, morale: 1 } },
         pref: { modest: 2.5, honest: 2, ambitious: 1.5, calm: 1.2, greedy: 0.3 },
       },
     ],
@@ -779,13 +779,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Projet úžinou rovnou',
         out: 'Vůz se protlačil s úzkostným skřípáním a z obou stran odpadly drobné třísky. Za zatáčkou se cesta rozevřela a každý vydechl.',
-        effect: { res: { cart: -4, morale: 2 } },
+        effect: { res: { cart: -6, morale: 1 } },
         pref: { bold: 3, ambitious: 2, hothead: 1.5, strong: 1.5, cautious: 0.3, timid: 0.2 },
       },
       {
         cs: 'Vyslat průzkum a počkat na zprávu',
         out: 'Průzkum se vrátil za hodinu a hlásil, že cesta se rozšiřuje po dvaceti krocích. Vůz projel bez újmy.',
-        effect: { res: { food: -2 } },
+        effect: { res: { food: -3 } },
         pref: { cautious: 3, sharpeyed: 2, calm: 2, timid: 2, bold: 0.4 },
       },
     ],
@@ -799,13 +799,13 @@ export const EVENTS_LAND2 = [
       {
         cs: 'Vzít použitelné díly a nářadí',
         out: 'Z cizího vozu se odmontovalo pár dobrých kusů. Vozka je s uspokojením uložil, ale pokaždé, když se kolem nich šlo, někdo se ohlédl.',
-        effect: { res: { cart: 7, morale: -2 } },
+        effect: { res: { cart: 7, morale: -3 } },
         pref: { handy: 3, thrifty: 2, greedy: 2, honest: 0.5, superstitious: 0.3 },
       },
       {
         cs: 'Nechat všechno beze změny',
         out: 'Vůz zůstal stát u cesty. Nikdo se ho nedotkl, ale všichni na něj ještě dlouho mysleli.',
-        effect: { res: { morale: 2 } },
+        effect: { res: { morale: 1 } },
         pref: { honest: 3, superstitious: 2.5, compassionate: 1.5, modest: 1.5, greedy: 0.2 },
       },
     ],

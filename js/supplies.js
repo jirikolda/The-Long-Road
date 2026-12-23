@@ -51,6 +51,7 @@ export function supplyStep(s, biome, wx) {
   loss *= 1 - Math.min(0.9, SUPPLY.HEAL_EASE * best(s.crew, 'heal'));
   let gain = 0;
   if (r.food >= SUPPLY.COMFORT_AT && r.water >= SUPPLY.COMFORT_AT && r.morale < SUPPLY.COMFORT_CAP) gain = SUPPLY.COMFORT_MORALE;
+  if (r.morale > SUPPLY.COMFORT_CAP) loss += SUPPLY.WEARINESS;
   r.morale = clamp(r.morale + (gain - loss) / day, 0, 100);
 
   const marks = [];

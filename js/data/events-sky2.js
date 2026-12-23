@@ -8,7 +8,7 @@ export const EVENTS_SKY2 = [
     cs: 'Po dešti stojí na cestě louže jako rozbitá zrcadla. Tažní koně do nich našlapují s nelibostí a vozka se jim s úsměvem vyhýbá.',
     when: { weather: ['rain'], biome: [3, 4] },
     cooldown: 288,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 's2-rain-barrels',
@@ -19,7 +19,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zastavit a nachytat vodu do všech nádob',
         out: 'Džbery, měchy i kotlík se naplnily. Všichni zmokli a nálada trochu klesla, ale vody je dost.',
-        effect: { res: { water: 10, morale: -2 } },
+        effect: { res: { water: 10, morale: -3 } },
         pref: { hardworking: 2.5, thrifty: 2, cautious: 1.5, lazy: 0.4 },
       },
       {
@@ -39,13 +39,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Tlačit vůz všichni společně',
         out: 'Vůz vyjel s mlasknutím. Všichni byli od hlavy k patě špinaví a jedno prkno v rámu zapraskalo.',
-        effect: { res: { cart: -3, morale: -2 } },
+        effect: { res: { cart: -5, morale: -3 } },
         pref: { strong: 3, hardworking: 2, hothead: 1.5, bold: 1.5, lazy: 0.3 },
       },
       {
         cs: 'Počkat, až bláto zaschne',
         out: 'Čekalo se půl dne. Kola nakonec vyjela bez námahy a nikdo nemusel nic zvedat.',
-        effect: { res: { food: -3 } },
+        effect: { res: { food: -5 } },
         pref: { lazy: 3, cautious: 2.5, calm: 2, handy: 1.2, ambitious: 0.3 },
       },
     ],
@@ -59,13 +59,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Držet plachtu rukama celou noc',
         out: 'Ruce jsou ráno rozedrané a oči zarudlé, ale plachta zůstala celá.',
-        effect: { res: { morale: -4 } },
+        effect: { res: { morale: -6 } },
         pref: { hardworking: 2.5, stubborn: 2, strong: 2, handy: 1.5, lazy: 0.2 },
       },
       {
         cs: 'Pustit ji a schovat se pod vůz',
         out: 'Plachta se v noci protrhla a ráno visela na trnitém keři. Sucho bylo aspoň pod vozem.',
-        effect: { res: { cart: -6, morale: 1 } },
+        effect: { res: { cart: -9, morale: 1 } },
         pref: { lazy: 2.5, timid: 2, cautious: 1.5, clumsy: 1.5, hardworking: 0.3 },
       },
     ],
@@ -75,7 +75,7 @@ export const EVENTS_SKY2 = [
     cs: 'Hrom udeřil tak blízko, že se tažní koně vzepjali a vůz se rozjel stranou. Vozka je zvládl udržet, ale v zadním kole zapraskalo a všem se rozklepala kolena.',
     when: { weather: ['storm'] },
     cooldown: 288,
-    effect: { res: { cart: -3, morale: -2 } },
+    effect: { res: { cart: -5, morale: -3 } },
   },
   {
     id: 's2-fog-ghost-cart',
@@ -87,13 +87,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zavolat za ním',
         out: 'Z mlhy se ozvalo jen cinknutí, jako by někdo odpověděl. Zbytek cesty se šlo s lehkým pocitem, že nejste sami.',
-        effect: { res: { morale: 3 } },
+        effect: { res: { morale: 2 } },
         pref: { curious: 2.5, talkative: 2, cheerful: 2, bold: 1.5, superstitious: 0.3 },
       },
       {
         cs: 'Mlčet a jet dál',
         out: 'Vůz zmizel stejně tiše, jak přišel. Nikdo o něm do večera nemluvil.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { superstitious: 3, quiet: 2.5, timid: 2, cautious: 1.5, distrustful: 1.5 },
       },
     ],
@@ -121,13 +121,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Pustit se za ním',
         out: 'Honička trvala deset minut a ostatní se skvěle bavili. Klobouk je zpátky, trochu zašlapaný.',
-        effect: { res: { food: -1, morale: 4 } },
+        effect: { res: { food: -2, morale: 3 } },
         pref: { cheerful: 3, bold: 1.5, curious: 1.5, lazy: 0.4, ambitious: 0.5 },
       },
       {
         cs: 'Nechat ho letět',
         out: 'Klobouk zmizel za horizontem. {who} {who|šel|šla} celý den s kapucí a tichou lítostí.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { ambitious: 2, stubborn: 2, thrifty: 0.8, lazy: 1.5 },
       },
     ],
@@ -141,13 +141,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Natáhnout plachtu jako stín',
         out: 'Šlo se ve stínu, kus vlečné plachty za sebou. Bylo to pomalejší, ale nikdo se nezhroutil.',
-        effect: { res: { water: -2, cart: -1, morale: 3 } },
+        effect: { res: { water: -3, cart: -2, morale: 2 } },
         pref: { handy: 2.5, cautious: 2, compassionate: 1.5, calm: 1.5, ambitious: 0.4 },
       },
       {
         cs: 'Jít dál, jak to jde',
         out: 'Slunce pálilo celé odpoledne a nikdo si nestěžoval jen proto, že nezbyla chuť.',
-        effect: { res: { water: -5, morale: -3 } },
+        effect: { res: { water: -8, morale: -4 } },
         pref: { stubborn: 2.5, desertwise: 2, bold: 1.5, hothead: 1.2, cautious: 0.4 },
       },
     ],
@@ -157,14 +157,14 @@ export const EVENTS_SKY2 = [
     cs: 'V žáru se jídlo kazí rychleji než jindy. Maso voní podezřele, sýr se potí a chléb tvrdne, až se na něm dají ostřit nože.',
     when: { weather: ['heat'], res: { food: [20, 100] } },
     cooldown: 432,
-    effect: { res: { food: -4, morale: -1 } },
+    effect: { res: { food: -6, morale: -1 } },
   },
   {
     id: 's2-sandstorm-aftermath',
     cs: 'Když vichr odezněl, bylo všechno žluté: plachta, kola, vlasy, dokonce i polévka. Z každé škvíry se sypal písek a ještě večer ho všichni cítili mezi zuby.',
     when: { weather: ['sandstorm'], biome: [5] },
     cooldown: 288,
-    effect: { res: { cart: -2, morale: -2 } },
+    effect: { res: { cart: -3, morale: -3 } },
   },
   {
     id: 's2-snow-lost-tracks',
@@ -181,7 +181,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Počkat, až se sníh uleží',
         out: 'Čekalo se u malého ohně. Večer sníh přestal a stopy se po chvíli ukázaly jako tmavé čáry.',
-        effect: { res: { food: -3 } },
+        effect: { res: { food: -5 } },
         pref: { cautious: 3, calm: 2, lazy: 2, timid: 2, ambitious: 0.3 },
       },
     ],
@@ -191,14 +191,14 @@ export const EVENTS_SKY2 = [
     cs: 'Ve vánici se přetrhlo vodicí lano. Na dlouhou chvíli nikdo nevěděl, kde je ten před ním, a všichni křičeli jména, která vítr trhal na kusy.',
     when: { weather: ['blizzard'] },
     cooldown: 432,
-    effect: { res: { morale: -3, cart: -2 } },
+    effect: { res: { morale: -4, cart: -3 } },
   },
   {
     id: 's2-frost-breath',
     cs: 'Mráz kreslí na vousech a řasách drobné krystalky. Z každého úst stoupá pára a když někdo zakašle, vypadá to, že se vznáší malý drak.',
     when: { weather: ['frost'] },
     cooldown: 288,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 's2-frost-water-ice',
@@ -209,13 +209,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Rozpustit led u ohně',
         out: 'Led pomalu odtával a voda zase tekla. Zabralo to hodinu a pár polínek.',
-        effect: { res: { food: -2, water: 6 } },
+        effect: { res: { food: -3, water: 6 } },
         pref: { cautious: 2, hardworking: 2, handy: 1.5, calm: 1.5, ambitious: 0.4 },
       },
       {
         cs: 'Nacpat kusy ledu pod kabáty a jet dál',
         out: 'Led tál pod koženými kabáty celý den. Studilo to a nikdo nebyl spokojený, ale voda se našla.',
-        effect: { res: { water: 3, morale: -3 } },
+        effect: { res: { water: 3, morale: -4 } },
         pref: { ambitious: 2.5, stubborn: 2, bold: 1.5, hothead: 1.5, lazy: 0.4 },
       },
     ],
@@ -225,7 +225,7 @@ export const EVENTS_SKY2 = [
     cs: 'Obloha je dnes od rána čistá a světlo padá šikmo přes pole, až každý stébelko dostalo svůj stín. Nikdo nic neříká, jen se zpomalí chůze.',
     when: { weather: ['clear'] },
     cooldown: 288,
-    effect: { res: { morale: 3 } },
+    effect: { res: { morale: 2 } },
   },
   {
     id: 's2-cloud-pace',
@@ -236,13 +236,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Přidat do kroku, dokud je dobrý den',
         out: 'Šlo se rychleji než obvykle a večer byla cesta o kus delší. Nikdo si nestěžoval.',
-        effect: { res: { food: -2, morale: 2 } },
+        effect: { res: { food: -3, morale: 1 } },
         pref: { ambitious: 3, hardworking: 2, bold: 1.5, stubborn: 1.5, lazy: 0.3 },
       },
       {
         cs: 'Dopřát si odpočinek v mírném počasí',
         out: 'Byl to klidný den s dlouhým poledním spánkem a pomalou večeří.',
-        effect: { res: { food: -1, morale: 4 } },
+        effect: { res: { food: -2, morale: 3 } },
         pref: { lazy: 3, calm: 2, cheerful: 1.5, wanderer: 1.5, ambitious: 0.3 },
       },
     ],
@@ -258,13 +258,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Vyhodit všechno, co je podezřelé',
         out: 'Pytel zůstal v příkopu. Ztráta bolí, ale nikdo se večer nepotkal s bolestí břicha.',
-        effect: { res: { food: -6 } },
+        effect: { res: { food: -10 } },
         pref: { cautious: 3, compassionate: 2, honest: 1.5, thrifty: 0.4 },
       },
       {
         cs: 'Vybrat, co se dá, a jíst opatrně',
         out: 'Z pytle se zachránila polovina. Večeře chutnala po plísni a nikdo se netvářil nadšeně.',
-        effect: { res: { food: -2, morale: -4 } },
+        effect: { res: { food: -3, morale: -6 } },
         pref: { thrifty: 3, stubborn: 1.5, modest: 2, greedy: 1.2, cautious: 0.3 },
       },
     ],
@@ -274,14 +274,14 @@ export const EVENTS_SKY2 = [
     cs: 'V noci se v pytlích rozhýbalo cosi drobného. Ráno jsou na několika místech prožrané díry a podél kol vedou jemné drobečky.',
     when: { res: { food: [40, 100] } },
     cooldown: 432,
-    effect: { res: { food: -3 } },
+    effect: { res: { food: -5 } },
   },
   {
     id: 's2-food-forgotten-ham',
     cs: 'Při pátrání po soli {who} {who|vytáhl|vytáhla} zpod plachty zapomenutou uzenou kýtu, zabalenou do utěrky. Nikdo nechápe, jak se tam dostala, ale nikdo se neptá.',
     when: { res: { food: [0, 45] } },
     cooldown: 576,
-    effect: { res: { food: 6, morale: 2 } },
+    effect: { res: { food: 6, morale: 1 } },
   },
   {
     id: 's2-water-brackish',
@@ -292,7 +292,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Napít se a naplnit měchy i tak',
         out: 'Voda byla odporná, ale žízeň je žízeň. Večer mělo víc lidí bolavé břicho.',
-        effect: { res: { water: 10, morale: -4 } },
+        effect: { res: { water: 10, morale: -6 } },
         pref: { stubborn: 2.5, bold: 1.5, hothead: 1.5, cautious: 0.3 },
       },
       {
@@ -308,7 +308,7 @@ export const EVENTS_SKY2 = [
     cs: 'Jeden z měchů s vodou protekl švem a celou noc tiše kapal do trávy. Ráno v něm zbylo sotva čtvrt.',
     when: { res: { water: [20, 100] } },
     cooldown: 432,
-    effect: { res: { water: -5 } },
+    effect: { res: { water: -8 } },
   },
   {
     id: 's2-water-ration-game',
@@ -319,13 +319,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Přijmout hru',
         out: 'Soutěž trvala až do setmění. Vyhrál ten, kdo mlčel nejdéle, a voda se přitom ušetřila.',
-        effect: { res: { water: 4, food: -2, morale: 3 } },
+        effect: { res: { water: 4, food: -3, morale: 2 } },
         pref: { bold: 2, stubborn: 2.5, cheerful: 2, ambitious: 1.5, cautious: 0.5 },
       },
       {
         cs: 'Zakázat hru, nikdo nemá riskovat',
         out: 'Hra nezačala. Všichni pili, jak potřebovali, a večer se na návrhu zlehka smáli.',
-        effect: { res: { water: -3 } },
+        effect: { res: { water: -5 } },
         pref: { compassionate: 3, cautious: 2.5, calm: 1.5, honest: 1.5 },
       },
     ],
@@ -339,13 +339,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Dopřát si půl dne odpočinku',
         out: 'Sedělo se u malého ohně, jedlo se pomalu a postupně se rozproudil rozhovor. Odpoledne se vyšlo svěže.',
-        effect: { res: { food: -3, morale: 7 } },
+        effect: { res: { food: -5, morale: 5 } },
         pref: { lazy: 2.5, compassionate: 2.5, calm: 2, cheerful: 1.5, ambitious: 0.3 },
       },
       {
         cs: 'Jít dál, ať se cesta zkrátí',
         out: 'Šlo se do soumraku. Nikdo se nezlobil, ale nikdo se ani nepousmál.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { ambitious: 2.5, stubborn: 2, gloomy: 1.5, homesick: 1.5, lazy: 0.3 },
       },
     ],
@@ -367,13 +367,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Rozdělit všechno znovu a přesně',
         out: 'Chvíli se jedlo mlčky a pak se někdo zasmál, že tak spravedlivě se nejedlo už od vyjetí. Nálada se uklidnila.',
-        effect: { res: { food: -2, morale: 4 } },
+        effect: { res: { food: -3, morale: 3 } },
         pref: { honest: 3, calm: 2, compassionate: 2, thrifty: 1.5, hothead: 0.4 },
       },
       {
         cs: 'Nechat každého, ať si vezme, kolik potřebuje',
         out: 'Chvíli to fungovalo. Pak se zjistilo, že pytel je do poloviny prázdný a nálada upadla.',
-        effect: { res: { food: -5, morale: -3 } },
+        effect: { res: { food: -8, morale: -4 } },
         pref: { generous: 3, lazy: 2, cheerful: 1.5, greedy: 1.5, thrifty: 0.2 },
       },
     ],
@@ -387,13 +387,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zastavit a kolo utáhnout',
         out: 'Utahovalo se, mazalo a zaráželo se. Za hodinu kolo drželo pevně a vrzání ustalo.',
-        effect: { res: { cart: 6, food: -2 } },
+        effect: { res: { cart: 6, food: -3 } },
         pref: { handy: 3, hardworking: 2, cautious: 2, calm: 1.5, lazy: 0.3 },
       },
       {
         cs: 'Nechat to být, zatím to drží',
         out: 'Kolo se kývalo dál a do večera se rozvrzalo ještě víc.',
-        effect: { res: { cart: -3 } },
+        effect: { res: { cart: -5 } },
         pref: { lazy: 3, ambitious: 2, stubborn: 1.5, clumsy: 1.5, handy: 0.3 },
       },
     ],
@@ -415,7 +415,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Ozdobit vůz barvou z kořenů a hlíny',
         out: 'Z hlíny a šťáv vznikl hrubý, veselý vzor. Vůz teď vypadá jako z jarmarku a nálada s ním.',
-        effect: { res: { food: -1, morale: 6 } },
+        effect: { res: { food: -2, morale: 4 } },
         pref: { cheerful: 3, curious: 2, generous: 1.5, handy: 1.5, gloomy: 0.3 },
       },
       {
@@ -431,7 +431,7 @@ export const EVENTS_SKY2 = [
     when: { res: { coin: [20, 200] } },
     weight: 0.8,
     cooldown: 576,
-    effect: { res: { coin: -4, morale: -2 } },
+    effect: { res: { coin: -4, morale: -3 } },
   },
   {
     id: 's2-coin-dice',
@@ -443,7 +443,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zahrát si o 6 mincí',
         out: 'Hra byla veselá a hlasitá. Mince odešly k pocestnému, ale smích zůstal u vozu.',
-        effect: { res: { coin: -6, morale: 4 } },
+        effect: { res: { coin: -6, morale: 3 } },
         pref: { lucky: 3, cheerful: 2, bold: 2, greedy: 1.5, thrifty: 0.2 },
       },
       {
@@ -478,7 +478,7 @@ export const EVENTS_SKY2 = [
     cs: 'Měšec je skoro prázdný. {who} ho {who|obrátil|obrátila} dlaní dolů a z něj vypadla jediná zrezivělý měďák. Nikdo se nesměje, ale pár lidí se zamyslí.',
     when: { res: { coin: [0, 3] } },
     cooldown: 576,
-    effect: { res: { morale: -2 } },
+    effect: { res: { morale: -3 } },
   },
   {
     id: 's2-food-surplus-share',
@@ -489,13 +489,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Podělit se o jídlo',
         out: 'Dítě snědlo chléb, jako by se nikdy nenajedlo. Matka se uklonila a ještě dlouho za vámi mávala.',
-        effect: { res: { food: -8, morale: 6 } },
+        effect: { res: { food: -13, morale: 4 } },
         pref: { generous: 3, compassionate: 3, cheerful: 1.5, calm: 1.2, thrifty: 0.3, greedy: 0.1 },
       },
       {
         cs: 'Jet dál, nejsme dobrodinci',
         out: 'Rodina zůstala za vámi. Nikdo nic neříkal a vůz skřípal hlasitěji než jindy.',
-        effect: { res: { morale: -3 } },
+        effect: { res: { morale: -4 } },
         pref: { thrifty: 2.5, greedy: 2, distrustful: 2, stubborn: 1.5, compassionate: 0.2 },
       },
     ],
@@ -509,7 +509,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zastavit a umýt se i vyprat',
         out: 'Šaty se sušily na keřích a všichni byli čistí a rozesmátí. Z měchů ubylo, ale potok je doplnil.',
-        effect: { res: { water: -6, morale: 6 } },
+        effect: { res: { water: -10, morale: 4 } },
         pref: { cheerful: 3, calm: 2, lazy: 1.5, compassionate: 1.2, thrifty: 0.5 },
       },
       {
@@ -526,7 +526,7 @@ export const EVENTS_SKY2 = [
     cs: 'První dny cesty jsou nejtěžší. Nohy bolí, ramena brní a každý večer padne spánek jako kámen. Tělo ještě neví, že tohle bude trvat dlouho.',
     when: { progress: [0, 0.06] },
     once: true,
-    effect: { res: { morale: -2 } },
+    effect: { res: { morale: -3 } },
   },
   {
     id: 's2-p-first-doubts',
@@ -537,13 +537,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Mluvit o pochybnostech otevřeně',
         out: 'Mluvilo se dlouho a přímo. Nikdo nedospěl k závěru, ale každý si ulevil.',
-        effect: { res: { morale: 4 }, crew: { who: { morale: 3 } } },
+        effect: { res: { morale: 3 }, crew: { who: { morale: 3 } } },
         pref: { talkative: 3, honest: 2.5, compassionate: 2, calm: 1.5, quiet: 0.4 },
       },
       {
         cs: 'Zamést to a přejít k večeři',
         out: 'Téma se rozplynulo v páře z hrnce. Ale pochybnost zůstala někde v koutě a čeká.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { stubborn: 2.5, ambitious: 2, quiet: 2, distrustful: 1.5, talkative: 0.4 },
       },
     ],
@@ -553,7 +553,7 @@ export const EVENTS_SKY2 = [
     cs: 'Za vámi je už třetina cesty. Zatím to neznamená moc, ale první dlouhé úseky jsou za námi a nikdo nezmizel.',
     when: { progress: [0.3, 0.38] },
     once: true,
-    effect: { res: { morale: 3 } },
+    effect: { res: { morale: 2 } },
   },
   {
     id: 's2-p-habit',
@@ -571,13 +571,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Dát si den volna u ohně',
         out: 'Celý den se nešlo nikam. Spalo se, vařilo, štípalo dřevo, povídalo. Večer vypadali všichni o deset let mladší.',
-        effect: { res: { food: -4, morale: 6 } },
+        effect: { res: { food: -6, morale: 4 } },
         pref: { lazy: 3, compassionate: 2.5, calm: 2, cheerful: 1.5, ambitious: 0.3 },
       },
       {
         cs: 'Zatnout zuby a pokračovat',
         out: 'Šlo se. Nikdo nemluvil a nikdo se nesmál. Ale kola se otáčela a večer bylo o kus blíž.',
-        effect: { res: { morale: -3 } },
+        effect: { res: { morale: -4 } },
         pref: { stubborn: 3, ambitious: 2.5, hardworking: 2, homesick: 1.5, lazy: 0.3 },
       },
     ],
@@ -587,7 +587,7 @@ export const EVENTS_SKY2 = [
     cs: 'U ohně sedí všichni a nikdo nemluví. Nejsou zlí ani smutní, jen unavení tím, že už není o čem vyprávět. Plameny praskají a stíny se plazí po plachtě.',
     when: { progress: [0.55, 0.75] },
     cooldown: 432,
-    effect: { res: { morale: -2 } },
+    effect: { res: { morale: -3 } },
   },
   {
     id: 's2-p-two-thirds',
@@ -598,13 +598,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Při ohni vzpomínat, co všechno jste potkali',
         out: 'Vzpomínalo se na bahno, na vítr, na lidi z cesty. Překvapivě toho bylo hodně a všechno se zdálo hezčí než tehdy.',
-        effect: { res: { morale: 6 }, crew: { all: { morale: 2 } } },
+        effect: { res: { morale: 4 }, crew: { all: { morale: 2 } } },
         pref: { talkative: 3, cheerful: 2, calm: 1.5, curious: 1.5, quiet: 0.5 },
       },
       {
         cs: 'Mlčky jít dál, ať si to každý prožije sám',
         out: 'Šlo se tiše, ale na tvářích byl klid. Každý si v duchu spočítal, kolik zbývá.',
-        effect: { res: { morale: 2 } },
+        effect: { res: { morale: 1 } },
         pref: { quiet: 3, modest: 2, stubborn: 1.5, gloomy: 1.5, talkative: 0.4 },
       },
     ],
@@ -618,13 +618,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zastavit se a boty opravit',
         out: 'Večer se lepilo, šilo a bilo kladivkem. Boty jsou jako nové a každý má nohy o půl dne spokojenější.',
-        effect: { res: { food: -2, morale: 3 } },
+        effect: { res: { food: -3, morale: 2 } },
         pref: { handy: 3, hardworking: 2, cautious: 2, calm: 1.5, lazy: 0.4 },
       },
       {
         cs: 'Jít v děravých botách dál',
         out: 'Mokré prsty a ostré kameny dělaly své. Večer byli všichni kulhající a nevrlí.',
-        effect: { res: { morale: -4 } },
+        effect: { res: { morale: -6 } },
         pref: { stubborn: 3, ambitious: 2, lazy: 1.5, bold: 1.2, handy: 0.2 },
       },
     ],
@@ -634,7 +634,7 @@ export const EVENTS_SKY2 = [
     cs: 'Na cestě je víc lidí než dřív: povozy, poutníci, děti na ramenou. Každý s jiným cílem, ale na chvíli sdílejí s vámi stejnou prašnou stopu.',
     when: { progress: [0.85, 1] },
     cooldown: 432,
-    effect: { res: { morale: 3 } },
+    effect: { res: { morale: 2 } },
   },
   {
     id: 's2-p-last-days-fear',
@@ -645,13 +645,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Mluvit o tom, co kdo od konce čeká',
         out: 'Mluvilo se tiše a upřímně. Jeden chtěl postel, druhý rodinu, třetí aby se nic nezměnilo. Napětí se rozpustilo.',
-        effect: { res: { morale: 5 } },
+        effect: { res: { morale: 4 } },
         pref: { talkative: 3, compassionate: 2.5, honest: 2, calm: 1.5, quiet: 0.4 },
       },
       {
         cs: 'Nemyslet na to a jet dál',
         out: 'Kola se točila a nikdo nic neříkal. Večer byl o něco těžší, než by byl.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { stubborn: 2.5, quiet: 2, ambitious: 1.5, gloomy: 1.5, talkative: 0.4 },
       },
     ],
@@ -665,13 +665,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Vyčistit vůz i plachtu',
         out: 'Škrabalo se, kartáčovalo a drhlo. Vůz teď vypadá důstojně, skoro jako nový.',
-        effect: { res: { cart: 6, water: -4, morale: 2 } },
+        effect: { res: { cart: 6, water: -6, morale: 1 } },
         pref: { hardworking: 3, handy: 2, honest: 1.5, ambitious: 2, lazy: 0.3 },
       },
       {
         cs: 'Nechat vůz tak, jak cestu ušel',
         out: 'Vůz zůstal prašný a zjizvený. Každá šrámka mluví za sebe a nikdo se za ně nestydí.',
-        effect: { res: { morale: 3 } },
+        effect: { res: { morale: 2 } },
         pref: { modest: 2.5, lazy: 2.5, wanderer: 2, stubborn: 1.5, ambitious: 0.4 },
       },
     ],
@@ -681,7 +681,7 @@ export const EVENTS_SKY2 = [
     cs: 'Poslední noc před cílem nikdo nespí. Oheň je malý, ale světlo se všem dobře hodí a každý je na svém místě. Někdo tiše zpívá a nikdo ho nezastavuje.',
     when: { progress: [0.94, 1] },
     once: true,
-    effect: { res: { morale: 5 }, crew: { all: { morale: 3 } } },
+    effect: { res: { morale: 4 }, crew: { all: { morale: 3 } } },
   },
   {
     id: 's2-p-early-hunger',
@@ -692,13 +692,13 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Zavést přísnější příděly hned',
         out: 'Příděly se zmenšily a nikdo nebyl nadšený. Ale vůz se ještě nikdy nezdál tak jistý.',
-        effect: { res: { food: 3, morale: -2 } },
+        effect: { res: { food: 3, morale: -3 } },
         pref: { thrifty: 3, cautious: 2.5, modest: 2, honest: 1.5, generous: 0.3 },
       },
       {
         cs: 'Doufat, že se něco najde cestou',
         out: 'Večer se jedlo jako dosud. Zásoby ubyly, ale nálada byla lepší.',
-        effect: { res: { food: -2, morale: 3 } },
+        effect: { res: { food: -3, morale: 2 } },
         pref: { cheerful: 2.5, generous: 2, lucky: 2, wanderer: 1.5, thrifty: 0.3 },
       },
     ],
@@ -712,7 +712,7 @@ export const EVENTS_SKY2 = [
       {
         cs: 'Napsat dopisy a zaplatit 3 mince',
         out: 'Psalo se při svíčce a každý měl co říct. Posel brašnu zavázal a zmizel za zatáčkou, a všem se zalesklo v očích.',
-        effect: { res: { coin: -3, morale: 5 }, crew: { all: { morale: 2 } } },
+        effect: { res: { coin: -3, morale: 4 }, crew: { all: { morale: 2 } } },
         pref: { homesick: 3, compassionate: 2, talkative: 1.5, honest: 1.5, thrifty: 0.4 },
       },
       {

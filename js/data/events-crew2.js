@@ -13,13 +13,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Nechat {who|ho|ji} v klidu dokončit zkoušku',
         out: 'Most vydržel, ale {who} {who|měl|měla} pravdu: jedno prkno uprostřed bylo shnilé. Obešli jste ho po okraji.',
-        effect: { res: { food: -1, morale: 3 }, crew: { who: { morale: 3 } } },
+        effect: { res: { food: -2, morale: 2 }, crew: { who: { morale: 3 } } },
         pref: { cautious: 3, calm: 2, honest: 1.5, hothead: 0.3 },
       },
       {
         cs: 'Popohnat {who|ho|ji}, že se nic nestane',
         out: 'Vůz přejel a jedno prkno pod koly zapraskalo. {who} {who|se na nikoho nepodíval|se na nikoho nepodívala}.',
-        effect: { res: { cart: -3 }, crew: { who: { morale: -3 } } },
+        effect: { res: { cart: -5 }, crew: { who: { morale: -3 } } },
         pref: { ambitious: 2, hothead: 2, bold: 2, cautious: 0.3 },
       },
     ],
@@ -29,7 +29,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|pověsil|pověsila} na noc lucernu na zadní hrazdu vozu, „kdyby se někdo ztratil“. Nikdo se neztratil, ale všem se spalo klidněji.',
     when: { trait: 'cautious' },
     cooldown: 576,
-    effect: { res: { morale: 2 }, crew: { all: { morale: 1 } } },
+    effect: { res: { morale: 1 }, crew: { all: { morale: 1 } } },
   },
   {
     id: 'c2-timid-shadow',
@@ -80,7 +80,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Nandat {who|mu|jí} větší porci a nenechat {who|ho|ji} protestovat',
         out: '{who} {who|se zdráhal|se zdráhala}, ale nakonec {who|snědl|snědla} všechno do posledního soustu. Nikdo nic neřekl a bylo to dobře.',
-        effect: { res: { food: -2 }, crew: { who: { morale: 4 } } },
+        effect: { res: { food: -3 }, crew: { who: { morale: 4 } } },
         pref: { generous: 2.5, compassionate: 3, honest: 1.5, thrifty: 0.5 },
       },
       {
@@ -107,13 +107,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Zasmát se a uvařit znovu',
         out: 'Druhá večeře byla chudší, ale u ohně se smálo dlouho. {who} se {who|omlouval|omlouvala} ještě druhý den.',
-        effect: { res: { food: -4, morale: 2 } },
+        effect: { res: { food: -6, morale: 1 } },
         pref: { cheerful: 3, calm: 2, generous: 1.5, hothead: 0.3 },
       },
       {
         cs: 'Dojíst, co zbylo, a jít spát',
         out: 'Zbytky se snědly v tichosti. {who} {who|sklopil|sklopila} oči a nikdo ho nepoháněl, ale ani neutěšoval.',
-        effect: { res: { food: -1, morale: -3 }, crew: { who: { morale: -3 } } },
+        effect: { res: { food: -2, morale: -4 }, crew: { who: { morale: -3 } } },
         pref: { thrifty: 2, hothead: 2, distrustful: 1.5, lazy: 1.5 },
       },
     ],
@@ -123,7 +123,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|zakopl|zakopla} o oj a {who|svalil|svalila} se na bok vozu. Vůz se zakymácel, koně zafrkali a nic se naštěstí nestalo. Skoro nic.',
     when: { trait: 'clumsy' },
     cooldown: 432,
-    effect: { res: { cart: -2 }, crew: { all: { morale: 2 }, who: { morale: -2 } } },
+    effect: { res: { cart: -3 }, crew: { all: { morale: 2 }, who: { morale: -2 } } },
   },
   {
     id: 'c2-lazy-hammock',
@@ -134,7 +134,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Nechat {who|ho|ji} odpočívat',
         out: 'Odpoledne bylo klidné a {who} {who|vstal|vstala} s nápadem, jak uspořádat náklad. Nebylo to špatné.',
-        effect: { res: { morale: 2, cart: 1 }, crew: { who: { morale: 4 } } },
+        effect: { res: { morale: 1, cart: 1 }, crew: { who: { morale: 4 } } },
         pref: { lazy: 3, calm: 2, cheerful: 1.5, hardworking: 0.3 },
       },
       {
@@ -150,14 +150,14 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|vymyslel|vymyslela} během půl hodiny sedm důvodů, proč dnes nemůže přivázat plachtu. Šestý byl tak dobrý, že ho všichni uznali.',
     when: { trait: 'lazy' },
     cooldown: 432,
-    effect: { res: { food: -1 }, crew: { all: { morale: 2 } } },
+    effect: { res: { food: -2 }, crew: { all: { morale: 2 } } },
   },
   {
     id: 'c2-hardworking-dawn',
     cs: 'Ještě před úsvitem {who} {who|vstal|vstala} a potichu {who|naložil|naložila} půlku vozu. Když se ostatní probudili, snídaně už byla na stole a nikdo nevěděl, komu poděkovat.',
     when: { trait: 'hardworking' },
     cooldown: 432,
-    effect: { res: { morale: 3 }, crew: { who: { morale: 2 } } },
+    effect: { res: { morale: 2 }, crew: { who: { morale: 2 } } },
   },
   {
     id: 'c2-hardworking-overwork',
@@ -195,7 +195,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Sledovat stopy',
         out: 'Stopy vedly k zapomenutému sudu pod plachtou. Byl napůl plný jídla, které tu někdo nechal.',
-        effect: { res: { food: 7, morale: 2 } },
+        effect: { res: { food: 7, morale: 1 } },
         pref: { curious: 3, sharpeyed: 2, wanderer: 2, greedy: 1.5, cautious: 0.5 },
       },
       {
@@ -210,7 +210,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|zvedl|zvedla} zadní část vozu holýma rukama, aby se pod kolo vešla podložka. Nikdo se neodvážil nic říct. Ticho mluvilo samo.',
     when: { trait: 'strong' },
     cooldown: 432,
-    effect: { res: { morale: 3 }, crew: { who: { morale: 2 } } },
+    effect: { res: { morale: 2 }, crew: { who: { morale: 2 } } },
   },
   {
     id: 'c2-strong-ford',
@@ -227,7 +227,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Projet brodem s plným vozem',
         out: 'Voda brala kola a trvalo dlouho, než se vůz dostal ven. Pytle byly mokré, ale všichni zůstali spolu.',
-        effect: { res: { cart: -4, food: -2 } },
+        effect: { res: { cart: -6, food: -3 } },
         pref: { cautious: 2, ambitious: 1.5, lazy: 2, stubborn: 1.5 },
       },
     ],
@@ -241,7 +241,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Vzít ptáče na vůz',
         out: 'Ptáče sedí v krabici u kozlíku a krmí se drobky. Všechny z toho hřeje u srdce.',
-        effect: { res: { food: -2, morale: 5 } },
+        effect: { res: { food: -3, morale: 4 } },
         pref: { compassionate: 3, cheerful: 2, generous: 2, thrifty: 0.4 },
       },
       {
@@ -261,7 +261,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Přidat do kroku',
         out: 'Šlo se rychleji, než by kdo čekal. Vůz skřípal, ale držel, a {who} {who|se usmíval|se usmívala} jako slunce.',
-        effect: { res: { cart: -3, morale: 2 }, crew: { who: { morale: 4 } } },
+        effect: { res: { cart: -5, morale: 1 }, crew: { who: { morale: 4 } } },
         pref: { ambitious: 3, bold: 2, stubborn: 1.5, hothead: 1.5, lazy: 0.3 },
       },
       {
@@ -282,7 +282,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Zrychlit a pokusit se je dohonit',
         out: 'Šlo se do setmění. Karavanu jste nedohonili, ale {who} {who|byl|byla} {who|spokojený|spokojená}, že se zkusilo všechno.',
-        effect: { res: { cart: -4, food: -2 }, crew: { who: { morale: 5 } } },
+        effect: { res: { cart: -6, food: -3 }, crew: { who: { morale: 5 } } },
         pref: { ambitious: 3, bold: 2, hothead: 2, stubborn: 1.5, lazy: 0.2 },
       },
       {
@@ -302,7 +302,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Projít se kolem jezera',
         out: 'Cesta kolem vody byla delší, ale tak krásná, že na to dlouho nikdo nezapomněl. Večer se spalo na písku.',
-        effect: { res: { food: -3, morale: 5 } },
+        effect: { res: { food: -5, morale: 4 } },
         pref: { wanderer: 3, curious: 2.5, cheerful: 1.5, ambitious: 0.3 },
       },
       {
@@ -346,7 +346,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|pojmenoval|pojmenovala} oba tažné koně a vymýšlí o nich celé příběhy. Vozka se do toho zapojil s úplně vážnou tváří a večer se u ohně rozhodovalo, který z nich je větší hrdina.',
     when: { trait: 'cheerful' },
     cooldown: 576,
-    effect: { res: { morale: 3 }, crew: { all: { morale: 2 } } },
+    effect: { res: { morale: 2 }, crew: { all: { morale: 2 } } },
   },
   {
     id: 'c2-calm-stuck',
@@ -357,13 +357,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Poslechnout {who|ho|ji}, až se všichni uklidní',
         out: 'Po chvíli ticha {who} {who|ukázal|ukázala} na tři místa, kde zabrat. Vůz vyjel na první pokus.',
-        effect: { res: { cart: -1, morale: 3 }, crew: { who: { morale: 2 } } },
+        effect: { res: { cart: -2, morale: 2 }, crew: { who: { morale: 2 } } },
         pref: { calm: 3, handy: 2, cautious: 1.5, hothead: 0.3 },
       },
       {
         cs: 'Zabrat všichni najednou',
         out: 'Vůz se ztěžka odlepil, ale kolo se při tom ohnulo. Nálada klesla.',
-        effect: { res: { cart: -4, morale: -3 } },
+        effect: { res: { cart: -6, morale: -4 } },
         pref: { hothead: 3, strong: 2, bold: 2, ambitious: 1.5, calm: 0.3 },
       },
     ],
@@ -373,7 +373,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} tvrdí od rána, že se blíží pohroma. Nepřišla žádná, jen mírné odpoledne, a {who} {who|působil|působila} skoro zklamaně.',
     when: { trait: 'gloomy' },
     cooldown: 432,
-    effect: { res: { morale: 2 } },
+    effect: { res: { morale: 1 } },
   },
   {
     id: 'c2-generous-well',
@@ -384,7 +384,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Nechat u studny 5 mincí',
         out: 'Mince zacinkaly v dutině kamene. Cestou {who} {who|zpíval|zpívala} a nálada se zvedla.',
-        effect: { res: { coin: -5, morale: 5 } },
+        effect: { res: { coin: -5, morale: 4 } },
         pref: { generous: 3, compassionate: 2.5, honest: 1.5, thrifty: 0.2, greedy: 0.1 },
       },
       {
@@ -400,7 +400,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|našel|našla} v trávě čtyřlístek. Nikdo si nepamatuje, kdy naposledy někdo čtyřlístek viděl, a všichni ho musí mít chvíli v ruce.',
     when: { trait: 'lucky', biome: [3, 4, 6] },
     cooldown: 576,
-    effect: { res: { morale: 3 }, crew: { who: { morale: 3 } } },
+    effect: { res: { morale: 2 }, crew: { who: { morale: 3 } } },
   },
   {
     id: 'c2-greedy-cheese',
@@ -411,13 +411,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Dát sýr {who|jemu|jí}',
         out: 'Sýr zmizel v mžiku. {who} {who|byl|byla} {who|nadšený|nadšená}, ostatní si povzdechli a rozešli se spát.',
-        effect: { res: { morale: -2 }, crew: { who: { morale: 5 } } },
+        effect: { res: { morale: -3 }, crew: { who: { morale: 5 } } },
         pref: { lazy: 1.5, distrustful: 1.2, greedy: 2, generous: 0.6 },
       },
       {
         cs: 'Rozdělit sýr na všechny',
         out: 'Každý dostal malý kousek a {who} se {who|tvářil|tvářila}, jako by {who|přišel|přišela} o celý dukát. Ostatní se usmívali.',
-        effect: { res: { food: -1 }, crew: { all: { morale: 2 }, who: { morale: -2 } } },
+        effect: { res: { food: -2 }, crew: { all: { morale: 2 }, who: { morale: -2 } } },
         pref: { honest: 3, generous: 3, compassionate: 2, greedy: 0.2 },
       },
     ],
@@ -429,7 +429,7 @@ export const EVENTS_CREW2 = [
     cs: '{who.role} {who} {who|zvedl|zvedla} hlavu od mapy: „Dnes v noci půjdeme podle hvězd, ráno budeme o půl dne dál.“ Nikdo nepochyboval.',
     when: { skill: { nav: 3 } },
     cooldown: 576,
-    effect: { res: { morale: 3, food: 1 } },
+    effect: { res: { morale: 2, food: 1 } },
   },
   {
     id: 'c2-nav-landmark',
@@ -440,13 +440,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Věřit {who|jemu|jí}',
         out: '{who} {who|měl|měla} pravdu: za pahorkem se objevila stará cesta a z ní zkratka. Mapa byla jen špatně zakreslená.',
-        effect: { res: { morale: 3, food: 2 }, crew: { who: { morale: 3 } } },
+        effect: { res: { morale: 2, food: 2 }, crew: { who: { morale: 3 } } },
         pref: { sharpeyed: 3, curious: 2, bold: 1.5, calm: 1.2 },
       },
       {
         cs: 'Držet se mapy',
         out: 'Šlo se podle mapy. Cesta byla delší a těžší a {who} se {who|tvářil|tvářila}, že to {who|věděl|věděla}.',
-        effect: { res: { food: -4, cart: -2 } },
+        effect: { res: { food: -6, cart: -3 } },
         pref: { cautious: 3, distrustful: 2, honest: 1.5, stubborn: 1.5 },
       },
     ],
@@ -456,14 +456,14 @@ export const EVENTS_CREW2 = [
     cs: '{who.role} {who} {who|nakreslil|nakreslila} večer do popela hrubou mapu okolí a každému {who|ukázal|ukázala}, kudy se půjde. Plán je jasný a všem se ulevilo.',
     when: { skill: { nav: 4 } },
     cooldown: 576,
-    effect: { res: { morale: 4 }, crew: { all: { morale: 1 } } },
+    effect: { res: { morale: 3 }, crew: { all: { morale: 1 } } },
   },
   {
     id: 'c2-cook-bread',
     cs: '{who.role} {who} {who|upekl|upekla} chleba v popelu ohniště. Voněl dřív, než byl hotový, a všichni se kolem něj kroužili jako včely.',
     when: { skill: { cook: 2 } },
     cooldown: 432,
-    effect: { res: { food: 2, morale: 3 } },
+    effect: { res: { food: 2, morale: 2 } },
   },
   {
     id: 'c2-cook-spice',
@@ -475,7 +475,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Koupit kořenky za 4 mince',
         out: 'Večeře byla taková, že se o ní povídalo ještě za týden. {who} {who|zářil|zářila} jako slunce.',
-        effect: { res: { coin: -4, morale: 5, food: 2 } },
+        effect: { res: { coin: -4, morale: 4, food: 2 } },
         pref: { generous: 2, cheerful: 2, curious: 2, thrifty: 0.3 },
       },
       {
@@ -490,14 +490,14 @@ export const EVENTS_CREW2 = [
     cs: '{who.role} {who} {who|vydrhl|vydrhla} měděný kotlík tak, že se v něm zrcadlí nebe. Polévka z něj chutná líp, tvrdí všichni. Nikdo neví, jestli je to pravda.',
     when: { skill: { cook: 4 } },
     cooldown: 576,
-    effect: { res: { morale: 3 }, crew: { all: { morale: 1 } } },
+    effect: { res: { morale: 2 }, crew: { all: { morale: 1 } } },
   },
   {
     id: 'c2-fix-shoe',
     cs: '{who} {who|přišil|přišila} podrážku botě, která držela jen z vděčnosti. Pak ještě tři další. U vozu se utvořila malá fronta.',
     when: { skill: { fix: 2 } },
     cooldown: 432,
-    effect: { res: { morale: 2 }, crew: { all: { morale: 1 } } },
+    effect: { res: { morale: 1 }, crew: { all: { morale: 1 } } },
   },
   {
     id: 'c2-fix-rim',
@@ -508,13 +508,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Obrátit ráfek hned',
         out: 'Práce trvala hodinu a {who} se u ní {who|zapotil|zapotila}, ale kolo je jako nové.',
-        effect: { res: { cart: 7, food: -2 } },
+        effect: { res: { cart: 7, food: -3 } },
         pref: { handy: 3, hardworking: 2.5, cautious: 2, calm: 1.5, lazy: 0.4 },
       },
       {
         cs: 'Nechat to do příští zastávky',
         out: 'Kolo drží, ale při každém výmolu {who} {who|poslouchá|poslouchá} a mračí se.',
-        effect: { res: { cart: -1 } },
+        effect: { res: { cart: -2 } },
         pref: { lazy: 3, ambitious: 2, stubborn: 1.5, bold: 1.2 },
       },
     ],
@@ -524,14 +524,14 @@ export const EVENTS_CREW2 = [
     cs: '{who} z odřezků dřeva {who|vyrobil|vyrobila} na vůz poličku na nářadí. Všechno má teď své místo a poprvé za dlouhou dobu se nic nehledá.',
     when: { skill: { fix: 4 } },
     cooldown: 720,
-    effect: { res: { cart: 3, morale: 2 } },
+    effect: { res: { cart: 3, morale: 1 } },
   },
   {
     id: 'c2-heal-blisters',
     cs: '{who} {who|obvázal|obvázala} všem puchýře lopuchem a čistým hadříkem. Večer se šlo líp a do rána se mluvilo o botách.',
     when: { skill: { heal: 2 } },
     cooldown: 432,
-    effect: { res: { morale: 3 } },
+    effect: { res: { morale: 2 } },
   },
   {
     id: 'c2-heal-nightmare',
@@ -542,13 +542,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Nechat {who|ho|ji} posedět u spáče do rána',
         out: 'Do svítání {who} {who|držel|držela} spáči ruku a {who|dával|dávala} mu napít. Ráno se spáč probudil klidnější.',
-        effect: { res: { food: -1, morale: 4 }, crew: { who: { morale: 2 } } },
+        effect: { res: { food: -2, morale: 3 }, crew: { who: { morale: 2 } } },
         pref: { compassionate: 3, calm: 2, generous: 1.5, lazy: 0.3 },
       },
       {
         cs: 'Nechat spáče spát',
         out: 'Noc byla dlouhá a ráno nikdo nevěděl, jestli se něco dělo. Nálada se mírně zhoršila.',
-        effect: { res: { morale: -2 } },
+        effect: { res: { morale: -3 } },
         pref: { lazy: 2.5, quiet: 2, distrustful: 1.5, stubborn: 1.5 },
       },
     ],
@@ -558,7 +558,7 @@ export const EVENTS_CREW2 = [
     cs: '{who.role} {who} {who|uvařil|uvařila} odvar z kůry a bylin. Chutná hrozně, ale všem se hned zlepšila nálada i dech.',
     when: { skill: { heal: 4 } },
     cooldown: 576,
-    effect: { res: { morale: 4 }, crew: { all: { morale: 2 } } },
+    effect: { res: { morale: 3 }, crew: { all: { morale: 2 } } },
   },
   {
     id: 'c2-trade-weights',
@@ -591,7 +591,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Využít příležitost',
         out: 'Cestou zpátky se z nákupu stal malý zisk. {who} {who|byl|byla} {who|spokojený|spokojená} a o ceně se pak mluvilo ještě týden.',
-        effect: { res: { coin: 8, food: -2 }, crew: { who: { morale: 2 } } },
+        effect: { res: { coin: 8, food: -3 }, crew: { who: { morale: 2 } } },
         pref: { greedy: 2.5, thrifty: 2.5, ambitious: 2, honest: 0.8 },
       },
       {
@@ -607,7 +607,7 @@ export const EVENTS_CREW2 = [
     cs: '{who.role} {who} {who|vyměnil|vyměnila} u vozu zapomenutou písničku za hrst oříšků. Nikdo nechápe, jak to {who|dokázal|dokázala}, a obchodník odcházel s úsměvem.',
     when: { skill: { trade: 4 } },
     cooldown: 576,
-    effect: { res: { food: 3, morale: 2 } },
+    effect: { res: { food: 3, morale: 1 } },
   },
   {
     id: 'c2-guard-rustle',
@@ -618,13 +618,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Vyrazit s pochodní',
         out: 'Liška s kuřecím stehnem v zubech zmizela v tmě. Škoda byla malá a smíchu bylo hodně.',
-        effect: { res: { food: -2, morale: 3 } },
+        effect: { res: { food: -3, morale: 2 } },
         pref: { bold: 3, curious: 2, strong: 1.5, timid: 0.3 },
       },
       {
         cs: 'Zůstat u vozu a poslouchat',
         out: 'Šramot ustal. Ráno chyběl kus slaniny a v trávě byly drobné stopy.',
-        effect: { res: { food: -4 } },
+        effect: { res: { food: -6 } },
         pref: { cautious: 3, timid: 2, lazy: 2, calm: 1.5 },
       },
     ],
@@ -634,7 +634,7 @@ export const EVENTS_CREW2 = [
     cs: '{who.role} {who} {who|ukázal|ukázala} ostatním, jak držet hůl, aby ji nikdo nevyrazil z ruky. Večer se cvičilo s hrnci místo štítů a smálo se tomu.',
     when: { skill: { guard: 3 } },
     cooldown: 576,
-    effect: { res: { morale: 3 }, crew: { all: { morale: 1 } } },
+    effect: { res: { morale: 2 }, crew: { all: { morale: 1 } } },
   },
   {
     id: 'c2-guard-ford',
@@ -646,7 +646,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Projet s vyhrnutými rukávy',
         out: 'Muži se stáhli bez jediného slova. Nikdo se nedotkl ani oje a {who} {who|byl|byla} celý večer nezvykle {who|mlčenlivý|mlčenlivá}.',
-        effect: { res: { morale: 4 }, crew: { who: { morale: 3 } } },
+        effect: { res: { morale: 3 }, crew: { who: { morale: 3 } } },
         pref: { bold: 3, strong: 3, hothead: 1.5, cautious: 0.5 },
       },
       {
@@ -668,7 +668,7 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Jít za {who|ním|ní} na hřeben',
         out: 'Za dunou ležela mělká prohlubeň s kamennými terasami, o kterých si nikdo nic nepamatoval. Zpátky se šlo s plnými hlavami.',
-        effect: { res: { water: -3, morale: 5 } },
+        effect: { res: { water: -5, morale: 4 } },
         pref: { wanderer: 3, curious: 3, bold: 1.5, desertwise: 1.5, cautious: 0.4 },
       },
       {
@@ -688,13 +688,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Nechat {who|ho|ji} balvan odvalit',
         out: 'S heknutím a dlouhým vydechnutím se balvan pohnul a skutálel do rokle. {who} {who|si otřel|si otřela} čelo a ani se {who|nezadýchal|nezadýchala}.',
-        effect: { res: { food: -2, morale: 3 }, crew: { who: { morale: 4 } } },
+        effect: { res: { food: -3, morale: 2 }, crew: { who: { morale: 4 } } },
         pref: { strong: 3, bold: 2, hardworking: 1.5, lazy: 0.4 },
       },
       {
         cs: 'Objet balvan po svahu',
         out: 'Objížďka byla strmá a každý metr se musel vyvažovat. Vůz zůstal celý, ale ztracený čas se vrátit nedal.',
-        effect: { res: { food: -3, morale: -1 } },
+        effect: { res: { food: -5, morale: -1 } },
         pref: { cautious: 3, timid: 2, calm: 1.5, handy: 1.2 },
       },
     ],
@@ -704,7 +704,7 @@ export const EVENTS_CREW2 = [
     cs: '{who} {who|celý den nosil|celý den nosila} větve a rohože pod kola, aby vůz v močálu neuvízl. Večer {who} sotva zvedá ruce k misce, ale usmívá se.',
     when: { trait: 'hardworking', biome: [7] },
     cooldown: 576,
-    effect: { res: { cart: 2, morale: 2 }, crew: { who: { morale: -4 } } },
+    effect: { res: { cart: 2, morale: 1 }, crew: { who: { morale: -4 } } },
   },
   {
     id: 'c2-cautious-snow',
@@ -715,13 +715,13 @@ export const EVENTS_CREW2 = [
       {
         cs: 'Jít ve stopách',
         out: 'Stopy vedly přes zmrzlý potok, kde sníh nesl. Vůz projel bez jediné trhliny a {who} se {who|usmíval|usmívala}.',
-        effect: { res: { food: -1, cart: 1, morale: 2 }, crew: { who: { morale: 3 } } },
+        effect: { res: { food: -2, cart: 1, morale: 1 }, crew: { who: { morale: 3 } } },
         pref: { cautious: 3, timid: 2, calm: 2, honest: 1.5, bold: 0.4 },
       },
       {
         cs: 'Zkusit to přímo, je to blíž',
         out: 'Sníh se prolomil pod předním kolem a vůz se zhoupl. Dostal se ven, ale nepřišel o jedinou starost.',
-        effect: { res: { cart: -4, morale: -2 } },
+        effect: { res: { cart: -6, morale: -3 } },
         pref: { bold: 3, ambitious: 2, hothead: 2, stubborn: 1.5, cautious: 0.2 },
       },
     ],

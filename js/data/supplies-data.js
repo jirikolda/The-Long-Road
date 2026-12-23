@@ -6,8 +6,8 @@
 export const SUPPLY = {
   DAY: 144,
   LOW: 25,                 // below this a store counts as "low": the pace and the mood start to suffer, one journal line is written
-  FOOD_PER_HEAD: 1.0,      // food eaten per person per day
-  WATER_PER_HEAD: 0.7,     // water drunk per person per day
+  FOOD_PER_HEAD: 2.5,      // food eaten per person per day
+  WATER_PER_HEAD: 2.0,     // water drunk per person per day
   COOK_SAVING: 0.05,       // fraction of the food saved per point of the best cook skill (0-5)
   FORAGE_NAV: [0.7, 0.1],  // foraging = table value * (first + second * best nav skill)
   REPAIR_BASE: 0.2,        // cart condition mended per day while travelling...
@@ -19,7 +19,8 @@ export const SUPPLY = {
   HEAL_EASE: 0.06,         // fraction of hardship morale loss removed per point of the best heal skill
   COMFORT_MORALE: 0.5,     // morale regained per day when food and water are both above COMFORT_AT...
   COMFORT_AT: 50,
-  COMFORT_CAP: 75,         // ...and morale is below this
+  COMFORT_CAP: 70,         // ...and morale is below this
+  WEARINESS: 1.5,          // morale lost per day above COMFORT_CAP: high spirits have to be kept up
   // Pace multipliers at an empty store (1 at LOW or more, linear below). The product never drops under SPEED_FLOOR.
   PACE_AT_ZERO: { food: 0.7, water: 0.6 },
   MORALE_PACE: [0.8, 50],  // pace at morale 0 and the morale from which it is 1
@@ -27,10 +28,10 @@ export const SUPPLY = {
 };
 
 // Per biome id (index = biome).
-export const FORAGE_FOOD = [0, 0.5, 1.5, 2.5, 3, 0.3, 1.5, 1.5, 0.8, 0.2]; // food found per day by a crew with nav 3
-export const WATER_FIND  = [0, 30, 1, 3, 6, 0, 4, 12, 5, 8];                // water found per day (fords and marsh are generous)
+export const FORAGE_FOOD = [0, 0.4, 1, 1.6, 2, 0.2, 1, 1, 0.5, 0.1]; // food found per day by a crew with nav 3
+export const WATER_FIND  = [0, 30, 0.5, 2, 3.5, 0, 2.5, 12, 4, 6];                // water found per day (fords and marsh are generous)
 export const THIRST      = [1, 1, 1, 1, 1, 1.8, 1, 1, 1, 0.9];             // multiplier on drinking
-export const WEAR        = [0, 1.5, 0.3, 0.5, 0.9, 1.2, 1.6, 1.8, 2.6, 2]; // cart condition lost per day
+export const WEAR        = [0, 2, 0.6, 1, 1.4, 1.9, 2.4, 2.6, 3.5, 3]; // cart condition lost per day
 
 // Per weather id (js/data/weather-data.js). All fields optional; thirst multiplies, the others add per day.
 export const WEATHER_SUPPLY = {
