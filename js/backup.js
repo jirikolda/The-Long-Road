@@ -8,6 +8,18 @@ import { journeyKey, loadShelf, LEGACY_KEY, SHELF_MAX } from './legacy.js';
 
 export const BACKUP_KEY = 'dlouha-cesta.backup'; // { key: journey, step: last backup or "not now" }
 
+// The trail is the bulkiest repetitive part, so inside a code it is written as directions: "2315:rrd(5)l".
+// r, l, d, u = one tile (the map is 192 tiles wide); any other jump is the difference in parentheses.
+const STEP = { r: 1, l: -1, d: 192, u: -192 };
+const LETTER = new Map(Object.entries(STEP).map(([k, v]) => [v, k]));
+export const packTrail = (t) => (t.length ? t[0] + ':' + t.slice(1).map((x, i) => LETTER.get(x - t[i]) || `(${x - t[i]})`).join('') : '');
+export function unpackTrail(text) {
+  if (!text) return [];
+  const [first, path] = text.split(':'), out = [Number(first)];
+  for (const m of path.match(/[rldu]|\(-?\d+\)/g) || []) out.push(out[out.length - 1] + (STEP[m] ?? Number(m.slice(1, -1))));
+  return out;
+}
+
 const toB64 = (bytes) => {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -17,7 +29,7 @@ const fromB64 = (text) => Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
 export async function makeCode(state, shelf = [], gzip = typeof CompressionStream === 'function') {
-  const json = JSON.stringify({ save: state, shelf });
+  const json = JSON.stringify({ save: { ...state, trail: packTrail(state.trail) }, shelf });
   const bytes = new TextEncoder().encode(json);
   if (gzip) return 'CT1:' + toB64(await pipe(bytes, new CompressionStream('gzip')));
   return `CT0:${hashString(json).toString(36)}:${toB64(bytes)}`;
@@ -50,7 +62,8 @@ export async function readCode(code) {
     data = JSON.parse(json);
   } catch { return { ok: false, error: 'corrupt' }; }
   if (!data || !data.save) return { ok: false, error: 'corrupt' };
-  const r = parse(JSON.stringify(data.save));
+  const { trail } = data.save; // codes made before the packing hold a plain array
+  const r = parse(JSON.stringify(typeof trail === 'string' ? { ...data.save, trail: unpackTrail(trail) } : data.save));
   return r.ok ? { ok: true, state: r.state, shelf: Array.isArray(data.shelf) ? data.shelf : [] } : r;
 }
 

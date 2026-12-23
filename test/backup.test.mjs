@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCode, readCode, mergeShelf, needsBackup, noteBackup } from '../js/backup.js';
+import { makeCode, readCode, packTrail, unpackTrail, mergeShelf, needsBackup, noteBackup } from '../js/backup.js';
 import { blankState, loadState, saveState, SAVE_KEY, BAD_KEY } from '../js/state.js';
 import { loadShelf } from '../js/legacy.js';
 
@@ -22,6 +22,18 @@ test('a code survives invisible characters, surrounding text and a double paste'
     assert.equal((await readCode(text)).ok, true, text.slice(0, 20));
   }
   assert.equal((await readCode('')).error, 'nocode');
+});
+
+test('the trail packs without loss, and old codes with a plain trail still load', async () => {
+  const trail = [2315, 2507, 2508, 2316, 2315, 2320, 2000];
+  assert.deepEqual(unpackTrail(packTrail(trail)), trail);
+  assert.deepEqual(unpackTrail(packTrail([])), []);
+  const s = { ...state(), trail };
+  assert.deepEqual((await readCode(await makeCode(s))).state.trail, trail);
+  const { hashString } = await import('../js/rng.js');
+  const json = JSON.stringify({ save: s, shelf: [] });
+  const old = `CT0:${hashString(json).toString(36)}:${Buffer.from(json).toString('base64')}`;
+  assert.deepEqual((await readCode(old)).state.trail, trail);
 });
 
 test('damaged codes are refused', async () => {
