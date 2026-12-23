@@ -336,6 +336,7 @@ body.visiting .chip, body.visiting #visit-btn { display: none; }
   color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 0;
   -webkit-user-select: text; user-select: text;
 }
+#backup-msg:empty { display: none; }
 #remind .vlink { margin-right: 8px; }
 
 /* Landscape phones (item 23): scene beside the cards, sheets use the full height, notices stay visible. */

@@ -1121,12 +1121,14 @@ $('backup-go').addEventListener('click', async () => {
     $('backup-msg').textContent = ok ? 'Zkopírováno. Ulož si kód na bezpečné místo.' : 'Kopírování se nepovedlo. Označ kód a zkopíruj ho ručně.';
     return;
   }
+  box.blur(); // close the phone keyboard so the answer and the button can be seen
   const r = await readCode(box.value);
-  if (!r.ok) { $('backup-msg').textContent = BACKUP_ERROR[r.error] || BACKUP_ERROR.corrupt; return; }
+  const say = (text) => { $('backup-msg').textContent = text; $('backup-go').scrollIntoView({ block: 'nearest' }); };
+  if (!r.ok) { say(BACKUP_ERROR[r.error] || BACKUP_ERROR.corrupt); return; }
   if (!loadArmed) { // overwriting is permanent: ask once
     loadArmed = true;
-    $('backup-msg').textContent = 'Načtení přepíše současnou cestu. Opravdu?';
-    $('backup-go').textContent = 'Přepsat a načíst';
+    $('backup-go').textContent = 'Potvrdit a načíst';
+    say(`Záloha: svět ${r.state.seed}, den ${dayAt(r.state.step)}. Současná cesta se přepíše. Klepni na „Potvrdit a načíst“.`);
     return;
   }
   mergeShelf(r.shelf);
