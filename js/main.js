@@ -27,6 +27,8 @@ import { drawScene, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { TIP_OK } from './data/onboarding-data.js';
+import { storyOf, storyFresh } from './story.js';
+import { STORY_TITLE } from './data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
@@ -1172,6 +1174,15 @@ function lineIcon(l) {
 }
 const lineItem = (l) => { const li = mk('li'); li.style.setProperty('--k', KIND[l.kind].color); li.append(lineIcon(l), mk('span', '', l.text)); return li; };
 
+const storyLines = () => storyOf(game.s.seed, townName(game.s.start), townName(game.s.dest));
+
+function renderStory() {
+  $('story').hidden = !storyFresh(game.s);
+  if ($('story').hidden) return;
+  $('story-title').textContent = STORY_TITLE;
+  $('story-text').replaceChildren(...storyLines().map((t) => mk('p', '', t)));
+}
+
 function renderVisit() {
   const { g, s } = game, spec = sceneSpec(g, s), w = weatherNow(g, s), box = $('scene');
   const here = (spec.mode === 'town' || spec.mode === 'end') && s.pos.k === 'node' ? townName(s.pos.node) : '';
@@ -1203,6 +1214,7 @@ function renderVisit() {
   $('digest-more').hidden = !s.journal.length;
   $('calm').hidden = pending || s.arrived;
   renderEnding();
+  renderStory();
   renderReminder();
   $('calm-title').textContent = VISIT_TEXT.calmTitle;
   $('calm-text').textContent = s.arrived ? VISIT_TEXT.calmEnd : VISIT_TEXT.calm;
@@ -1394,13 +1406,15 @@ function renderJournal() {
   const body = $('journal-body');
   body.textContent = '';
   const groups = game ? byDay(journalLines(game.g, game.s, townName, 0)) : [];
-  if (!groups.length) { body.append(mk('p', 'placeholder', VISIT_TEXT.journalEmpty)); return; }
+  if (!groups.length) body.append(mk('p', 'placeholder', VISIT_TEXT.journalEmpty));
   for (const gr of groups) {
     body.append(mk('h3', 'jday', `${VISIT_TEXT.day} ${gr.day}`));
     const ul = mk('ul', 'vlines');
     for (const l of gr.lines) ul.append(lineItem(l));
     body.append(ul);
   }
+  if (!game) return;
+  body.append(mk('h3', 'jday', STORY_TITLE), ...storyLines().map((t) => mk('p', 'jstory', t)));
 }
 function openJournal() { renderJournal(); showSheet('journal', true); }
 $('digest-more').addEventListener('click', openJournal);
