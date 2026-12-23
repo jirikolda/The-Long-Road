@@ -40,7 +40,6 @@ const wxFx = createFx($('wx-fx'), stage);
 const calm = matchMedia('(prefers-reduced-motion: reduce)'); // no momentum scrolling then
 const LEVELS = [0.35, 0.7, 1, 2, 3, 4]; // CSS pixels per map pixel
 const DEFAULT_LEVEL = 3;
-const ROUTE_COLOR = '#ff4d2e';
 const WORDS = ['jantar', 'udoli', 'lucerna', 'vres', 'oblak', 'kamen', 'reka', 'brod', 'sokol', 'mlha', 'cesta', 'vitr', 'havran', 'pramen', 'stezka', 'jitro'];
 const FONT = '"Jersey 10", "Courier New", monospace';
 const CZECH_GLYPHS = 'ĚŠČŘŽÝÁÍÉÚŮĎŤŇěščřžýáíéúůďťň'; // forces the Latin Extended subset to load
@@ -58,7 +57,6 @@ const state = {
   mapCanvas: null,
   camX: 0, camY: 0,
   zoom: LEVELS[DEFAULT_LEVEL],
-  showRoute: false, showNames: true, showJunctions: false, showFog: true,
   follow: true, forkSel: -1, forkOpen: true, eventSel: -1,
   selected: -1,
 };
@@ -66,7 +64,7 @@ let dpr = 1, cw = 1, ch = 1, frameId = 0;
 let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
 let fogCanvas = null, canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
 const STEPS_PER_DAY = Math.round(864e5 / TUNING.STEP_MS);
-const known = (idx) => !state.showFog || !game || isSeen(game.fog, idx);
+const known = (idx) => !game || isSeen(game.fog, idx);
 
 const hot = window.claude && window.claude.hot;
 const persist = () => { if (hot && hot.snapshot) hot.snapshot(() => ({ seed: state.seed })); };
@@ -178,38 +176,10 @@ function draw() {
   }
 
   // Fog of war: one pixel per tile, only the visible part, scaled up without smoothing.
-  if (G && state.showFog && fogCanvas) {
+  if (G && fogCanvas) {
     const x0 = Math.max(0, Math.floor(camX / T)), y0 = Math.max(0, Math.floor(camY / T));
     const x1 = Math.min(w.size, Math.ceil((camX + vw) / T)), y1 = Math.min(w.size, Math.ceil((camY + vh) / T));
     if (x1 > x0 && y1 > y0) ctx.drawImage(fogCanvas, x0, y0, x1 - x0, y1 - y0, (x0 * T - camX) * z, (y0 * T - camY) * z, (x1 - x0) * T * z, (y1 - y0) * T * z);
-  }
-
-  // Sample route: dotted along the road, one dot every second tile.
-  if (state.showRoute && w.route) {
-    const p = w.route.path, d = Math.max(2, Math.ceil(2 * z));
-    for (let i = 0; i < p.length; i += 2) {
-      const mx = (p[i] % w.size) * T + 2, my = ((p[i] / w.size) | 0) * T + 2;
-      if (!visible(mx, my, 4)) continue;
-      const [x, y] = scr(mx, my);
-      ctx.fillStyle = 'rgba(30,10,5,0.85)';
-      ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, d + 2, d + 2);
-      ctx.fillStyle = ROUTE_COLOR;
-      ctx.fillRect(Math.round(x), Math.round(y), d, d);
-    }
-  }
-
-  // Crossroads markers.
-  if (state.showJunctions) {
-    const d = Math.max(3, Math.ceil(3 * z));
-    for (const j of w.junctions) {
-      const mx = j.x * T + 3, my = j.y * T + 3;
-      if (!visible(mx, my, 4)) continue;
-      const [x, y] = scr(mx, my);
-      ctx.fillStyle = '#1a1a22';
-      ctx.fillRect(Math.round(x - d / 2) - 1, Math.round(y - d / 2) - 1, d + 2, d + 2);
-      ctx.fillStyle = '#f4f1e6';
-      ctx.fillRect(Math.round(x - d / 2), Math.round(y - d / 2), d, d);
-    }
   }
 
   // Flags at both ends of the journey (the destination is known even though the land is not).
@@ -267,7 +237,7 @@ function draw() {
   }
 
   // Town names, busiest towns first, skipping any that would collide.
-  if (state.showNames && state.zoom >= 1) {
+  if (state.zoom >= 1) {
     const px = Math.round((cw / dpr < 600 ? 19 : 17) * dpr);
     ctx.font = `400 ${px}px ${FONT}`;
     ctx.textAlign = 'center';
@@ -471,11 +441,6 @@ $('home').addEventListener('click', () => {
   zoomAt(0, 0, LEVELS[DEFAULT_LEVEL]);
   focusCaravan();
 });
-$('t-route').addEventListener('change', (e) => { state.showRoute = e.target.checked; invalidate(); });
-$('t-names').addEventListener('change', (e) => { state.showNames = e.target.checked; invalidate(); });
-$('t-fog').addEventListener('change', (e) => { state.showFog = e.target.checked; invalidate(); });
-$('t-junc').addEventListener('change', (e) => { state.showJunctions = e.target.checked; invalidate(); });
-
 // ---- The live game: clock, caravan, fog, crossroads -----------------------------------
 
 const COMPASS = ['východ', 'severovýchod', 'sever', 'severozápad', 'západ', 'jihozápad', 'jih', 'jihovýchod'];
@@ -884,7 +849,7 @@ function eventNotice(prev, next) {
   return ev.choices && ev.choices.length ? 'Na cestě se něco stalo.' : describeEvent(ev, next.crew, b).text;
 }
 
-// Catch up with the clock. `now` is overridable only for the dev time skip.
+// Catch up with the clock.
 function doTick(now = Date.now()) {
   if (!game) return;
   const prev = game.s;
@@ -1108,12 +1073,6 @@ $('dice').addEventListener('click', () => {
 });
 $('confirm-yes').addEventListener('click', () => { const s = pendingSeed; setSheet(false); generate(s, null); });
 $('confirm-no').addEventListener('click', () => { $('confirm').hidden = true; $('seed').value = game ? game.s.seed : 'long-road'; });
-document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => {
-  if (!game) return;
-  setSheet(false);
-  // Skip from where the game clock already is, so repeated clicks add up (Date.now() alone would not).
-  doTick(Math.max(Date.now(), game.s.clock.lastMs) + Number(b.dataset.skip));
-}));
 
 // ---- Save safety (item 22): backup code out and in --------------------------------------
 

@@ -38,7 +38,6 @@ Open:
 - [ ] 26. Splash screen for loading and new journey.
 - [ ] Native Czech proofread of all newer text. `proofread/texty-cs.md` lacks some; re-extract with `tools/proofread-cs.mjs` (`apply <file>` writes back; apply before editing sources, else re-extract).
 - [ ] Balance rates, prices, effects, weather numbers, particle density. Journey spread is wide (daily player: median 80 days, 5-95 % about 53-176); check against real play (`node tools/tune-journey.mjs [seeds] [KEY=value]`).
-- [ ] Remove dev time-skip buttons ("Svět" sheet) before release.
 - [ ] Test on a low-end phone and screen reader.
 
 `CREW-BEHAVIOR.md` (Czech): ideas for deeper crew behaviour.

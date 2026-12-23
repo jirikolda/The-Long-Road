@@ -90,7 +90,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .ico svg { display: block; width: 100%; height: 100%; }
 /* Sprite icons: 20x20 pixel PNGs shown at exactly 2x so every pixel stays square. */
 .ico.sprite { width: 40px; height: 40px; image-rendering: pixelated; }
-:is(button, input):focus-visible, .chip input:focus-visible + span { outline: 2px solid var(--lantern); outline-offset: 2px; }
+:is(button, input):focus-visible { outline: 2px solid var(--lantern); outline-offset: 2px; }
 
 .stage { position: relative; flex: 1; min-height: 0; background: #0f1d33; }
 #map { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; image-rendering: pixelated; }
@@ -152,15 +152,6 @@ button:active { transform: translateY(1px); background: var(--line); }
   background: var(--panel);
   border-top: 2px solid var(--line);
 }
-.chip { display: block; }
-.chip input { position: absolute; opacity: 0; pointer-events: none; }
-.chip span {
-  display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; cursor: pointer;
-  color: var(--muted); background: var(--ink); border: 2px solid var(--line);
-}
-.chip span .sprite { opacity: 0.5; }
-.chip input:checked + span .sprite { opacity: 1; }
-.chip input:checked + span { color: var(--lantern-ink); background: var(--lantern); border-color: var(--lantern); }
 
 .scrim { position: fixed; inset: 0; background: rgba(5, 8, 16, 0.6); }
 .sheet {
@@ -327,10 +318,9 @@ button:active { transform: translateY(1px); background: var(--line); }
 #coach { border-color: var(--hint); }
 #coach h2, #coach .vlink { color: var(--hint); }
 #coach .vlink { border-color: var(--hint); }
-.vbtn { flex: 1; margin-right: 4px; }
-.bar .vbtn#visit-btn { flex: none; margin-right: auto; }
+.vbtn { flex: 1; }
 #map-btn { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
-body.visiting .chip, body.visiting #visit-btn { display: none; }
+body.visiting #visit-btn { display: none; }
 .sheet .jday { margin: 14px 0 6px; font-size: 22px; color: var(--muted); }
 .sheet .jday:first-child { margin-top: 4px; }
 @media (max-height: 460px) and (orientation: landscape) {

@@ -132,13 +132,9 @@
     <div class="busy" id="busy">Zakresluji krajinu&hellip;</div>
   </main>
 
-  <nav class="bar" aria-label="Vrstvy mapy">
+  <nav class="bar" aria-label="Zobrazení">
     <button type="button" id="visit-btn" class="vbtn">Návštěva</button>
     <button type="button" id="map-btn" class="vbtn" hidden>Na mapu</button>
-    <label class="chip" title="Trasa"><input type="checkbox" id="t-route" aria-label="Trasa"><span><img class="ico sprite" src="icons/ui/route.png" alt="" width="40" height="40"></span></label>
-    <label class="chip" title="Názvy"><input type="checkbox" id="t-names" aria-label="Názvy" checked><span><img class="ico sprite" src="icons/ui/town.png" alt="" width="40" height="40"></span></label>
-    <label class="chip" title="Rozcestí"><input type="checkbox" id="t-junc" aria-label="Rozcestí"><span><img class="ico sprite" src="icons/ui/signpost.png" alt="" width="40" height="40"></span></label>
-    <label class="chip" title="Mlha"><input type="checkbox" id="t-fog" aria-label="Mlha" checked><span><img class="ico sprite" src="icons/ui/fog.png" alt="" width="40" height="40"></span></label>
   </nav>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -177,12 +173,6 @@
     </div>
     <h3 id="shelf-title"></h3>
     <ul id="shelf"></ul>
-    <h3>Ladění (jen ve vývoji)</h3>
-    <div class="dev">
-      <button type="button" data-skip="3600000">+1 h</button>
-      <button type="button" data-skip="21600000">+6 h</button>
-      <button type="button" data-skip="86400000">+1 den</button>
-    </div>
   </section>
 
   <dialog id="trophy-pop" aria-labelledby="trophy-title">
