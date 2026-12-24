@@ -14,10 +14,20 @@ def load(name):
     return Image.open(os.path.join(ROOT, 'scene', name)).convert('RGBA')
 
 
-sky, biomes, wagon, town = (load(n + '.png') for n in ('sky', 'biomes', 'wagon', 'town'))
-dusk = sky.crop((0, 4 * 31, W, 5 * 31))
-img = Image.new('RGBA', (W, H), dusk.getpixel((0, 0)))
-img.paste(dusk.resize((W, 62), Image.NEAREST), (0, HORIZON - 62))
+biomes, wagon, town = (load(n + '.png') for n in ('biomes', 'wagon', 'town'))
+
+# A night sky: a plain gradient down to the horizon and a few stars (x, y); the bright ones get a small cross.
+TOP, LOW = (7, 11, 30), (52, 62, 112)
+STARS = [(18, 20), (101, 34), (62, 92), (30, 118), (110, 104), (84, 14), (14, 70), (116, 66), (50, 136), (94, 142)]
+BRIGHT = STARS[:3]
+img = Image.new('RGBA', (W, H), LOW + (255,))
+for y in range(HORIZON):
+    img.paste(tuple(round(a + (b - a) * y / (HORIZON - 1)) for a, b in zip(TOP, LOW)) + (255,), (0, y, W, y + 1))
+for x, y in STARS:
+    img.putpixel((x, y), (255, 244, 210, 255))
+for x, y in BRIGHT:
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        img.putpixel((x + dx, y + dy), (150, 156, 190, 255))
 
 
 def biome(n, bottom):  # biome ids 1..9, one 22 px strip each
