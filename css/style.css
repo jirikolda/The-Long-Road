@@ -143,6 +143,14 @@ button:active { transform: translateY(1px); background: var(--line); }
 }
 .busy[hidden] { display: none; }
 
+/* Loading picture (assets/splash.png, made by tools/make-splash.py): covers everything until the game is built, at least 3 s. */
+.splash { position: fixed; inset: 0; z-index: 100; background: #0e1220; text-align: center; }
+.splash[hidden] { display: none; }
+.splash img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 80%; image-rendering: pixelated; }
+.splash p { position: absolute; left: 0; right: 0; margin: 0; text-shadow: 3px 3px 0 #0e1220; }
+.splash-title { top: 14%; font-size: 64px; line-height: 1; color: var(--lantern); }
+.splash-note { bottom: calc(6% + env(safe-area-inset-bottom)); font-size: 24px; color: var(--text); }
+
 .bar {
   flex: none;
   display: flex;

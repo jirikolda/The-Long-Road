@@ -679,6 +679,12 @@ function build(seed, s0) {
   refreshGame({ follow: true });
 }
 
+// The splash stays for at least this long, counted from when this script starts.
+const SPLASH_MS = 3000, splashFrom = performance.now();
+function endSplash(then) {
+  setTimeout(() => { $('splash').hidden = true; then(); }, Math.max(0, splashFrom + SPLASH_MS - performance.now()));
+}
+
 function generate(seed, s0 = null, opening = false) {
   const clean = (seed || '').trim() || 'long-road';
   $('busy').hidden = false;
@@ -687,11 +693,14 @@ function generate(seed, s0 = null, opening = false) {
     const inherited = !!pendingHeir;
     build(clean, s0);
     $('busy').hidden = true;
-    const opened = opening ? openingEvent() : ''; // before the visit opens, so it is among its lines
-    if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && (storyFresh(game.s) || nextTip(game.s))))) openVisit(); // a brand new journey starts in the visit
-    if (opened && !visiting) showNotice(opened, 9000);
-    if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
-    else if (!opened) mapHint();
+    const show = () => {
+      const opened = opening ? openingEvent() : ''; // before the visit opens, so it is among its lines
+      if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && (storyFresh(game.s) || nextTip(game.s))))) openVisit(); // a brand new journey starts in the visit
+      if (opened && !visiting) showNotice(opened, 9000);
+      if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
+      else if (!opened) mapHint();
+    };
+    if (opening) endSplash(show); else show(); // the visit and the notices wait until they can be seen
   }, 30));
 }
 
