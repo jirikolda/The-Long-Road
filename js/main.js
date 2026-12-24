@@ -30,7 +30,7 @@ import { storyOf, storyFresh } from './story.js';
 import { MOMENTS } from './data/moments-data.js';
 import { pickMoment } from './moments.js';
 import { ask, waitMs, hasMore, heardOf } from './talk.js';
-import { createCampAnimator, seats } from './campfire.js';
+import { createCampAnimator, sizeCamp, seats } from './campfire.js';
 import { TALK_TEXT } from './data/talk-data.js';
 import { STORY_TITLE } from './data/story-data.js';
 
@@ -1157,7 +1157,7 @@ function renderCampButton() {
 function renderCamp() {
   const { g, s } = game, spec = sceneSpec(g, s), w = weatherNow(g, s), box = $('camp-scene'), cv = $('camp-cv');
   const here = active(s.crew), wait = waitMs(s, Date.now()), more = here.some((m) => hasMore(s, m));
-  sizeScene(cv, box.clientWidth, box.clientHeight);
+  sizeCamp(cv, box.clientWidth, box.clientHeight);
   campArt.show(spec, here);
   cv.setAttribute('aria-label', `${TALK_TEXT.scene} ${PHASES.find((p) => p.id === spec.phase).cs}, ${w.cs.toLowerCase()}.`);
   $('camp-tint').style.background = w.tint || 'transparent';
@@ -1207,7 +1207,7 @@ $('camp-btn').addEventListener('click', openCamp);
 $('camp-cv').addEventListener('click', (e) => {
   const cv = $('camp-cv'), r = cv.getBoundingClientRect(), here = active(game.s.crew);
   const x = ((e.clientX - r.left) / r.width) * cv.width, y = ((e.clientY - r.top) / r.height) * cv.height;
-  const i = seats(here.length, cv.width, cv.height).findIndex((p) => x >= p.x && x < p.x + 16 && y >= p.y - 18 && y < p.y + 3);
+  const i = seats(here.length, cv.width, cv.height).findIndex((p) => x >= p.x && x < p.x + 34 && y >= p.y - 42 && y < p.y + 3);
   if (i >= 0) askCamp(here[i].id);
 });
 
