@@ -2,7 +2,7 @@
 // the flames are a function of the frame time.
 
 import { drawCamp, SCENE_PX } from './scene.js';
-import { figure, paintFigure, FOLK_W } from './campfolk.js';
+import { figure, paintFigure, FOLK_W, FOLK_H } from './campfolk.js';
 import { FX } from './data/weather-data.js';
 import { hash2 } from './rng.js';
 
@@ -30,9 +30,10 @@ export function seats(n, W, H) {
 function sitter(c, m, p, spec, t) {
   const cold = COLD.has(spec.weather) || spec.biome === 9, id = m.id || 0;
   c.fillStyle = 'rgba(0,0,0,0.3)';
-  c.fillRect(p.x, p.y - 2, FOLK_W - 4, 3); c.fillRect(p.x + 3, p.y + 1, FOLK_W - 10, 1);
-  const bob = Math.sin(t / 700 + id * 2.1) > 0.4 ? 1 : 0, blink = (t + id * 1370) % 4300 < 180;
-  paintFigure(c, figure(m, { cold, bob, blink }), p.x, p.y, p.flip, spec.phase === 'night' || spec.phase === 'dusk');
+  const sx = p.x + (p.flip ? FOLK_W - 26 : 0); // the art fills the left 26 columns
+  c.fillRect(sx, p.y - 2, 26, 3); c.fillRect(sx + 3, p.y + 1, 20, 1);
+  const bob = Math.sin(t / 700 + id * 2.1) > 0.4 ? 1 : 0, art = figure(m, { cold, bob });
+  if (art) paintFigure(c, art, p.x, p.y, p.flip, spec.phase === 'night' || spec.phase === 'dusk');
 }
 
 // A canvas roof on two poles keeps the rain off.

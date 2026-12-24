@@ -1207,7 +1207,7 @@ $('camp-btn').addEventListener('click', openCamp);
 $('camp-cv').addEventListener('click', (e) => {
   const cv = $('camp-cv'), r = cv.getBoundingClientRect(), here = active(game.s.crew);
   const x = ((e.clientX - r.left) / r.width) * cv.width, y = ((e.clientY - r.top) / r.height) * cv.height;
-  const i = seats(here.length, cv.width, cv.height).findIndex((p) => x >= p.x && x < p.x + 34 && y >= p.y - 42 && y < p.y + 3);
+  const i = seats(here.length, cv.width, cv.height).findIndex((p) => x >= p.x && x < p.x + 34 && y >= p.y - 46 && y < p.y + 3);
   if (i >= 0) askCamp(here[i].id);
 });
 
