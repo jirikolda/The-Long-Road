@@ -61,7 +61,7 @@ const state = {
   selected: -1,
 };
 let game = null;          // { g: road graph, s: game state, fog, opts: options of the current fork }
-let canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false;
+let canSave = true, forkKey = '', eventKey = '', townKey = '', noticeTimer = 0, pendingNotice = '', pendingSeed = '', saveWarned = false, heldNotice = ''; // heldNotice: an opening event still to be shown on the map
 const known = (idx) => !game || isSeen(game.fog, idx);
 
 const hot = window.claude && window.claude.hot;
@@ -216,6 +216,11 @@ function updateWeather() {
   $('wx-note').textContent = w.note;
   $('wx-tint').style.background = w.tint || 'transparent';
   wxFx.set(w.id);
+}
+
+// Shows the message on the map now, or once the player leaves the visit screen.
+function mapNotice(text) {
+  if (visiting) heldNotice = text; else showNotice(text, 9000);
 }
 
 // Real time left (ms) until the crew acts on its own, for something that began at step `since` and waits `delay` steps.
@@ -696,7 +701,7 @@ function generate(seed, s0 = null, opening = false) {
     const show = () => {
       const opened = opening ? openingEvent() : ''; // before the visit opens, so it is among its lines
       if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && (storyFresh(game.s) || nextTip(game.s))))) openVisit(); // a brand new journey starts in the visit
-      if (opened && !visiting) showNotice(opened, 9000);
+      if (opened) mapNotice(opened);
       if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
       else if (!opened) mapHint();
     };
@@ -1123,7 +1128,9 @@ function closeVisit(markSeen = true) {
   sceneArt.stop();
   if (game) { state.follow = true; refreshGame({ follow: true }); }
   invalidate();
-  if (markSeen) mapHint();
+  if (!markSeen) heldNotice = ''; // another world replaces the game
+  else if (heldNotice) { showNotice(heldNotice, 9000); heldNotice = ''; }
+  else mapHint();
 }
 $('visit-btn').addEventListener('click', openVisit);
 $('map-btn').addEventListener('click', () => closeVisit());
@@ -1152,10 +1159,10 @@ function tickAndVisit() {
   const was = !!(game.s.wait || game.s.event || game.s.town), before = game.s.step;
   doTick();
   const opened = openingEvent();
-  if (!game || visiting) return;
-  if (opened) showNotice(opened, 9000); // opening the visit below replaces the notice with its own lines
+  if (!game || visiting) { if (opened) mapNotice(opened); return; }
   const s = game.s, pending = !!(s.wait || s.event || s.town);
   if (s.step - s.seen >= VISIT.AWAY_STEPS || (pending && !was && s.step > before)) openVisit();
+  if (opened) mapNotice(opened); // after openVisit, so it is held if the visit just opened
 }
 
 function start(saved) {
