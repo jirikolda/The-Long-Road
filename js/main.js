@@ -1145,7 +1145,8 @@ $('map-btn').addEventListener('click', () => closeVisit());
 
 const campArt = createCampAnimator($('camp-cv'), { still: () => calm.matches });
 const campFx = createFx($('camp-fx'), $('camp-scene'));
-let campWho = -1, campTurn = 0;
+let campWho = -1, campTurn = Math.floor(Math.random() * 1000);
+const campSaid = new Set();
 
 function renderCampButton() {
   const { s } = game;
@@ -1165,32 +1166,61 @@ function renderCamp() {
   $('camp-title').textContent = TALK_TEXT.title;
   $('camp-cap').textContent = `${PHASES.find((p) => p.id === spec.phase).cs} · ${w.cs}`;
   $('camp-note').textContent = !more ? TALK_TEXT.done : wait ? TALK_TEXT.wait.replace('{time}', spanText(wait)) : TALK_TEXT.fresh;
-  $('camp-people').replaceChildren(...here.map((m) => {
-    const b = mk('button', '', m.name);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', String(m.id === campWho));
-    b.addEventListener('click', () => askCamp(m.id));
-    return b;
-  }));
+  placeCamp(here, cv);
   const who = here.find((m) => m.id === campWho), older = who ? heardOf(s, who) : [];
   $('camp-older').hidden = !older.length;
-  $('camp-older').querySelector('summary').textContent = `${TALK_TEXT.older} (${older.length})`;
+  if (who) $('camp-older').querySelector('summary').textContent = `${TALK_TEXT.older}: ${who.name} (${older.length})`;
   $('camp-older').querySelector('ul').replaceChildren(...older.map((t) => mk('li', '', t)));
+}
+
+// A see-through button with a name tag over each person in the picture. The buttons are kept, so focus stays.
+function placeCamp(here, cv) {
+  const box = $('camp-people'), where = seats(here.length, cv.width, cv.height);
+  if (box.dataset.ids !== here.map((m) => m.id).join()) {
+    box.dataset.ids = here.map((m) => m.id).join();
+    box.replaceChildren(...here.map((m) => {
+      const b = mk('button');
+      b.type = 'button';
+      b.dataset.id = m.id;
+      b.append(mk('span', '', m.name));
+      b.addEventListener('click', () => askCamp(m.id));
+      return b;
+    }));
+  }
+  [...box.children].forEach((b, i) => {
+    const p = where[i];
+    b.style.left = `${((p.x + (p.flip ? 8 : 0)) / cv.width) * 100}%`;
+    b.style.top = `${((p.y - 46) / cv.height) * 100}%`;
+    b.style.width = `${(26 / cv.width) * 100}%`;
+    b.style.height = `${(48 / cv.height) * 100}%`;
+    b.style.zIndex = p.y; // whoever sits nearer is on top
+    b.setAttribute('aria-pressed', String(here[i].id === campWho));
+  });
+}
+
+// The speech bubble sits over the speaker's head, kept inside the picture, its tail pointing at them.
+function placeBubble() {
+  const bubble = $('camp-say'), btn = $('camp-people').querySelector(`[data-id="${campWho}"]`);
+  if (bubble.hidden || !btn) return;
+  const W = $('camp-scene').clientWidth, mid = btn.offsetLeft + btn.offsetWidth / 2;
+  const left = Math.max(4, Math.min(W - bubble.offsetWidth - 4, mid - bubble.offsetWidth / 2));
+  bubble.style.left = `${left}px`;
+  bubble.style.top = `${Math.max(4, btn.offsetTop - bubble.offsetHeight - 10)}px`;
+  bubble.style.setProperty('--tail', `${mid - left}px`);
 }
 
 function askCamp(id) {
   const { g, s } = game, spec = sceneSpec(g, s);
-  const said = ask(s, id, Date.now(), { weather: spec.weather, biome: spec.biome, progress: progress(g, s), seed: g.seedInt, turn: campTurn++ });
+  const said = ask(s, id, Date.now(), { weather: spec.weather, biome: spec.biome, phase: spec.phase, progress: progress(g, s), seed: g.seedInt, turn: campTurn++, said: campSaid });
   if (!said) return;
   campWho = id;
-  const m = s.crew.find((x) => x.id === id), box = $('camp-say');
-  box.hidden = false;
-  box.replaceChildren(mk('strong', '', `${m.name} · ${said.kind === 'memory' ? TALK_TEXT.memory : TALK_TEXT.now}`), mk('p', '', said.text));
+  const bubble = $('camp-say');
+  bubble.hidden = false;
+  bubble.replaceChildren(...(said.kind === 'memory' ? [mk('strong', '', TALK_TEXT.memory)] : []), mk('p', '', said.text));
   if (said.kind === 'memory') persistGame();
   renderCamp();
   renderCampButton();
-  $('camp-people').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
-  box.scrollIntoView({ block: 'nearest' });
+  placeBubble();
 }
 
 function openCamp() {
@@ -1203,13 +1233,9 @@ function openCamp() {
 }
 function stopCamp() { campArt.stop(); campFx.set('clear'); }
 $('camp-btn').addEventListener('click', openCamp);
-// Tapping someone in the picture is the same as tapping their name.
-$('camp-cv').addEventListener('click', (e) => {
-  const cv = $('camp-cv'), r = cv.getBoundingClientRect(), here = active(game.s.crew);
-  const x = ((e.clientX - r.left) / r.width) * cv.width, y = ((e.clientY - r.top) / r.height) * cv.height;
-  const i = seats(here.length, cv.width, cv.height).findIndex((p) => x >= p.x && x < p.x + 34 && y >= p.y - 46 && y < p.y + 3);
-  if (i >= 0) askCamp(here[i].id);
-});
+// A tap on the empty picture puts the bubble away.
+$('camp-cv').addEventListener('click', () => { $('camp-say').hidden = true; });
+new ResizeObserver(() => { if (!$('camp').hidden && game) { renderCamp(); placeBubble(); } }).observe($('camp-scene'));
 
 // The journal sheet: every record, grouped by day, newest first.
 function renderJournal() {
