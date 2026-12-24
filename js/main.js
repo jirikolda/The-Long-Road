@@ -25,7 +25,7 @@ import { roadHint } from './land.js';
 import { createSceneAnimator, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
-import { TIP_OK } from './data/onboarding-data.js';
+import { TIP_OK, MAP_HINT } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
 import { MOMENTS } from './data/moments-data.js';
 import { pickMoment } from './moments.js';
@@ -150,6 +150,14 @@ function showNotice(text, ms = 6000) {
   h.classList.remove('gone');
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => h.classList.add('gone'), ms);
+}
+
+// The map's how-to line, once per player, when the map is first in view.
+function mapHint() {
+  if (!game || visiting || game.s.tips.includes('map')) return;
+  showNotice(MAP_HINT, 7000);
+  markTip(game.s, 'map');
+  persistGame();
 }
 
 function persistGame() {
@@ -652,7 +660,7 @@ function build(seed, s0) {
     }
     s = newGame(g, Date.now(), pendingHeir, true);
     pendingHeir = null;
-    if (game) s.tips = [...game.s.tips]; // a new world does not teach the same things again
+    if (game) s.tips = game.s.tips.filter((t) => t !== 'story'); // a new world teaches nothing again, but has its own story
     if (canSave) saveState(s);
   }
   const fog = makeFog(world.size);
@@ -680,9 +688,10 @@ function generate(seed, s0 = null, opening = false) {
     build(clean, s0);
     $('busy').hidden = true;
     const opened = opening ? openingEvent() : ''; // before the visit opens, so it is among its lines
-    if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && nextTip(game.s)))) openVisit(); // a brand new journey starts in the visit
+    if (game && (inherited || shouldOpen(game.s) || (game.s.step === 0 && (storyFresh(game.s) || nextTip(game.s))))) openVisit(); // a brand new journey starts in the visit
     if (opened && !visiting) showNotice(opened, 9000);
     if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
+    else if (!opened) mapHint();
   }, 30));
 }
 
@@ -851,6 +860,7 @@ $('remind-later').addEventListener('click', () => { noteBackup(game.s); renderRe
 // ---- Visit screen (item 14): a scene, what happened since the last visit, and the one decision that waits ----
 
 let visiting = false;
+let visitStory = false; // this visit is the one that tells the story of the start
 let visitTip = null; // the onboarding card of this visit: picked on opening, so dismissing it does not bring up the next one
 const sceneFx = createFx($('scene-fx'), $('scene'));
 const sceneArt = createSceneAnimator($('scene-cv'), { still: () => calm.matches });
@@ -880,7 +890,7 @@ const lineItem = (l) => { const li = mk('li'); li.style.setProperty('--k', KIND[
 const storyLines = () => storyOf(game.s.seed, townName(game.s.start), townName(game.s.dest));
 
 function renderStory() {
-  $('story').hidden = !storyFresh(game.s);
+  $('story').hidden = !visitStory || game.s.arrived;
   if ($('story').hidden) return;
   $('story-title').textContent = STORY_TITLE;
   $('story-text').replaceChildren(...storyLines().map((t) => mk('p', '', t)));
@@ -1079,6 +1089,8 @@ function openVisit() {
   moveDecisionPanels(true);
   $('visit').scrollTop = 0;
   visitTip = nextTip(game.s);
+  visitStory = storyFresh(game.s);
+  if (visitStory) { markTip(game.s, 'story'); persistGame(); } // marked on opening: closing the app counts as read
   renderCoach();
   sceneArt.enter();
   renderVisit();
@@ -1091,6 +1103,7 @@ function closeVisit(markSeen = true) {
   visiting = false;
   if (markSeen) finishTip();
   visitTip = null;
+  visitStory = false;
   if (markSeen && game) { game.s.seen = game.s.step; persistGame(); }
   stage.classList.remove('visiting');
   document.body.classList.remove('visiting');
@@ -1101,6 +1114,7 @@ function closeVisit(markSeen = true) {
   sceneArt.stop();
   if (game) { state.follow = true; refreshGame({ follow: true }); }
   invalidate();
+  if (markSeen) mapHint();
 }
 $('visit-btn').addEventListener('click', openVisit);
 $('map-btn').addEventListener('click', () => closeVisit());
@@ -1153,7 +1167,6 @@ function start(saved) {
 
   const redraw = invalidate;
   if (document.fonts && document.fonts.load) document.fonts.load(`400 19px ${FONT}`, CZECH_GLYPHS).then(redraw, redraw);
-  noticeTimer = setTimeout(dismissHint, 7000);
   generate(seed, s0, true);
 
   setInterval(() => {

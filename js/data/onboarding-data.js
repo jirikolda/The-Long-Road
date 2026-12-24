@@ -23,4 +23,7 @@ export const HINTS = {
   town: 'Ve městě karavana stojí. Nakup, odpočiň si, nebo rovnou vyraz dál.',
 };
 
+// Shown once over the map, the first time the player sees it.
+export const MAP_HINT = 'Tažením prozkoumáš mapu · Klepni na město';
+
 export const TIP_OK = 'Rozumím';

@@ -14,7 +14,8 @@ test('story: seeds give different beginnings', () => {
   assert.ok(all.size > 60);
 });
 
-test('story: on the visit screen for the first day only', () => {
-  assert.ok(storyFresh({ arrived: false, step: 0 }));
-  assert.ok(!storyFresh({ arrived: false, step: 144 }));
+test('story: on the visit screen once, at the start', () => {
+  assert.ok(storyFresh({ arrived: false, step: 0, tips: [] }));
+  assert.ok(!storyFresh({ arrived: false, step: 144, tips: [] }));
+  assert.ok(!storyFresh({ arrived: false, step: 0, tips: ['story'] }));
 });
