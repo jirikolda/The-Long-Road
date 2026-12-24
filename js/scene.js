@@ -383,6 +383,25 @@ export function drawWagon(canvas, spec, pose) {
   wagon(c, W, rd, spec, pose);
 }
 
+// The backdrop of a camp off the road (js/campfire.js): sky and land, no road or wagon team. `dark` 0..1 dims the land for the hour.
+export function drawCamp(canvas, spec, dark) {
+  const { c, W, H, look, hor } = layout(canvas, spec);
+  c.clearRect(0, 0, W, H);
+  sky(c, W, H, hor, spec);
+  clouds(c, W, hor, spec);
+  haze(c, W, hor, look, spec);
+  c.globalAlpha = spec.night ? 0.55 : spec.phase === 'dusk' ? 0.8 : 1;
+  far(c, W, hor, look, spec);
+  c.globalAlpha = 1;
+  ground(c, W, H, hor, look, spec);
+  if (spec.weather === 'snow' || spec.weather === 'blizzard') {
+    c.fillStyle = 'rgba(245,248,255,0.8)';
+    for (let i = 0; i < W * 2; i++) c.fillRect(Math.floor(hash2(i, 91, spec.seed) * W), hor + Math.floor(hash2(i, 92, spec.seed) * (H - hor)), 3, 1);
+  }
+  if (dark) { c.fillStyle = `rgba(8,12,44,${dark})`; c.fillRect(0, hor, W, H - hor); }
+  foreground(c, W, H, hor, look, spec);
+}
+
 // Paints the whole scene, still. `canvas` is sized by the caller (see sizeScene); `spec` comes from visit.js `sceneSpec`.
 export function drawScene(canvas, spec) {
   drawBack(canvas, spec);

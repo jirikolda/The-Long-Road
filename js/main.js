@@ -23,12 +23,15 @@ import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
 import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
 import { createSceneAnimator, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
-import { VISIT, VISIT_TEXT, KIND, LINE_ICONS } from './data/visit-data.js';
+import { VISIT, VISIT_TEXT, KIND, LINE_ICONS, PHASES } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { TIP_OK, MAP_HINT } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
 import { MOMENTS } from './data/moments-data.js';
 import { pickMoment } from './moments.js';
+import { ask, waitMs, hasMore, heardOf } from './talk.js';
+import { createCampAnimator, seats } from './campfire.js';
+import { TALK_TEXT } from './data/talk-data.js';
 import { STORY_TITLE } from './data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -714,6 +717,7 @@ const SHEETS = [
   { id: 'sheet', btn: 'menu', close: 'sheet-close' },
   { id: 'crew', btn: 'crew-btn', close: 'crew-close' },
   { id: 'journal', btn: 'journal-btn', close: 'journal-close' },
+  { id: 'camp', btn: 'camp-btn', close: 'camp-close' },
 ];
 function showSheet(id, open) {
   for (const sh of SHEETS) {
@@ -725,6 +729,7 @@ function showSheet(id, open) {
     if (!on) $('backup').hidden = true;
   }
   $('scrim').hidden = !open;
+  if ($('camp').hidden) stopCamp();
   for (const el of document.querySelectorAll('body > header, body > main, body > nav, #status, #res')) el.inert = open; // focus and screen readers stay in the dialog
   const cur = SHEETS.find((sh) => sh.id === id);
   $(open ? cur.close : cur.btn).focus({ preventScroll: true });
@@ -940,6 +945,7 @@ function renderVisit() {
   }
   $('digest-more').hidden = !s.journal.length;
   $('calm').hidden = pending || s.arrived;
+  renderCampButton();
   renderEnding();
   renderStory();
   renderReminder();
@@ -1134,6 +1140,76 @@ function closeVisit(markSeen = true) {
 }
 $('visit-btn').addEventListener('click', openVisit);
 $('map-btn').addEventListener('click', () => closeVisit());
+
+// ---- Campfire talk: the crew round a fire in the weather and light of the moment; a tap brings a memory or a remark ----
+
+const campArt = createCampAnimator($('camp-cv'), { still: () => calm.matches });
+const campFx = createFx($('camp-fx'), $('camp-scene'));
+let campWho = -1, campTurn = 0;
+
+function renderCampButton() {
+  const { s } = game;
+  $('camp-btn').hidden = !!(s.town && s.town.depart); // the crew is not chosen yet
+  $('camp-btn-text').textContent = TALK_TEXT.open;
+  $('camp-badge').textContent = !waitMs(s, Date.now()) && active(s.crew).some((m) => hasMore(s, m)) ? TALK_TEXT.badge : '';
+}
+
+function renderCamp() {
+  const { g, s } = game, spec = sceneSpec(g, s), w = weatherNow(g, s), box = $('camp-scene'), cv = $('camp-cv');
+  const here = active(s.crew), wait = waitMs(s, Date.now()), more = here.some((m) => hasMore(s, m));
+  sizeScene(cv, box.clientWidth, box.clientHeight);
+  campArt.show(spec, here);
+  cv.setAttribute('aria-label', `${TALK_TEXT.scene} ${PHASES.find((p) => p.id === spec.phase).cs}, ${w.cs.toLowerCase()}.`);
+  $('camp-tint').style.background = w.tint || 'transparent';
+  campFx.set(w.id);
+  $('camp-title').textContent = TALK_TEXT.title;
+  $('camp-cap').textContent = `${PHASES.find((p) => p.id === spec.phase).cs} · ${w.cs}`;
+  $('camp-note').textContent = !more ? TALK_TEXT.done : wait ? TALK_TEXT.wait.replace('{time}', spanText(wait)) : TALK_TEXT.fresh;
+  $('camp-people').replaceChildren(...here.map((m) => {
+    const b = mk('button', '', m.name);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(m.id === campWho));
+    b.addEventListener('click', () => askCamp(m.id));
+    return b;
+  }));
+  const who = here.find((m) => m.id === campWho), older = who ? heardOf(s, who) : [];
+  $('camp-older').hidden = !older.length;
+  $('camp-older').querySelector('summary').textContent = `${TALK_TEXT.older} (${older.length})`;
+  $('camp-older').querySelector('ul').replaceChildren(...older.map((t) => mk('li', '', t)));
+}
+
+function askCamp(id) {
+  const { g, s } = game, spec = sceneSpec(g, s);
+  const said = ask(s, id, Date.now(), { weather: spec.weather, biome: spec.biome, progress: progress(g, s), seed: g.seedInt, turn: campTurn++ });
+  if (!said) return;
+  campWho = id;
+  const m = s.crew.find((x) => x.id === id), box = $('camp-say');
+  box.hidden = false;
+  box.replaceChildren(mk('strong', '', `${m.name} · ${said.kind === 'memory' ? TALK_TEXT.memory : TALK_TEXT.now}`), mk('p', '', said.text));
+  if (said.kind === 'memory') persistGame();
+  renderCamp();
+  renderCampButton();
+  $('camp-people').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  box.scrollIntoView({ block: 'nearest' });
+}
+
+function openCamp() {
+  if (!game) return;
+  campWho = -1;
+  $('camp-say').hidden = true;
+  $('camp-older').open = false;
+  showSheet('camp', true);
+  renderCamp();
+}
+function stopCamp() { campArt.stop(); campFx.set('clear'); }
+$('camp-btn').addEventListener('click', openCamp);
+// Tapping someone in the picture is the same as tapping their name.
+$('camp-cv').addEventListener('click', (e) => {
+  const cv = $('camp-cv'), r = cv.getBoundingClientRect(), here = active(game.s.crew);
+  const x = ((e.clientX - r.left) / r.width) * cv.width, y = ((e.clientY - r.top) / r.height) * cv.height;
+  const i = seats(here.length, cv.width, cv.height).findIndex((p) => x >= p.x && x < p.x + 16 && y >= p.y - 18 && y < p.y + 3);
+  if (i >= 0) askCamp(here[i].id);
+});
 
 // The journal sheet: every record, grouped by day, newest first.
 function renderJournal() {

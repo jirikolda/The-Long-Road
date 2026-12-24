@@ -100,6 +100,9 @@
         <div class="scene-cap" id="scene-cap"></div>
       </div>
       <div class="vdecision" id="visit-decision"></div>
+      <button type="button" id="camp-btn" class="camp-btn" aria-haspopup="dialog" aria-controls="camp">
+        <span id="camp-btn-text"></span><small id="camp-badge"></small>
+      </button>
       <section class="vcard coach" id="ending" aria-labelledby="ending-title" hidden>
         <h2 id="ending-title"></h2>
         <button type="button" id="ending-trophy" aria-label="Trofej"></button>
@@ -200,6 +203,23 @@
     <ul class="crew-list" id="crew-list"></ul>
     <h3 id="item-title" hidden>Nalezené věci</h3>
     <ul class="crew-traits" id="item-list"></ul>
+  </section>
+
+  <section class="sheet" id="camp" role="dialog" aria-modal="true" aria-labelledby="camp-title" hidden>
+    <div class="sheet-head">
+      <h2 id="camp-title"></h2>
+      <button type="button" id="camp-close" aria-label="Zavřít">&times;</button>
+    </div>
+    <div class="scene camp-scene" id="camp-scene">
+      <canvas id="camp-cv" role="img" aria-label="Táborák"></canvas>
+      <div class="wx-tint" id="camp-tint" aria-hidden="true"></div>
+      <canvas class="wx-fx" id="camp-fx" aria-hidden="true"></canvas>
+      <div class="scene-cap" id="camp-cap"></div>
+    </div>
+    <p class="camp-note" id="camp-note"></p>
+    <div class="camp-people" id="camp-people"></div>
+    <div class="camp-say" id="camp-say" aria-live="polite" hidden></div>
+    <details class="camp-older" id="camp-older" hidden><summary></summary><ul></ul></details>
   </section>
 
   <section class="sheet" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>

@@ -3,7 +3,7 @@
 import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
@@ -40,6 +40,7 @@ export function blankState(seed, nowMs) {
     heard: [], // tiles of towns the caravan heard of in rumours; the fog is lifted around them
     seen: 0, // step at which the player last closed the visit screen; the journal digest shows what happened after it
     tips: [], // onboarding cards and hints already done (see onboarding.js)
+    talk: { at: 0, n: {} }, // campfire memories: when the last new one was told (ms), how many each member told (talk.js)
   };
 }
 
@@ -65,6 +66,8 @@ export const MIGRATIONS = {
   9: (r) => ({ ...r, v: 10 }),
   // 10 -> 11: the stored form is packed (pack.js). The state itself did not change.
   10: (r) => ({ ...r, v: 11 }),
+  // 11 -> 12: campfire talk. Nothing heard yet.
+  11: (r) => ({ ...r, v: 12, talk: { at: 0, n: {} } }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -81,7 +84,7 @@ export function validate(s) {
     typeof s.arrived === 'boolean' &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done) && (!s.town.depart || (Array.isArray(s.pool) && s.pool.every(validMember))))) &&
-    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' && typeof s.heir === 'object' &&
+    !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' && typeof s.heir === 'object' && !!s.talk && isNum(s.talk.at) && !!s.talk.n && typeof s.talk.n === 'object' &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }
