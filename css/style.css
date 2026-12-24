@@ -402,10 +402,10 @@ body.visiting #visit-btn { display: none; }
 .camp-people button { position: absolute; min-height: 0; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .camp-people button span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 0 4px; font-size: 17px; line-height: 1.1; color: var(--text); background: rgba(14, 18, 32, 0.7); white-space: nowrap; }
 .camp-people button[aria-pressed="true"] span { background: var(--lantern); color: var(--lantern-ink); }
-.camp-say { position: absolute; z-index: 1000; width: max-content; max-width: min(270px, calc(100% - 8px)); padding: 6px 10px 8px; background: var(--text); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; pointer-events: none; }
-.camp-say::after { content: ''; position: absolute; top: 100%; left: clamp(8px, calc(var(--tail) - 8px), calc(100% - 24px)); border: 8px solid transparent; border-top-color: var(--text); border-bottom: 0; }
+.camp-say { position: absolute; z-index: 1000; width: max-content; max-width: min(270px, calc(100% - 8px)); padding: 6px 10px 8px; background: var(--panel-2); color: var(--text); border: 2px solid var(--lantern); border-radius: 10px; pointer-events: none; }
+.camp-say::after { content: ''; position: absolute; top: 100%; left: clamp(8px, calc(var(--tail) - 8px), calc(100% - 24px)); border: 8px solid transparent; border-top-color: var(--lantern); border-bottom: 0; }
 .camp-say[hidden], .camp-older[hidden] { display: none; }
-.camp-say strong { display: block; font-size: 18px; color: #a8461c; }
+.camp-say strong { display: block; font-size: 18px; color: var(--lantern); }
 .camp-say p { margin: 0; font-size: 21px; line-height: 1.1; }
 .camp-older { margin-top: 8px; color: var(--muted); }
 .camp-older summary { min-height: 40px; }
