@@ -154,10 +154,10 @@ test('an event with choices halts the caravan; the player can choose; effects ap
   assert.notDeepEqual(advanceTo(g, n, n.step + 50).pos, n.pos, 'and the road goes on');
 });
 
-test('the crew decides an unanswered event after about a day, by traits and the same on every replay', () => {
+test('the crew decides an unanswered event after about half a day, by traits and the same on every replay', () => {
   const g = withDeck([two('t')]);
   const s = firstPending(g), since = s.event.since;
-  assert.ok(advanceTo(g, s, since + TUNING.CREW_DELAY_STEPS - 1).event, 'still waiting just before 24 h');
+  assert.ok(advanceTo(g, s, since + TUNING.CREW_DELAY_STEPS - 1).event, 'still waiting just before 12 h');
   const done = advanceTo(g, s, since + TUNING.CREW_DELAY_STEPS + 1);
   const d = done.decisions.find((x) => x.ev === 't');
   assert.ok(d && d.by === 'c' && d.w >= 0);
@@ -171,7 +171,7 @@ test('auto events apply at once and never stop the caravan; they respect once an
   const boons = s.journal.filter((j) => j.n === 'boon'), rare = s.journal.filter((j) => j.n === 'rare');
   assert.ok(boons.length >= 3);
   assert.ok(rare.length <= 1);
-  for (let i = 1; i < boons.length; i++) assert.ok(boons[i].s - boons[i - 1].s >= 144, 'cooldown');
+  for (let i = 1; i < boons.length; i++) assert.ok(boons[i].s - boons[i - 1].s >= 144 * TUNING.COOLDOWN_SCALE, 'cooldown');
 });
 
 test('determinism: any visiting rhythm, player event choices included, replays to the same journey', () => {

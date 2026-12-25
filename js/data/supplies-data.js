@@ -1,10 +1,11 @@
 // Supplies data. No logic here, see js/supplies.js. Czech text; no names appear in it.
-// Rates are "per day" (144 steps); the simulation divides them by 144 on every travelling step.
+// Rates are "per day" of the road, DAY steps long (half a real day, matching the pace in sim.js TUNING.BASE_SPEED).
+// The simulation divides them by DAY on every travelling step.
 // Biome ids: 0 deep water, 1 ford, 2 beach, 3 plains, 4 forest, 5 desert, 6 hills, 7 marsh, 8 mountain, 9 snow.
 // Nothing here ends a run: an empty store only slows the caravan and sours the mood (ROADMAP rule 5, soft failure).
 
 export const SUPPLY = {
-  DAY: 144,
+  DAY: 72,
   LOW: 25,                 // below this a store counts as "low": the pace and the mood start to suffer, one journal line is written
   FOOD_PER_HEAD: 2.5,      // food eaten per person per day
   WATER_PER_HEAD: 2.0,     // water drunk per person per day

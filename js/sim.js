@@ -18,18 +18,19 @@ import { landStep } from './land.js';
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
   CATCHUP_CAP_STEPS: 3 * STEPS_PER_DAY, // at most 3 days are simulated on one open; the rest is dropped
-  CREW_DELAY_STEPS: STEPS_PER_DAY, // the crew picks a road after 24 h of waiting
+  CREW_DELAY_STEPS: STEPS_PER_DAY / 2, // the crew picks a road after 12 h of waiting
   TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
-  BASE_SPEED: 0.15,               // tiles per step on open plains (tuned with tools/tune-journey.mjs, items 18 and 20)
+  BASE_SPEED: 0.3,                // tiles per step on open plains, for about 4 visits a day (tools/tune-journey.mjs)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
-  EVENT_EVERY: 36,                // an event may happen every 36 steps (6 h) while the caravan is on the road
-  EVENT_OFFSET: 18,               // ...at this step within each window
+  EVENT_EVERY: 18,                // an event may happen every 18 steps (3 h) while the caravan is on the road
+  EVENT_OFFSET: 9,                // ...at this step within each window
   EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (pacing: see tools/tune-journey.mjs)
   CHOICE_WEIGHT: 0.3,             // weight multiplier for events with choices (they halt the caravan) against those without
+  COOLDOWN_SCALE: 0.5,            // multiplier on event cooldowns: slots come twice as often as the deck was written for
   LOCAL_WEIGHT: 3,                // weight multiplier for events tied to the biome underfoot, so each land feels like itself
   CREW_SENSE: 10,                 // how strongly the crew favours the road that looks shortest to the goal (crew.js)
-  MOOD_PER_DAY_SCALE: 1,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
+  MOOD_PER_DAY_SCALE: 2,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
   JOURNAL_MAX: 300,
 };
 
@@ -203,7 +204,7 @@ function maybeEvent(g, s, k) {
   if (roll(g.seedInt, k, SALT.chance) >= TUNING.EVENT_CHANCE) return;
   const deck = deckOf(g);
   const tile = legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, items: s.items, flags: s.flags, choiceWeight: TUNING.CHOICE_WEIGHT, localWeight: TUNING.LOCAL_WEIGHT };
+  const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, items: s.items, flags: s.flags, choiceWeight: TUNING.CHOICE_WEIGHT, localWeight: TUNING.LOCAL_WEIGHT, cooldownScale: TUNING.COOLDOWN_SCALE };
   const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
   if (!d) return;
   const ev = findEvent(deck, d.id), used = s.evs[d.id];

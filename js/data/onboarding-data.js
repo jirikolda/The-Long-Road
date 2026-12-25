@@ -9,7 +9,7 @@ export const ONBOARDING = {
 // {from} and {to} are the two ends of the journey.
 export const TIPS = [
   { id: 'start', from: 0, title: 'Vítej na cestě',
-    text: 'Karavana jede z města {from} do města {to}. Jede sama, i když hru zavřeš. Stačí nahlédnout jednou dvakrát denně.' },
+    text: 'Karavana jede z města {from} do města {to}. Jede sama, i když hru zavřeš. Nahlédni klidně třikrát čtyřikrát denně.' },
   { id: 'supplies', from: 6, title: 'Zásoby',
     text: 'Jídlo, voda, nálada a vůz ubývají cestou. Ve městech je doplníš. I bez zásob karavana jede dál, jen pomaleji.' },
   { id: 'crew', from: 36, title: 'Posádka',
@@ -18,7 +18,7 @@ export const TIPS = [
 
 // One line inside a decision panel, until the player has made that kind of decision for the first time.
 export const HINTS = {
-  fork: 'Vyber cestu a potvrď ji. Když se neozveš, posádka asi za den zvolí sama.',
+  fork: 'Vyber cestu a potvrď ji. Když se neozveš, posádka asi za půl dne zvolí sama.',
   event: 'Vyber, jak se karavana zachová. Na tom, co zvolíš, záleží.',
   town: 'Ve městě karavana stojí. Nakup, odpočiň si, nebo rovnou vyraz dál.',
 };

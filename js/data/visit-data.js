@@ -4,7 +4,7 @@
 
 export const VISIT = {
   START_HOUR: 7,         // the journey begins at seven in the morning
-  AWAY_STEPS: 36,        // the visit screen opens by itself after this many steps away (6 h), or whenever a decision waits
+  AWAY_STEPS: 18,        // the visit screen opens by itself after this many steps away (3 h), or whenever a decision waits
   DIGEST_MAX: 4,         // lines shown on the visit screen; the rest is in the journal
   JOURNAL_DAYS: 30,      // the journal sheet draws at most this many day headings (it keeps 300 records anyway)
 };

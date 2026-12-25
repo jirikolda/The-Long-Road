@@ -5,7 +5,7 @@ import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo } from '../js/sim.js';
 import { drawEvent } from '../js/events.js';
 
-test('pacing: even when the crew decides everything, a typical crossing is within 60-150 days', () => {
+test('pacing: even when the crew decides everything, a typical crossing is within 30-75 days', () => {
   const days = [];
   for (let i = 0; i < 9; i++) {
     const g = buildGraph(generateWorld('pace-' + i));
@@ -14,7 +14,7 @@ test('pacing: even when the crew decides everything, a typical crossing is withi
     days.push(s.journal.find((j) => j.t === 'end').s / 144);
   }
   const median = days.sort((a, b) => a - b)[4];
-  assert.ok(median >= 60 && median <= 150, `median ${median}`);
+  assert.ok(median >= 30 && median <= 75, `median ${median}`);
 });
 
 test('choiceWeight scales only events with choices', () => {

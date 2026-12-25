@@ -23,17 +23,17 @@ export const ROAD_HINTS = {
 //   progress: 0..1 share of the way, fired only when the caravan passes it
 // morale: added to the caravan's mood. icon: a key of LINE_ICONS (data/visit-data.js).
 export const MILESTONES = [
-  { id: 'enter-desert', enter: 5, steps: 6, icon: 'biome', cs: 'Poprvé v poušti. Písek je všude a na vodu se teď bude myslet pořád.' },
-  { id: 'enter-hills', enter: 6, steps: 6, icon: 'biome', cs: 'Začínají kopce. Vůz sténá do každého svahu a všichni jdou pěšky vedle něj.' },
-  { id: 'enter-marsh', enter: 7, steps: 6, icon: 'biome', cs: 'Poprvé v bažinách. Kola se boří a vzduch bzučí komáry.' },
-  { id: 'enter-mountain', enter: 8, steps: 6, icon: 'biome', cs: 'Poprvé v horách. Cesta se klikatí nad srázy a mluví se jen potichu.' },
-  { id: 'enter-snow', enter: 9, steps: 6, icon: 'biome', cs: 'Poprvé na sněhu. Od úst jde pára a stopy za vozem rychle mizí.' },
+  { id: 'enter-desert', enter: 5, steps: 3, icon: 'biome', cs: 'Poprvé v poušti. Písek je všude a na vodu se teď bude myslet pořád.' },
+  { id: 'enter-hills', enter: 6, steps: 3, icon: 'biome', cs: 'Začínají kopce. Vůz sténá do každého svahu a všichni jdou pěšky vedle něj.' },
+  { id: 'enter-marsh', enter: 7, steps: 3, icon: 'biome', cs: 'Poprvé v bažinách. Kola se boří a vzduch bzučí komáry.' },
+  { id: 'enter-mountain', enter: 8, steps: 3, icon: 'biome', cs: 'Poprvé v horách. Cesta se klikatí nad srázy a mluví se jen potichu.' },
+  { id: 'enter-snow', enter: 9, steps: 3, icon: 'biome', cs: 'Poprvé na sněhu. Od úst jde pára a stopy za vozem rychle mizí.' },
 
-  { id: 'cross-desert', cross: 5, steps: 432, morale: 8, icon: 'biome', cs: 'Milník: tři dny pouště za vámi. Posádka se naučila šetřit každý doušek.' },
-  { id: 'cross-hills', cross: 6, steps: 576, morale: 6, icon: 'biome', cs: 'Milník: čtyři dny v kopcích. Nohy už si zvykly a tempo se srovnalo.' },
-  { id: 'cross-marsh', cross: 7, steps: 216, morale: 8, icon: 'biome', cs: 'Milník: bažiny nedostaly ani jedno kolo. Večer se u ohně slaví.' },
-  { id: 'cross-mountain', cross: 8, steps: 144, morale: 10, icon: 'biome', cs: 'Milník: celý den v horách a vůz drží pohromadě. Ten výhled stál za to.' },
-  { id: 'cross-snow', cross: 9, steps: 96, morale: 10, icon: 'biome', cs: 'Milník: sníh je zvládnutý. Prsty rozmrzají a nálada s nimi.' },
+  { id: 'cross-desert', cross: 5, steps: 216, morale: 8, icon: 'biome', cs: 'Milník: den a půl pouště za vámi. Posádka se naučila šetřit každý doušek.' },
+  { id: 'cross-hills', cross: 6, steps: 288, morale: 6, icon: 'biome', cs: 'Milník: dva dny v kopcích. Nohy už si zvykly a tempo se srovnalo.' },
+  { id: 'cross-marsh', cross: 7, steps: 108, morale: 8, icon: 'biome', cs: 'Milník: bažiny nedostaly ani jedno kolo. Večer se u ohně slaví.' },
+  { id: 'cross-mountain', cross: 8, steps: 72, morale: 10, icon: 'biome', cs: 'Milník: půl dne v horách a vůz drží pohromadě. Ten výhled stál za to.' },
+  { id: 'cross-snow', cross: 9, steps: 48, morale: 10, icon: 'biome', cs: 'Milník: sníh je zvládnutý. Prsty rozmrzají a nálada s nimi.' },
 
   { id: 'quarter', progress: 0.25, morale: 4, icon: 'end', cs: 'Milník: čtvrtina cesty je za vámi.' },
   { id: 'half', progress: 0.5, morale: 8, icon: 'end', cs: 'Milník: polovina cesty. Od teď je do cíle blíž než na začátek.' },

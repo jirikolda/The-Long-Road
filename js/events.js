@@ -106,7 +106,7 @@ export function eligible(deck, ctx, evs) {
   for (const ev of deck) {
     const w = ev.when || {}, used = evs[ev.id];
     if (ev.once && used && used[1] > 0) continue;
-    if (ev.cooldown && used && ctx.step - used[0] < ev.cooldown) continue;
+    if (ev.cooldown && used && ctx.step - used[0] < ev.cooldown * (ctx.cooldownScale ?? 1)) continue;
     if (w.biome && !w.biome.includes(ctx.biome)) continue;
     if (w.progress && !inRange(ctx.progress, w.progress)) continue;
     if (w.res && Object.keys(w.res).some((k) => !inRange(ctx.res[k], w.res[k]))) continue;

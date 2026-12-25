@@ -103,7 +103,7 @@ test('crew decides after about a day, and a journey reaches the destination', ()
     let s = newGame(g, 0);
     if (!s.wait) continue;
     s = advanceTo(g, s, TUNING.CREW_DELAY_STEPS - 1);
-    assert.ok(s.wait, 'still waiting just before 24 h');
+    assert.ok(s.wait, 'still waiting just before 12 h');
     s = advanceTo(g, s, TUNING.CREW_DELAY_STEPS + 1);
     assert.ok(!s.wait && s.decisions[0].by === 'c');
     s = advanceTo(g, s, 400000);
