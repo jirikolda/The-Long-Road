@@ -3,7 +3,7 @@
 import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
@@ -75,6 +75,8 @@ export const MIGRATIONS = {
   11: (r) => ({ ...r, v: 12, talk: { at: 0, n: {} } }),
   // 12 -> 13: journey chronicle. Rebuilt from what the journal still holds; time without stores was not counted.
   12: (r) => ({ ...r, v: 13, dry: null, chron: (r.journal || []).filter((j) => CHRON_TYPES.includes(j.t)).map((j) => [j.s, j.t, j.n]) }),
+  // 13 -> 14: memories are told in chapters now, so the counts start again.
+  13: (r) => ({ ...r, v: 14, talk: { at: r.talk?.at || 0, n: {} } }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);

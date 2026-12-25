@@ -16,8 +16,8 @@ const toB64 = (bytes) => {
 const fromB64 = (text) => Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
-export async function makeCode(state, shelf = [], gzip = typeof CompressionStream === 'function') {
-  const json = JSON.stringify({ save: JSON.parse(serialize(state)), shelf });
+export async function makeCode(state, shelf = [], gzip = typeof CompressionStream === 'function', awards = []) {
+  const json = JSON.stringify({ save: JSON.parse(serialize(state)), shelf, awards });
   const bytes = new TextEncoder().encode(json);
   if (gzip) return 'CT1:' + toB64(await pipe(bytes, new CompressionStream('gzip')));
   return `CT0:${hashString(json).toString(36)}:${toB64(bytes)}`;
@@ -51,7 +51,7 @@ export async function readCode(code) {
   } catch { return { ok: false, error: 'corrupt' }; }
   if (!data || !data.save) return { ok: false, error: 'corrupt' };
   const r = parse(JSON.stringify(data.save)); // older codes hold some or all of the save unpacked
-  return r.ok ? { ok: true, state: r.state, shelf: Array.isArray(data.shelf) ? data.shelf : [] } : r;
+  return r.ok ? { ok: true, state: r.state, shelf: Array.isArray(data.shelf) ? data.shelf : [], awards: Array.isArray(data.awards) ? data.awards : [] } : r;
 }
 
 // Adds the trophies from a code to the ones already here; nothing is ever removed from this device first.

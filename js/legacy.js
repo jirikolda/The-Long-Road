@@ -32,3 +32,22 @@ export function addTrophy(s, ending, storage = getStorage()) {
   list.unshift({ key, id, title, day, from, to, here, missing, items, stats, chron });
   try { storage.setItem(LEGACY_KEY, JSON.stringify(list.slice(0, SHELF_MAX))); return true; } catch { return false; }
 }
+
+// Achievements, kept like the shelf so a new world never erases them: [{ id, title, name }], each id once.
+export const AWARDS_KEY = 'dlouha-cesta.awards';
+const isAward = (a) => !!a && typeof a.id === 'string' && typeof a.title === 'string' && typeof a.name === 'string';
+
+export function loadAwards(storage = getStorage()) {
+  try {
+    const list = JSON.parse(storage.getItem(AWARDS_KEY));
+    return Array.isArray(list) ? list.filter(isAward) : [];
+  } catch { return []; }
+}
+
+// Adds the ones not held yet; returns true if anything was new.
+export function addAwards(awards, storage = getStorage()) {
+  const list = loadAwards(storage), have = new Set(list.map((a) => a.id));
+  const add = awards.filter((a) => isAward(a) && !have.has(a.id) && have.add(a.id));
+  if (!add.length) return false;
+  try { storage.setItem(AWARDS_KEY, JSON.stringify([...list, ...add])); return true; } catch { return false; }
+}

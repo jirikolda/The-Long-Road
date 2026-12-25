@@ -1,24 +1,36 @@
 // Campfire talk: which memory or opinion a crew member shares. Pure: the caller passes the clock.
 // Nothing here touches supplies, morale or the sim; `s.talk` only records what was already heard.
 
-import { hash2 } from './rng.js';
+import { hash2, hashString } from './rng.js';
 import { active } from './crew.js';
-import { TALK_GAP_HOURS, ROLE_STORIES, TRAIT_STORIES, OPINIONS, WEATHER_TALK, BIOME_TALK, TIME_TALK, ROLE_TALK, CHAT } from './data/talk-data.js';
+import { TALK_GAP_HOURS, ROLE_STORIES, ROLE_CHAPTERS, TRAIT_STORIES, OPINIONS, WEATHER_TALK, BIOME_TALK, TIME_TALK, ROLE_TALK, CHAT } from './data/talk-data.js';
 
 export const TALK_GAP_MS = TALK_GAP_HOURS * 3600 * 1000;
 
 export const voiced = (text, g) => text.replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_, m, f) => (g === 'f' ? f : m));
 
-// Role stories in order, with one trait line after every second one; each trait has a second line for later.
-export function storiesOf(m) {
-  const role = (ROLE_STORIES[m.role] || []).slice(), own = m.traits.map((t) => TRAIT_STORIES[t]).filter(Boolean), out = [];
-  const traits = [0, 1].flatMap((i) => own.map((lines) => lines[i]).filter(Boolean));
+// Which of the role's chapters this person tells on this journey.
+export const chapterOf = (s, m) => hashString(`${s.seed}:${s.createdAt}:${m.id}`) % ROLE_CHAPTERS[m.role].length;
+
+// The chapter's role stories in order, with one line per trait after every second one.
+export function storiesOf(m, chapter) {
+  const all = ROLE_STORIES[m.role], role = ROLE_CHAPTERS[m.role][chapter].lines.map((n) => all[n - 1]), out = [];
+  const traits = m.traits.map((t) => TRAIT_STORIES[t]?.[chapter % 2]).filter(Boolean);
   while (role.length || traits.length) out.push(...role.splice(0, 2), ...traits.splice(0, 1));
   return out.map((t) => voiced(t, m.g));
 }
 
-export const heardOf = (s, m) => storiesOf(m).slice(0, s.talk.n[m.id] || 0);
-export const hasMore = (s, m) => (s.talk.n[m.id] || 0) < storiesOf(m).length;
+const storiesIn = (s, m) => storiesOf(m, chapterOf(s, m));
+export const progressOf = (s, m) => ({ n: Math.min(s.talk.n[m.id] || 0, storiesIn(s, m).length), max: storiesIn(s, m).length });
+export const heardOf = (s, m) => storiesIn(s, m).slice(0, s.talk.n[m.id] || 0);
+export const hasMore = (s, m) => (s.talk.n[m.id] || 0) < storiesIn(s, m).length;
+
+// The achievement earned once everything this person has to tell was heard, else null.
+export function achievementOf(s, m) {
+  if (hasMore(s, m)) return null;
+  const c = chapterOf(s, m);
+  return { id: `${m.role}:${c}`, title: ROLE_CHAPTERS[m.role][c].title, name: m.name };
+}
 
 // Milliseconds until the next new memory; 0 = now. A clock set backwards never makes the wait longer than one gap.
 export const waitMs = (s, now) => (s.talk.at ? Math.max(0, Math.min(TALK_GAP_MS, s.talk.at + TALK_GAP_MS - now)) : 0);
@@ -54,7 +66,7 @@ export function ask(s, id, now, ctx) {
   if (!waitMs(s, now) && hasMore(s, m)) {
     const i = s.talk.n[m.id] || 0;
     s.talk = { at: now, n: { ...s.talk.n, [m.id]: i + 1 } };
-    return { kind: 'memory', text: storiesOf(m)[i] };
+    return { kind: 'memory', text: storiesIn(s, m)[i] };
   }
   return { kind: 'now', text: remark(s, m, ctx, ctx.turn || 0) };
 }

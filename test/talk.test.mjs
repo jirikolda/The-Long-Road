@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateCrew } from '../js/crew.js';
 import { blankState, parse, serialize } from '../js/state.js';
-import { ask, waitMs, heardOf, storiesOf, TALK_GAP_MS } from '../js/talk.js';
-import { ROLE_STORIES, TRAIT_STORIES, WEATHER_TALK, OPINIONS, BIOME_TALK, TIME_TALK, ROLE_TALK, CHAT } from '../js/data/talk-data.js';
+import { ask, waitMs, heardOf, storiesOf, chapterOf, achievementOf, progressOf, TALK_GAP_MS } from '../js/talk.js';
+import { ROLE_STORIES, TRAIT_STORIES, WEATHER_TALK, OPINIONS, BIOME_TALK, TIME_TALK, ROLE_TALK, CHAT, ROLE_CHAPTERS } from '../js/data/talk-data.js';
 import { TRAITS, ROLES } from '../js/data/crew-data.js';
 import { WEATHER } from '../js/data/weather-data.js';
 
@@ -14,13 +14,13 @@ test('every role, trait and weather has something to say, fully gendered', () =>
   for (const r of Object.keys(ROLES)) assert.ok(ROLE_STORIES[r].length);
   for (const t of TRAITS) assert.ok(TRAIT_STORIES[t.id], t.id);
   for (const w of Object.keys(WEATHER)) assert.ok(WEATHER_TALK[w], w);
-  for (const role of Object.keys(ROLES)) for (const g of ['m', 'f']) for (const t of storiesOf({ role, g, traits: TRAITS.map((x) => x.id) })) assert.ok(!/[{}|]/.test(t), t);
+  for (const role of Object.keys(ROLES)) for (const g of ['m', 'f']) for (const c of [0, 1, 2]) for (const t of storiesOf({ role, g, traits: TRAITS.map((x) => x.id) }, c)) assert.ok(!/[{}|]/.test(t), t);
   for (const t of [...[WEATHER_TALK, BIOME_TALK, TIME_TALK, ROLE_TALK, OPINIONS].flatMap((o) => Object.values(o).flat()), ...CHAT]) assert.ok(!/[{}|]/.test(t.replace(/\{[^|{}]*\|[^|{}]*\}/g, '')), t);
 });
 
 test('one new memory per gap, in order; remarks in between', () => {
   const s = fresh(), id = s.crew[0].id, t0 = 1e9;
-  assert.equal(ask(s, id, t0, ctx).text, storiesOf(s.crew[0])[0]);
+  assert.equal(ask(s, id, t0, ctx).text, storiesOf(s.crew[0], chapterOf(s, s.crew[0]))[0]);
   assert.equal(ask(s, id, t0 + 1000, ctx).kind, 'now');
   assert.equal(ask(s, s.crew[1].id, t0 + TALK_GAP_MS, ctx).kind, 'memory');
   assert.equal(heardOf(s, s.crew[0]).length, 1);
@@ -42,4 +42,21 @@ test('remarks do not repeat within a sitting', () => {
   s.talk = { at: 1e9, n: {} };
   const heard = Array.from({ length: 50 }, (_, turn) => ask(s, id, 1e9, { ...ctx, phase: 'night', said, turn }).text);
   assert.equal(new Set(heard).size, heard.length);
+});
+
+test('chapters: every role story belongs to exactly one', () => {
+  for (const [role, chapters] of Object.entries(ROLE_CHAPTERS)) {
+    const used = chapters.flatMap((c) => c.lines).sort((a, b) => a - b);
+    assert.deepEqual(used, ROLE_STORIES[role].map((_, i) => i + 1), role);
+  }
+});
+
+test('achievement: only once a person has told the whole chapter', () => {
+  const s = fresh(), m = s.crew[0], { max } = progressOf(s, m);
+  for (let i = 0; i < max; i++) {
+    assert.equal(achievementOf(s, m), null);
+    assert.equal(ask(s, m.id, 1e9 + i * TALK_GAP_MS, ctx).kind, 'memory');
+  }
+  assert.equal(achievementOf(s, m).id, `${m.role}:${chapterOf(s, m)}`);
+  assert.ok(max >= 12 && max <= 14, String(max));
 });

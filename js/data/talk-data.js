@@ -203,6 +203,49 @@ export const ROLE_STORIES = {
   ],
 };
 
+// A journey tells one of three chapters of the role's stories (numbers count from 1 in ROLE_STORIES); each stands on its own.
+// Every story belongs to exactly one chapter. Hearing all of one person's chapter is an achievement, named by `title`.
+export const ROLE_CHAPTERS = {
+  scout: [
+    { title: 'Starý stopař', lines: [4, 5, 13, 14, 15, 16, 18, 19, 20, 21, 25] },
+    { title: 'Mapy a draci', lines: [1, 2, 3, 8, 17, 22, 23, 24, 28, 31] },
+    { title: 'Samota a společnost', lines: [6, 7, 9, 10, 11, 12, 26, 27, 29, 30] },
+  ],
+  cook: [
+    { title: 'Babiččiny recepty', lines: [1, 2, 5, 9, 14, 15, 17, 18, 19, 20, 22] },
+    { title: 'Krčma u brodu', lines: [4, 6, 12, 13, 24, 27, 28, 29, 30, 31] },
+    { title: 'Cizí kuchyně', lines: [3, 7, 8, 10, 11, 16, 21, 23, 25, 26] },
+  ],
+  wright: [
+    { title: 'Křivý hřebík', lines: [1, 2, 6, 7, 11, 22, 23, 24, 25, 26] },
+    { title: 'Dva ponky', lines: [5, 12, 14, 15, 16, 17, 28, 29, 30, 31] },
+    { title: 'Dílenské historky', lines: [3, 4, 8, 9, 10, 13, 18, 19, 20, 21, 27] },
+  ],
+  healer: [
+    { title: 'Chléb na cestu', lines: [4, 5, 6, 12, 14, 18, 19, 20, 28, 29] },
+    { title: 'Po felčarovi', lines: [1, 2, 7, 9, 11, 15, 16, 17, 24, 27] },
+    { title: 'Ruka v noci', lines: [3, 8, 10, 13, 21, 22, 23, 25, 26, 30, 31] },
+  ],
+  trader: [
+    { title: 'Sousedův kbelík', lines: [1, 3, 9, 15, 16, 17, 22, 23, 25, 26] },
+    { title: 'Dluh u přítele', lines: [2, 4, 5, 6, 14, 18, 19, 20, 21, 30] },
+    { title: 'Krám se zvonkem', lines: [7, 8, 10, 11, 12, 13, 24, 27, 28, 29] },
+  ],
+  guard: [
+    { title: 'Půlka chleba', lines: [3, 4, 5, 10, 11, 18, 19, 20, 21, 22] },
+    { title: 'Na hradbách', lines: [1, 2, 6, 7, 8, 9, 12, 15, 16, 17] },
+    { title: 'Teď hlídají mě', lines: [13, 14, 23, 24, 25, 26, 27, 28, 29, 30] },
+  ],
+};
+
+export const ACHIEVEMENT_TEXT = {
+  heading: 'Úspěchy',
+  empty: 'Vyslechni u ohně celý příběh jednoho člověka.',
+  count: '{n} z {max}',
+  line: '{title}: {name}',
+  notice: 'Úspěch: {title}. Celý příběh: {name}.',
+};
+
 // Two personal lines per trait, woven between the role stories.
 export const TRAIT_STORIES = {
   cautious: ['Uzly kontroluju dvakrát. Potřetí jen tehdy, když se nikdo nedívá.',

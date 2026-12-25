@@ -18,7 +18,7 @@ import { townInfo, canTown, candidate, tradeGain, rumourText, compassIndex } fro
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT, DEPART } from './data/town-data.js';
 import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
 import { endingOf, heirOptions } from './ending.js';
-import { addTrophy, loadShelf, journeyKey } from './legacy.js';
+import { addTrophy, loadShelf, journeyKey, loadAwards, addAwards } from './legacy.js';
 import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
 import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
@@ -29,9 +29,9 @@ import { TIP_OK, MAP_HINT } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
 import { MOMENTS } from './data/moments-data.js';
 import { pickMoment } from './moments.js';
-import { ask, waitMs, hasMore, heardOf } from './talk.js';
+import { ask, waitMs, hasMore, heardOf, progressOf, achievementOf } from './talk.js';
 import { createCampAnimator, sizeCamp, seats } from './campfire.js';
-import { TALK_TEXT } from './data/talk-data.js';
+import { TALK_TEXT, ROLE_CHAPTERS, ACHIEVEMENT_TEXT } from './data/talk-data.js';
 import { STORY_TITLE } from './data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -835,7 +835,7 @@ function showBackup(mode, msg, code = '') {
 }
 async function exportSave() {
   if (!game) return;
-  const code = await makeCode(game.s, loadShelf());
+  const code = await makeCode(game.s, loadShelf(), undefined, loadAwards());
   showBackup('save', `Tohle je záložní kód (${code.length} znaků). Zkopíruj ho a ulož třeba do poznámek.`, code);
 }
 $('save-btn').addEventListener('click', exportSave);
@@ -870,6 +870,7 @@ $('backup-go').addEventListener('click', async () => {
     return;
   }
   mergeShelf(r.shelf);
+  addAwards(r.awards);
   canSave = true;
   saveState(r.state);
   noteBackup(r.state);
@@ -1083,7 +1084,16 @@ function openTrophy(t) {
 $('trophy-close').addEventListener('click', () => $('trophy-pop').close());
 $('trophy-pop').addEventListener('click', (e) => { if (e.target === $('trophy-pop')) $('trophy-pop').close(); }); // a tap outside
 
+function renderAwards() {
+  const list = loadAwards(), ul = $('awards');
+  const max = Object.values(ROLE_CHAPTERS).reduce((a, c) => a + c.length, 0);
+  $('awards-title').textContent = `${ACHIEVEMENT_TEXT.heading} (${ACHIEVEMENT_TEXT.count.replace('{n}', list.length).replace('{max}', max)})`;
+  ul.replaceChildren(...list.map((a) => mk('li', '', ACHIEVEMENT_TEXT.line.replace('{title}', a.title).replace('{name}', a.name))));
+  if (!list.length) ul.append(mk('li', 'shelf-empty', ACHIEVEMENT_TEXT.empty));
+}
+
 function renderShelf() {
+  renderAwards();
   $('shelf-title').textContent = ENDING_TEXT.shelfTitle;
   const list = loadShelf(), ul = $('shelf');
   ul.textContent = '';
@@ -1240,7 +1250,11 @@ function askCamp(id) {
   campWho = id;
   const bubble = $('camp-say');
   bubble.hidden = false;
-  bubble.replaceChildren(...(said.kind === 'memory' ? [mk('strong', '', TALK_TEXT.memory)] : []), mk('p', '', said.text));
+  const m = s.crew.find((x) => x.id === id), p = progressOf(s, m);
+  bubble.replaceChildren(...(said.kind === 'memory' ? [mk('strong', '', `${TALK_TEXT.memory} ${p.n}/${p.max}`)] : []), mk('p', '', said.text));
+  const award = said.kind === 'memory' && achievementOf(s, m);
+  // said in the bubble: the sheet covers the map's notice line
+  if (award && addAwards([award])) bubble.append(mk('strong', '', ACHIEVEMENT_TEXT.notice.replace('{title}', award.title).replace('{name}', award.name)));
   if (said.kind === 'memory') persistGame();
   renderCamp();
   renderCampButton();

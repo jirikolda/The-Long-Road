@@ -11,7 +11,7 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 
 - Moments (`js/data/moments-data.js`, `js/moments.js`): 250 no-choice, no-effect events logged to the journal on opening the game (map notice or visit screen), at most one per 60 min. Not drawn by the sim; timer in localStorage `longroad.moments`.
 
-- Campfire talk (`js/talk.js`, `js/campfire.js`, `js/campfolk.js`, `js/data/talk-data.js`; people art: `tools/convert-camp-assets.py`): from the visit screen; one new crew memory per 3 real hours, otherwise remarks about the moment. No effect on supplies or the sim; heard counts in `s.talk`.
+- Campfire talk (`js/talk.js`, `js/campfire.js`, `js/campfolk.js`, `js/data/talk-data.js`; people art: `tools/convert-camp-assets.py`): from the visit screen; one new crew memory per 3 real hours (each journey tells one of three chapters per role; hearing one person out is an achievement, `legacy.js`), otherwise remarks about the moment. No effect on supplies or the sim; heard counts in `s.talk`.
 
 - Code map: `main.js` UI and screens, `mapview.js` map camera, drawing and input, `sim.js` simulation, `state.js`/`pack.js` save.
 
@@ -31,7 +31,7 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 - No multiplayer.
 
 ## Code invariants
-- Save changes: bump `SAVE_VERSION` (now 13), add a migration (`state.js`). The stored form is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into the packers. Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
+- Save changes: bump `SAVE_VERSION` (now 14), add a migration (`state.js`). The stored form is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into the packers. Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
 - Player and crew decisions go to `decisions` and must replay exactly. Crew picks read traits and hash only, never `res`.
 - For crew actions or costs use `active()`/`fit()` (`crew.js`), not `s.crew` (keeps departed members). Minimum crew 3, max 8.
 - Append rumours at the end (picked by index).

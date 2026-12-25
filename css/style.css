@@ -343,6 +343,8 @@ body.visiting #visit-btn { display: none; }
 .vcard#ending h3 { margin: 10px 0 8px; font-size: 24px; font-weight: 400; color: var(--lantern); }
 .vcard#ending .fork-note { margin: 6px 0 0; color: var(--muted); }
 #heir-go:disabled { opacity: 0.45; }
+#awards { margin: 0 0 8px; padding: 0; list-style: none; font-size: 22px; }
+#awards .shelf-empty { color: var(--muted); }
 #shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 #shelf button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 6px 4px; overflow: hidden; }
 #shelf .shelf-empty { grid-column: 1 / -1; font-size: 22px; color: var(--muted); }
