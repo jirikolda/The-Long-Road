@@ -54,7 +54,7 @@ export const VISIT_TEXT = {
   heading: 'Od poslední návštěvy',
   headingFirst: 'Z cesty',
   quiet: 'Zatím klid. Kola vrzají, cesta ubíhá.',
-  surprise: 'Překvapení',
+  surprise: 'Stalo se',
   fullJournal: 'Celý deník',
   moreLines: 'a další v deníku',
   calmTitle: 'Klidná cesta',
