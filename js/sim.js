@@ -4,7 +4,7 @@
 
 import { hash2 } from './rng.js';
 import { legTile } from './roadgraph.js';
-import { blankState, STEPS_PER_DAY } from './state.js';
+import { blankState, STEPS_PER_DAY, CHRON_TYPES } from './state.js';
 import { generateCrew, crewChoice, addVeteran, CREW_SIZE } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
@@ -56,6 +56,7 @@ const same = (a, b) => a && b && a.edge === b.edge && a.dir === b.dir;
 
 function log(s, k, t, n, extra) {
   s.journal.push({ s: k, t, n, ...extra });
+  if (CHRON_TYPES.includes(t)) s.chron.push([k, t, n]);
   if (s.journal.length > TUNING.JOURNAL_MAX) s.journal.splice(0, s.journal.length - TUNING.JOURNAL_MAX);
 }
 
@@ -253,6 +254,7 @@ function stepOnce(g, s) {
     s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / STEPS_PER_DAY));
     const sup = supplyStep(s, g.biome[tile], wx); // eating, drinking, foraging, cart wear and repair; slows but never stops
     for (const [kind, what] of sup.marks) log(s, k, kind, what);
+    if (s.dry) for (const i of ['food', 'water']) if (s.res[i] <= 0) s.dry[i]++;
     const before = progress(g, s);
     s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed * sup.speed;
     if (s.pos.t >= e.length) enterNode(g, s, s.pos.dir === 1 ? e.b : e.a, { edge: s.pos.edge, dir: s.pos.dir }, k);

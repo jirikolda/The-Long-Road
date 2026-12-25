@@ -81,3 +81,20 @@ test('save: a v8 save migrates with no heir', () => {
   assert.ok(r.ok && r.migrated);
   assert.equal(r.state.heir, null);
 });
+
+test('chronicle: supplies once, people every time; an older save rebuilds it and leaves dry days out', () => {
+  const s = structuredClone(done);
+  const id = s.crew[0].id;
+  s.chron = [[0, 'low', 'water'], [144, 'low', 'water'], [288, 'hurt', id], [432, 'hurt', id]];
+  s.dry = { food: 0, water: 216 };
+  const e = endingOf(s, town);
+  assert.equal(e.chron.length, 3);
+  assert.deepEqual([e.stats.waterLow, e.stats.hurts, e.stats.waterDry], [2, 2, 1.5]);
+  const old = { ...structuredClone(s), v: 12, journal: [{ s: 5, t: 'out', n: 'food' }] };
+  delete old.chron;
+  delete old.dry;
+  const r = parse(JSON.stringify(old));
+  assert.ok(r.ok);
+  assert.deepEqual(r.state.chron, [[5, 'out', 'food']]);
+  assert.ok(!('foodDry' in endingOf(r.state, town).stats));
+});

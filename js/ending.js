@@ -3,7 +3,7 @@
 import { active, roleName } from './crew.js';
 import { STEPS_PER_DAY } from './state.js';
 import { ITEMS } from './data/items-data.js';
-import { TITLES, ENDING_TEXT, ITEM_EPILOGUE, FLAG_EPILOGUE, HEIR_TEXT, HEIR_COIN } from './data/ending-data.js';
+import { TITLES, ENDING_TEXT, ITEM_EPILOGUE, FLAG_EPILOGUE, HEIR_TEXT, HEIR_COIN, CHRON_TEXT } from './data/ending-data.js';
 
 const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
@@ -12,7 +12,34 @@ export function arrivalDay(s) {
   return Math.floor((end ? end.s : s.step) / STEPS_PER_DAY) + 1;
 }
 
-// { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text], stats } or null before arrival.
+// The important moments in order, as ready lines.
+export function chronicleOf(s) {
+  const seen = new Set(), out = [];
+  for (const [step, t, n] of s.chron) {
+    let text;
+    if (t === 'left' || t === 'hurt') {
+      const m = s.crew.find((x) => x.id === n);
+      text = m && fill(CHRON_TEXT[t], { name: m.name });
+    } else if (!seen.has(`${t}:${n}`)) {
+      seen.add(`${t}:${n}`);
+      text = CHRON_TEXT[t]?.[n];
+    }
+    if (text) out.push(fill(ENDING_TEXT.day, { day: Math.floor(step / STEPS_PER_DAY) + 1, text }));
+  }
+  return out;
+}
+
+function tallyOf(s) {
+  const n = (t, id) => s.chron.filter((c) => c[1] === t && (id === undefined || c[2] === id)).length;
+  const out = {
+    foodLow: n('low', 'food'), waterLow: n('low', 'water'), foodOut: n('out', 'food'), waterOut: n('out', 'water'),
+    hurts: n('hurt'), lefts: n('left'),
+  };
+  if (s.dry) for (const i of ['food', 'water']) out[`${i}Dry`] = Math.round((s.dry[i] / STEPS_PER_DAY) * 10) / 10;
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v > 0)); // nothing happened: no row
+}
+
+// { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text], stats } chron: [text] } or null before arrival.
 export function endingOf(s, townName) {
   if (!s.arrived) return null;
   const here = active(s.crew).map((m) => m.name), missing = s.crew.filter((m) => m.gone !== undefined).map((m) => m.name);
@@ -33,8 +60,9 @@ export function endingOf(s, townName) {
     crew: s.decisions.filter((d) => d.by === 'c').length,
     morale: Math.round(s.res.morale),
     coin: Math.round(s.res.coin),
+    ...tallyOf(s),
   };
-  return { id: t.id, title: t.cs, day, from, to, here, missing, items, lines, stats };
+  return { id: t.id, title: t.cs, day, from, to, here, missing, items, lines, stats, chron: chronicleOf(s) };
 }
 
 // What can be taken into the next journey: one of the people who arrived, one keepsake, or a purse.

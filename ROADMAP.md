@@ -31,7 +31,7 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 - No multiplayer.
 
 ## Code invariants
-- Save changes: bump `SAVE_VERSION` (now 12), add a migration (`state.js`). The stored form is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into the packers. Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
+- Save changes: bump `SAVE_VERSION` (now 13), add a migration (`state.js`). The stored form is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into the packers. Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
 - Player and crew decisions go to `decisions` and must replay exactly. Crew picks read traits and hash only, never `res`.
 - For crew actions or costs use `active()`/`fit()` (`crew.js`), not `s.crew` (keeps departed members). Minimum crew 3, max 8.
 - Append rumours at the end (picked by index).

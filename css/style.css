@@ -363,10 +363,13 @@ body.visiting #visit-btn { display: none; }
 .trophy-box .tcrew p { margin: 0; }
 .tcrew .gone { color: #666d8c; }
 .tsprite { image-rendering: pixelated; }
-#trophy-stats .tseed { grid-column: 1 / -1; overflow-wrap: anywhere; }
-#trophy-stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 12px; }
-#trophy-stats dt { color: var(--muted); }
-#trophy-stats dd { margin: 0; text-align: right; }
+#trophy-chron h3 { margin: 10px 0 4px; font-size: 22px; font-weight: 400; color: var(--lantern); }
+.chron { margin: 0; padding: 0; list-style: none; }
+.chron li { margin-bottom: 4px; }
+.tstats .tseed { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.tstats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 12px; }
+.tstats dt { color: var(--muted); }
+.tstats dd { margin: 0; text-align: right; }
 
 /* Save safety (item 22). */
 .backup-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }

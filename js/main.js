@@ -974,6 +974,9 @@ function renderEnding() {
   heirSel = -1;
   $('ending-title').textContent = end.title;
   $('ending-story').replaceChildren(...end.lines.map((t) => mk('p', '', t)));
+  const numbers = mk('dl', 'tstats');
+  numbers.append(...statNodes(end.stats));
+  $('ending-log').replaceChildren(...chronicleNodes(end.chron), mk('h3', '', ENDING_TEXT.numbers), numbers);
   $('heir-title').textContent = ENDING_TEXT.heading;
   $('heir-note').textContent = ENDING_TEXT.note;
   $('heir-go').textContent = ENDING_TEXT.go;
@@ -1028,6 +1031,17 @@ function spriteCanvas({ rows, pal }) {
   return cv;
 }
 
+const statNodes = (stats) => Object.entries(STAT_LABELS).filter(([k]) => Number.isFinite(stats?.[k]))
+  .flatMap(([k, label]) => [mk('dt', '', label), mk('dd', '', stats[k].toLocaleString('cs-CZ'))]);
+
+// Old shelf entries have no chronicle.
+function chronicleNodes(lines) {
+  if (!lines?.length) return [];
+  const ul = mk('ul', 'chron');
+  ul.append(...lines.map((t) => mk('li', '', t)));
+  return [mk('h3', '', ENDING_TEXT.chronicle), ul];
+}
+
 function openTrophy(t) {
   const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   $('trophy-title').textContent = t.title;
@@ -1059,8 +1073,8 @@ function openTrophy(t) {
     crew,
     ...group(ENDING_TEXT.items, wrap(t.items.filter((i) => ITEMS[i]).map((i) => chip(KEEPSAKE[i], ITEMS[i].cs)))),
   );
-  const rows = Object.entries(STAT_LABELS).filter(([k]) => Number.isFinite(t.stats?.[k])).map(([k, label]) => [label, t.stats[k]]);
-  $('trophy-stats').replaceChildren(...rows.flatMap(([label, v]) => [mk('dt', '', label), mk('dd', '', String(v))]),
+  $('trophy-chron').replaceChildren(...chronicleNodes(t.chron));
+  $('trophy-stats').replaceChildren(...statNodes(t.stats),
     mk('dt', 'tseed', `${ENDING_TEXT.seed}: ${t.key.slice(0, t.key.lastIndexOf(':'))}`)); // the key is "seed:createdAt"
   $('trophy-close').textContent = ENDING_TEXT.close;
   $('trophy-pop').showModal();

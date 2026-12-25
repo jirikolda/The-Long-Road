@@ -27,6 +27,9 @@ export const ENDING_TEXT = {
   route: 'Cesta: {from} → {to}',
   seed: 'Klíč světa',
   items: 'Suvenýry',
+  chronicle: 'Kronika cesty',
+  numbers: 'Cesta v číslech',
+  day: 'Den {day}: {text}',
 };
 
 // Rows of the trophy popup, by key of the ending's stats. Label first, so no plural forms are needed.
@@ -37,6 +40,22 @@ export const STAT_LABELS = {
   crew: 'Rozhodnutí posádky',
   morale: 'Nálada v cíli',
   coin: 'Mince v cíli',
+  foodLow: 'Kolikrát docházelo jídlo',
+  waterLow: 'Kolikrát docházela voda',
+  foodOut: 'Kolikrát jídlo došlo úplně',
+  waterOut: 'Kolikrát voda došla úplně',
+  foodDry: 'Dny na cestě bez jídla',
+  waterDry: 'Dny na cestě bez vody',
+  hurts: 'Zranění',
+  lefts: 'Odchody z karavany',
+};
+
+// Chronicle lines. Supplies: only the first time, by type and store. People: every time, the name after a colon.
+export const CHRON_TEXT = {
+  low: { food: 'poprvé málo jídla', water: 'poprvé málo vody', cart: 'vůz poprvé vážně poškozený', morale: 'nálada poprvé hodně klesla' },
+  out: { food: 'poprvé došlo jídlo', water: 'poprvé došla voda' },
+  left: 'odchod z karavany: {name}',
+  hurt: 'zranění: {name}',
 };
 
 // What each keepsake means on arrival.

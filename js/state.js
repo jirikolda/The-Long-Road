@@ -3,7 +3,7 @@
 import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
@@ -26,6 +26,8 @@ export function blankState(seed, nowMs) {
     res: { food: 100, water: 100, morale: 70, cart: 100, coin: 50 },
     trail: [], // tiles walked, in order (consecutive repeats dropped); fog of war is rebuilt from it
     journal: [], // compact records, text is made later from data files
+    chron: [], // [step, type, id] of the important events; unlike the journal it is never trimmed (ending.js)
+    dry: { food: 0, water: 0 }, // travelling steps with an empty store; null on journeys begun before this was counted
     decisions: [], // road: { s: step, n: node, e: edge, d: dir, by: 'p' player | 'c' crew }; event: { s, ev: id, i: choice, by }
     event: null, // { id, since, w, w2 } while the caravan waits on an event choice (w, w2: crew ids named in the text)
     items: [], // keepsakes collected from events (js/data/items-data.js)
@@ -43,6 +45,9 @@ export function blankState(seed, nowMs) {
     talk: { at: 0, n: {} }, // campfire memories: when the last new one was told (ms), how many each member told (talk.js)
   };
 }
+
+// Journal types that also go to the chronicle.
+export const CHRON_TYPES = ['low', 'out', 'left', 'hurt'];
 
 // MIGRATIONS[n] turns a version-n save into version n+1. Add one whenever SAVE_VERSION is bumped.
 export const MIGRATIONS = {
@@ -68,6 +73,8 @@ export const MIGRATIONS = {
   10: (r) => ({ ...r, v: 11 }),
   // 11 -> 12: campfire talk. Nothing heard yet.
   11: (r) => ({ ...r, v: 12, talk: { at: 0, n: {} } }),
+  // 12 -> 13: journey chronicle. Rebuilt from what the journal still holds; time without stores was not counted.
+  12: (r) => ({ ...r, v: 13, dry: null, chron: (r.journal || []).filter((j) => CHRON_TYPES.includes(j.t)).map((j) => [j.s, j.t, j.n]) }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -86,6 +93,7 @@ export function validate(s) {
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done) && (!s.town.depart || (Array.isArray(s.pool) && s.pool.every(validMember))))) &&
     !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' && typeof s.heir === 'object' && !!s.talk && isNum(s.talk.at) && !!s.talk.n && typeof s.talk.n === 'object' &&
     Array.isArray(s.crew) && s.crew.every(validMember) && Array.isArray(s.trail) && Array.isArray(s.journal) && Array.isArray(s.decisions) &&
+    Array.isArray(s.chron) && (s.dry === null || (!!s.dry && isNum(s.dry.food) && isNum(s.dry.water))) &&
     s.res && ['food', 'water', 'morale', 'cart', 'coin'].every((k) => isNum(s.res[k]));
 }
 
