@@ -1167,10 +1167,15 @@ function renderCamp() {
   $('camp-cap').textContent = `${PHASES.find((p) => p.id === spec.phase).cs} · ${w.cs}`;
   $('camp-note').textContent = !more ? TALK_TEXT.done : wait ? TALK_TEXT.wait.replace('{time}', spanText(wait)) : TALK_TEXT.fresh;
   placeCamp(here, cv);
-  const who = here.find((m) => m.id === campWho), older = who ? heardOf(s, who) : [];
+  // Everyone's memories, whoever is picked, including those who no longer travel.
+  const older = s.crew.map((m) => [m, heardOf(s, m)]).filter(([, list]) => list.length);
   $('camp-older').hidden = !older.length;
-  if (who) $('camp-older').querySelector('summary').textContent = `${TALK_TEXT.older}: ${who.name} (${older.length})`;
-  $('camp-older').querySelector('ul').replaceChildren(...older.map((t) => mk('li', '', t)));
+  $('camp-older').querySelector('summary').textContent = `${TALK_TEXT.older} (${older.reduce((a, [, list]) => a + list.length, 0)})`;
+  $('camp-older').querySelector('div').replaceChildren(...older.flatMap(([m, list]) => {
+    const ul = mk('ul');
+    ul.append(...list.map((text) => mk('li', '', text)));
+    return [mk('h3', '', m.name), ul];
+  }));
 }
 
 // A see-through button with a name tag over each person in the picture. The buttons are kept, so focus stays.

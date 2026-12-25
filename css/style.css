@@ -409,5 +409,6 @@ body.visiting #visit-btn { display: none; }
 .camp-say p { margin: 0; font-size: 21px; line-height: 1.1; }
 .camp-older { margin-top: 8px; color: var(--muted); }
 .camp-older summary { min-height: 40px; }
+.camp-older h3 { margin: 8px 0 4px; color: var(--lantern); }
 .camp-older ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 21px; line-height: 1.15; }
 @media (max-height: 460px) and (orientation: landscape) { .sheet .camp-scene { height: 230px; } }
