@@ -54,7 +54,7 @@ export const SUPPLY_LABEL = { food: 'Jídlo', water: 'Voda', morale: 'Nálada', 
 export const SUPPLY_NOTE = {
   low: {
     food: 'Dochází jídlo. Posádka sbírá, co cesta dá.',
-    water: 'Dochází voda. Hledejte brod, bažinu nebo studánku.',
+    water: 'Dochází voda. Pomůže brod, bažina, déšť nebo nákup ve městě.',
     cart: 'Vůz skřípe a drolí se. Bude to chtít opravit.',
     morale: 'Nálada klesla. Lidé jdou mlčky.',
   },
