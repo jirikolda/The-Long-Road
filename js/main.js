@@ -687,10 +687,15 @@ function build(seed, s0) {
   refreshGame({ follow: true });
 }
 
-// The splash stays for at least this long, counted from when this script starts.
-const SPLASH_MS = 3000, splashFrom = performance.now();
+// The splash stays for at least this long, counted from when this script starts, then fades out over what is behind it.
+const SPLASH_MS = 2000, SPLASH_FADE_MS = 600; // the fade's length matches .splash in style.css
+const splashFrom = performance.now();
 function endSplash(then) {
-  setTimeout(() => { $('splash').hidden = true; then(); }, Math.max(0, splashFrom + SPLASH_MS - performance.now()));
+  setTimeout(() => {
+    then(); // drawn first, so the splash dissolves into it
+    $('splash').classList.add('leaving');
+    setTimeout(() => { $('splash').hidden = true; }, SPLASH_FADE_MS);
+  }, Math.max(0, splashFrom + SPLASH_MS - performance.now()));
 }
 
 function generate(seed, s0 = null, opening = false) {
