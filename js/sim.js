@@ -18,19 +18,19 @@ import { landStep } from './land.js';
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
   CATCHUP_CAP_STEPS: 3 * STEPS_PER_DAY, // at most 3 days are simulated on one open; the rest is dropped
-  CREW_DELAY_STEPS: STEPS_PER_DAY / 2, // the crew picks a road after 12 h of waiting
-  TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (12 h)
-  BASE_SPEED: 0.3,                // tiles per step on open plains, for about 4 visits a day (tools/tune-journey.mjs)
+  CREW_DELAY_STEPS: STEPS_PER_DAY / 4, // the crew picks a road after 6 h of waiting
+  TOWN_DELAY_STEPS: TOWN.DELAY_STEPS, // in a town the crew does its own errands and moves on after this long (6 h)
+  BASE_SPEED: 1,                  // tiles per step on open plains (6 km per real hour); above 1 the trail would skip tiles (tools/tune-journey.mjs)
   // Speed multiplier by biome tile: DEEP, WATER (ford), SAND, PLAINS, FOREST, DESERT, HILLS, MARSH, MOUNTAIN, SNOW.
   BIOME_SPEED: [0, 0.45, 0.9, 1, 0.75, 0.7, 0.6, 0.5, 0.35, 0.3],
-  EVENT_EVERY: 18,                // an event may happen every 18 steps (3 h) while the caravan is on the road
-  EVENT_OFFSET: 9,                // ...at this step within each window
+  EVENT_EVERY: 6,                 // an event may happen every 6 steps (1 h) while the caravan is on the road
+  EVENT_OFFSET: 3,                // ...at this step within each window
   EVENT_CHANCE: 0.7,              // chance that a slot actually brings one (pacing: see tools/tune-journey.mjs)
   CHOICE_WEIGHT: 0.3,             // weight multiplier for events with choices (they halt the caravan) against those without
-  COOLDOWN_SCALE: 0.5,            // multiplier on event cooldowns: slots come twice as often as the deck was written for
+  COOLDOWN_SCALE: 1 / 6,          // multiplier on event cooldowns and `after` delays: slots come six times as often as the deck was written for
   LOCAL_WEIGHT: 3,                // weight multiplier for events tied to the biome underfoot, so each land feels like itself
   CREW_SENSE: 10,                 // how strongly the crew favours the road that looks shortest to the goal (crew.js)
-  MOOD_PER_DAY_SCALE: 2,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
+  MOOD_PER_DAY_SCALE: 6.5,          // multiplier on each weather's daily morale drift (data/weather-data.js); 0 turns it off
   JOURNAL_MAX: 300,
 };
 

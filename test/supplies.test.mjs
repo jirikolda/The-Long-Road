@@ -72,7 +72,7 @@ test('pace: full at healthy stores, slower when empty, never stops', () => {
 });
 
 test('supplyStep: hardship sours the mood, comfort lifts it, healers ease it', () => {
-  const run = (res, c = crew, n = 144) => { const s = mk(res, c); for (let i = 0; i < n; i++) supplyStep(s, DESERT, clear); return s.res.morale; };
+  const run = (res, c = crew, n = SUPPLY.DAY) => { const s = mk(res, c); for (let i = 0; i < n; i++) supplyStep(s, DESERT, clear); return s.res.morale; };
   assert.ok(run({ food: 0, water: 0, cart: 0 }) < 70, 'everything empty: mood falls');
   assert.ok(run({ food: 100, water: 100, morale: 40 }) > 40, 'well supplied: mood recovers');
   assert.ok(run({ food: 0, water: 0, cart: 0 }, withSkill('heal', 5)) > run({ food: 0, water: 0, cart: 0 }, withSkill('heal', 0)));

@@ -69,13 +69,13 @@ for (let i = 0; i < seeds; i++) worlds.push(buildGraph(generateWorld(i ? 'tune-'
 const road = worlds.map((g) => g.distToDest[g.startNode]).sort((a, b) => a - b);
 const q = (a, p) => a[Math.min(a.length - 1, Math.floor(p * a.length))];
 console.log(`${seeds} seeds, shortest road start to destination: min ${q(road, 0)} median ${q(road, 0.5)} max ${q(road, 1)} tiles`);
-console.log('player   days: min   p5  p25  med  p75  p95  max  | in 20-40  | per day: events choices forks towns');
+console.log('player   days: min   p5  p25  med  p75  p95  max  | in 10-20  | per day: events choices forks towns');
 for (const [name, every] of Object.entries(PLAYERS)) {
   const runs = worlds.map((g) => journey(g, every));
   const d = runs.map((r) => r.days).sort((a, b) => a - b);
   const total = d.reduce((a, b) => a + b, 0);
   const per = (k) => (runs.reduce((a, r) => a + r[k], 0) / total).toFixed(2);
-  const inside = d.filter((x) => x >= 20 && x <= 40).length / d.length;
+  const inside = d.filter((x) => x >= 10 && x <= 20).length / d.length;
   console.log(name.padEnd(8), '         ', [0, 0.05, 0.25, 0.5, 0.75, 0.95, 1].map((p) => String(Math.round(q(d, p))).padStart(4)).join(' '),
     ` | ${String(Math.round(inside * 100)).padStart(7)} % |          ${per('ev')}   ${per('evr')}    ${per('fork')}  ${per('town')}`);
   const avg = (k) => (runs.reduce((a, r) => a + r[k], 0) / runs.length).toFixed(2);

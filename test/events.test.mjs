@@ -154,10 +154,10 @@ test('an event with choices halts the caravan; the player can choose; effects ap
   assert.notDeepEqual(advanceTo(g, n, n.step + 50).pos, n.pos, 'and the road goes on');
 });
 
-test('the crew decides an unanswered event after about half a day, by traits and the same on every replay', () => {
+test('the crew decides an unanswered event after a few hours, by traits and the same on every replay', () => {
   const g = withDeck([two('t')]);
   const s = firstPending(g), since = s.event.since;
-  assert.ok(advanceTo(g, s, since + TUNING.CREW_DELAY_STEPS - 1).event, 'still waiting just before 12 h');
+  assert.ok(advanceTo(g, s, since + TUNING.CREW_DELAY_STEPS - 1).event, 'still waiting just before 6 h');
   const done = advanceTo(g, s, since + TUNING.CREW_DELAY_STEPS + 1);
   const d = done.decisions.find((x) => x.ev === 't');
   assert.ok(d && d.by === 'c' && d.w >= 0);

@@ -18,7 +18,7 @@ export const TIPS = [
 
 // One line inside a decision panel, until the player has made that kind of decision for the first time.
 export const HINTS = {
-  fork: 'Vyber cestu a potvrď ji. Když se neozveš, posádka asi za půl dne zvolí sama.',
+  fork: 'Vyber cestu a potvrď ji. Když se neozveš, posádka asi za šest hodin zvolí sama.',
   event: 'Vyber, jak se karavana zachová. Na tom, co zvolíš, záleží.',
   town: 'Ve městě karavana stojí. Nakup, odpočiň si, nebo rovnou vyraz dál.',
 };

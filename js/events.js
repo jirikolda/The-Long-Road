@@ -96,7 +96,7 @@ function remembered(w, ctx) {
   if (w.has && !items.includes(w.has)) return false;
   if (w.lacks && items.includes(w.lacks)) return false;
   if (w.unflag && flags[w.unflag]) return false;
-  if (w.flag && !(flags[w.flag] && ctx.step - flags[w.flag].s >= (w.after || 0) * STEPS_PER_DAY)) return false;
+  if (w.flag && !(flags[w.flag] && ctx.step - flags[w.flag].s >= (w.after || 0) * STEPS_PER_DAY * (ctx.cooldownScale ?? 1))) return false;
   return true;
 }
 

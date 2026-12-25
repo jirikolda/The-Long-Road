@@ -4,7 +4,7 @@
 // Prices are in coins per bundle; every number is a first guess for item 18 to tune.
 
 export const TOWN = {
-  DELAY_STEPS: 72,        // the caravan stands in a town this long (12 h); then the crew does its own errands and moves on
+  DELAY_STEPS: 36,        // the caravan stands in a town this long (6 h); then the crew does its own errands and moves on
   CREW_MAX: 8,            // the caravan never grows past this
   BUNDLE: 30,             // units of food, water or cart condition per purchase or sale
   PRICE: { food: 8, water: 5, cart: 10 },       // coins per bundle in an average town, before the trade discount
@@ -88,7 +88,7 @@ export const TOWN_TEXT = {
 export const DEPART = {
   meta: 'Před cestou',
   prompt: 'Sestavte posádku, naložte vůz a vyrazte.',
-  hint: 'Co nenaložíte teď, budete shánět cestou. Když se neozvete, posádka asi za půl dne vyrazí sama.',
+  hint: 'Co nenaložíte teď, budete shánět cestou. Když se neozvete, posádka asi za šest hodin vyrazí sama.',
   crew: 'Posádka',
   crewSub: 'Kdo pojede',
   veteran: 'Z minulé cesty. Jede s vámi.',
