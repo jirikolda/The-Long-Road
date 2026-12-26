@@ -1,4 +1,4 @@
-# Cestou Tam: roadmap
+# Za obzor: roadmap
 
 Slow web caravan game, mostly phones, about 4 short visits a day. A caravan crosses a procedural land in about 15 days (10-20); each visit shows a surprise and asks one small permanent decision.
 

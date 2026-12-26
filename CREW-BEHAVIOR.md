@@ -1,4 +1,4 @@
-U hry Cestou Tam bych se snažil o jednu zásadní věc: hráč by neměl mít pocit, že spravuje pět ukazatelů zdraví a nálady, ale že cestuje s pěti lidmi, které postupně poznává.
+U hry Za obzor bych se snažil o jednu zásadní věc: hráč by neměl mít pocit, že spravuje pět ukazatelů zdraví a nálady, ale že cestuje s pěti lidmi, které postupně poznává.
 
 Aby mu na nich záleželo, nestačí postavám přidělit osobnosti a náhodné dialogy. Potřebují společnou minulost, drobné každodenní okamžiky, vlastní vůli a schopnost dělat rozhodnutí, která hráč nemůže vždy ovlivnit.
 
